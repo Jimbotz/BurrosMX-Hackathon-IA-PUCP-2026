@@ -250,6 +250,7 @@ Se usa el mismo maestro por fold. Cada familia se compara contra su versión sin
 2. **Para el producto:** un solo modelo destilado (≈0.48) da casi lo mismo que pools de varios modelos, con el costo de inferencia de uno.
 3. **Integración (máquina del compañero):** evaluar el pool de 86 + R8–R12 con `adaptativo_r7.py`.
 4. Pausar Sx, orografía, relieve, régimen, `dstd` y la pérdida multiescala como **modelos individuales**.
+5. Lista completa de pendientes (semillas, α = 0.3 en todas las familias, maestro con pesos, P3, P4, GFS del test, datos externos): [TODO_MODELO.md](TODO_MODELO.md).
 
 ## 6. Criterios
 
