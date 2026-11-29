@@ -22,7 +22,7 @@ def discover(t):
     names = []
     for p in sorted(r.RUNS.glob('*_f0/DONE')):
         n = p.parent.name[:-3]
-        if not n.startswith(('n_', 'r6_', 'r8_', 'r9_', 'r10_', 'r11_')): continue
+        if not n.startswith(('n_', 'r6_', 'r8_', 'r9_', 'r10_', 'r11_', 'r12_')): continue
         if not all((r.RUNS / f'{n}_f{f}' / 'DONE').exists() for f in (0, 1, 2)): continue
         for f in (0, 1, 2): r.load_fold(n, f, t)
         names.append(n)
@@ -37,8 +37,8 @@ def main():
         names = discover(t); print('Modelos completos:', len(names), names, flush=True)
         base = [i for i, n in enumerate(names) if n.startswith(R6APROX)]
         r89 = [i for i, n in enumerate(names) if n.startswith(('r8_', 'r9_')) and n != 'r8_moe_ctrl']
-        r10 = [i for i, n in enumerate(names) if n.startswith(('r10_', 'r11_'))]   # R10 + R11 (destilación)
-        groups = {'R6aprox': base, 'R6aprox_plus_R8R9': base + r89, 'R6aprox_plus_R10': base + r10,
+        r10 = [i for i, n in enumerate(names) if n.startswith(('r10_', 'r11_', 'r12_'))]   # R10–R12 (destilación, profundidad, compuestas)
+        groups = {'R6aprox': base, 'R6aprox_plus_R8R9': base + r89, 'R6aprox_plus_R10aR12': base + r10,
                   'all': base + r89 + r10, 'R8R9R10_only': r89 + r10 + [names.index('r8_moe_ctrl')] if 'r8_moe_ctrl' in names else r89 + r10}
         G = {}
         for f in (2, 1, 0): G[f] = r.gram(names, f, t, Y, z); print('Gram', f, 'OK', flush=True)

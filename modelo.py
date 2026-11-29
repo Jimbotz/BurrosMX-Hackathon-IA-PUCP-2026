@@ -42,7 +42,16 @@ def coarse_feats(X, t, feats):
             idx = np.array([pos.get(k + pd.Timedelta(hours=o), -1) for k in ts]); ok = idx >= 0
             s1[ok] += X[idx[ok]]; s2[ok] += X[idx[ok]] ** 2; cnt[ok] += 1
         out += [np.sqrt(np.maximum(s2 / cnt - (s1 / cnt) ** 2, 0))]
-    if 'semana' in feats:                                   # media de ±3.5 días y tendencia (próximos − pasados)
+    if 'fis' in feats:                                      # compuestas físicas: logs y derivadas espaciales a 27 km
+        dx, dy = 27.4e3, 27.8e3                             # 0.25° a ~9° S; fila 0 = norte, columna 0 = oeste
+        gx = lambda F: np.gradient(F, axis=2) / dx; gy = lambda F: -np.gradient(F, axis=1) / dy
+        spd = np.hypot(U, V); Tc = T - 273.15
+        e = np.clip(RH, 1, 100) / 100 * 6.112 * np.exp(17.67 * Tc / (Tc + 243.5))
+        out += [np.stack([np.log1p(spd), np.log(e),
+                          (gx(V) - gy(U)) * 1e5, (gx(U) + gy(V)) * 1e5,                     # vorticidad, divergencia (1e-5/s)
+                          -(U * gx(T) + V * gy(T)) * 3600, -(U * gx(RH) + V * gy(RH)) * 3600,  # advección de T (K/h) y RH (%/h)
+                          np.log1p(np.hypot(gx(T), gy(T)) * 1e5)], -1)]                     # log |∇T|: frentes
+    if 'semana' in feats:                                  # media de ±3.5 días y tendencia (próximos − pasados)
         ts = pd.to_datetime(t, format='%Y%m%d%H'); pos = {k: i for i, k in enumerate(ts)}
         def media(lo, hi):
             acc, cnt = np.zeros_like(X), np.zeros((len(X), 1, 1, 1), np.float32)
