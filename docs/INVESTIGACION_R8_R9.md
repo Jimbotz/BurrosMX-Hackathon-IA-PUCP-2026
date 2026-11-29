@@ -103,7 +103,58 @@ Ver `LEEME_RONDA8.md`. Agrega lo que una CNN no construye fácilmente: el **prod
 - NLL heteroscedástica (para RMSE el óptimo es la media condicional).
 - Difusión (objetivo probabilístico, ver informe R1–R7).
 
-## 5. Criterios
+## 5. Resultados R8 y R9 (RTX 2060, protocolo forward, métrica fija, horas Kaggle)
+
+Todas las corridas están en `docs/versiones/r8r9_checkpoint/corridas.json` (39 = 13 configuraciones × 3 folds: score, RMSE por variable, argumentos).
+
+### 5.1 Modelos individuales
+
+| Configuración | F0 | F1 | F2 | **Media** | RMSE F0 (RH, T, U, V) | Contra la referencia |
+|---|---|---|---|---|---|---|
+| `r8_moe_ctrl` (= `r6_moe`) | 0.4727 | 0.4653 | 0.4891 | **0.4757** | 8.87, 0.877, 1.633, 1.513 | `r6_moe` original: 0.4748 |
+| **`r9_moe_aux`** | 0.4713 | 0.4684 | 0.4893 | **0.4763** | 9.00, 0.865, 1.630, 1.528 | +0.0006 (ruido; F1 +0.003) |
+| `r8_moe_oroterr` | 0.4712 | 0.4593 | 0.4908 | 0.4738 | 9.02, 0.870, 1.624, 1.529 | −0.002 |
+| `r9_moe_regime_aux` | 0.4661 | 0.4664 | 0.4874 | 0.4733 | 9.12, 0.880, 1.648, 1.533 | −0.002 |
+| `r9_moe_regime` | 0.4689 | 0.4631 | 0.4869 | 0.4729 | 8.81, 0.881, 1.640, 1.541 | −0.003 |
+| `r8_warp_oro` | 0.4652 | 0.4634 | 0.4896 | 0.4727 | 9.00, 0.889, 1.638, 1.549 | +0.002 contra `r6_warp` |
+| `r9_operator_regime` | 0.4680 | 0.4627 | 0.4860 | 0.4722 | 8.78, 0.879, 1.638, 1.553 | ≈ `r6_operator64` (0.4725) |
+| `r8_moe_terrain` | 0.4663 | 0.4602 | 0.4881 | 0.4716 | 8.95, 0.891, 1.656, 1.528 | −0.004 |
+| `r8_moe_oro` | 0.4686 | 0.4693 | 0.4764 | 0.4714 | 8.85, 0.866, 1.646, 1.550 | −0.004 |
+| `r9_moe_sx` | 0.4706 | 0.4602 | 0.4818 | 0.4709 | 9.14, 0.867, 1.620, 1.529 | −0.005 |
+| `r9_moe_sx_regime` | 0.4700 | 0.4614 | 0.4799 | 0.4704 | 8.89, 0.876, 1.633, 1.536 | −0.005 |
+| `r8_operator_oro` | 0.4683 | 0.4599 | 0.4754 | 0.4679 | 8.79, 0.880, 1.653, 1.538 | −0.005 contra `r6_operator64` |
+| `r8_moe_oro_wind` | 0.4648 | 0.4513 | 0.4829 | 0.4663 | 9.28, 0.920, **1.611**, 1.519 | −0.009 (mejor U de todas) |
+
+**Lectura:**
+- **Ninguna hipótesis mejora un modelo individual por encima del ruido.** La variación por hardware/semilla es ~0.002.
+- La supervisión temporal auxiliar es la única neutra o positiva.
+- La orografía explícita, Sx y el relieve ampliado **empeoran solos**, sobre todo en F2, que se entrena con menos datos.
+- La ponderación por régimen no mejora los folds. En F0 el viento empeora levemente.
+
+### 5.2 Diversidad para el ensamble (`analysis/mini_ensamble.py`)
+
+Pesos por variable con selección greedy en F2+F1; F0 no se usa para elegir.
+
+| Pool | F0 | F1 | F2 |
+|---|---|---|---|
+| Control solo | 0.4727 | 0.4653 | 0.4891 |
+| R9 + control (7 modelos) | 0.4906 | 0.4879 | 0.5112 |
+| Solo R8 (7 modelos) | 0.4928 | 0.4858 | 0.5130 |
+| **R8 + R9 (13 modelos)** | **0.4933** | 0.4900 | 0.5149 |
+| Referencia: campeón R6 (86 candidatos, otro método de pesos) | 0.4930 | 0.4928 (selección) | — |
+
+- Los modelos con orografía o relieve, **peores solos, son los que más usa el ensamble para U y V** (`r8_warp_oro`, `r8_moe_oroterr`). Las representaciones nuevas generan **errores distintos**: valen como diversidad, no como reemplazo.
+- Esto **no** demuestra que mejoren el ensamble R6: la diversidad que aportan puede solaparse con la de sus 86 candidatos.
+- **Prueba decisiva:** agregar `r8_*`/`r9_*` al pool en `adaptativo_r7.py` (grupo `R6_plus_R8R9`) en la máquina que tiene los runs R1–R7, con su mismo protocolo (F2 ajuste, F1 selección, F0 diagnóstico).
+
+### 5.3 Próximos pasos
+
+1. **Integración (máquina del compañero):** copiar las carpetas `r8_*_f{0,1,2}` y `full_r8_*`/`full_r9_*` desde la PC con la RTX 2060 y evaluar el pool R6 + R8/R9.
+2. Si la diversidad se confirma, **semillas adicionales** de los miembros más usados (`r8_warp_oro`, `r8_moe_oroterr`, `r9_moe_aux`). Es más barato que familias nuevas.
+3. Pausar Sx, orografía, relieve y régimen como **modelos individuales**. Conservarlos solo como miembros diversos.
+4. Pendiente de esta línea: P3 (pesos por régimen) y P4 (latente del día).
+
+## 6. Criterios
 
 - Descontar la variación de hardware/semilla (~0.002 por fold) antes de declarar una mejora.
 - Promover una idea si mejora la media de los 3 folds **y** F1 (selección), o si entra al ensamble adaptativo en la máquina del compañero.
