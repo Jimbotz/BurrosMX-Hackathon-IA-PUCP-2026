@@ -147,12 +147,66 @@ Pesos por variable con selección greedy en F2+F1; F0 no se usa para elegir.
 - Esto **no** demuestra que mejoren el ensamble R6: la diversidad que aportan puede solaparse con la de sus 86 candidatos.
 - **Prueba decisiva:** agregar `r8_*`/`r9_*` al pool en `adaptativo_r7.py` (grupo `R6_plus_R8R9`) en la máquina que tiene los runs R1–R7, con su mismo protocolo (F2 ajuste, F1 selección, F0 diagnóstico).
 
-### 5.3 Próximos pasos
+### 5.3 Campeón R6 reproducido en la RTX 2060 y ensamble adaptativo (`train/adaptativo_r8.py`)
 
-1. **Integración (máquina del compañero):** copiar las carpetas `r8_*_f{0,1,2}` y `full_r8_*`/`full_r9_*` desde la PC con la RTX 2060 y evaluar el pool R6 + R8/R9.
-2. Si la diversidad se confirma, **semillas adicionales** de los miembros más usados (`r8_warp_oro`, `r8_moe_oroterr`, `r9_moe_aux`). Es más barato que familias nuevas.
-3. Pausar Sx, orografía, relieve y régimen como **modelos individuales**. Conservarlos solo como miembros diversos.
-4. Pendiente de esta línea: P3 (pesos por régimen) y P4 (latente del día).
+Sin los runs del campeón en esta PC, se reentrenaron sus **12 miembros de mayor peso** con sus configuraciones exactas, más `r8_moe_ctrl` (= `r6_moe`). Son 13 miembros en total, con CV y full.
+
+- **Fidelidad individual:** `n_ridge` sale idéntico. `r6_operator_long`, `r6_dilated` y `r6_warp_s9` quedan a ≤0.0015 de los números originales.
+- **Mismo método de pesos que R3–R7** (`adaptativo_r4`):
+  - Gram de errores fuera de muestra.
+  - Pesos por variable × hora UTC//3 × banda de altura.
+  - Ajuste en F2, selección en F1, reajuste en F2+F1. F0 solo como diagnóstico.
+
+| Grupo | Miembros | Modo | **F1 (selección)** | F0 | RH | T | U | V |
+|---|---|---|---|---|---|---|---|---|
+| *Campeón R6 original (otra máquina)* | *86* | — | *0.4928* | *0.4930* | *8.447* | *0.825* | *1.565* | *1.484* |
+| R6aprox (reproducido) | 13 | hour_height | 0.49294 | 0.49243 | 8.459 | 0.829 | 1.565 | 1.485 |
+| R6aprox + R8/R9 | 25 | hour_height | 0.49323 | **0.49410** | 8.469 | 0.825 | 1.560 | 1.477 |
+| R6aprox + R10 | 18 | hour_height | 0.49348 | 0.49292 | 8.479 | 0.828 | 1.564 | 1.480 |
+| **all (elegido por F1)** | 30 | hour_height | **0.49368** | 0.49406 | 8.479 | 0.825 | 1.560 | 1.476 |
+| Solo R8/R9/R10 (+ control) | 18 | hour_height λ3 | 0.48824 | 0.49415 | 8.475 | 0.829 | 1.565 | **1.468** |
+
+**Lectura:**
+- **La reproducción es fiel.** Con 13 miembros se llega al nivel del campeón de 86, tanto en F1 como en F0.
+- **R8/R9 aportan diversidad real sobre el pool R6:** F1 +0.0003 y F0 +0.0017. La mejora está en U (−0.005) y V (−0.008), la prioridad pedida.
+- **R10 suma poco en el ensamble** (F1 +0.0003 sobre R8/R9, F0 ≈ igual). Era esperable: el alumno destilado aprende del promedio de esos mismos miembros, así que se parece a ellos.
+- **La ganancia total es real pero pequeña:** F1 +0.0007 y F0 +0.0016. Con LB ≈ F0 + 0.014 da ~0.508, contra 0.507. **No basta para reemplazar al campeón.**
+- Submission candidata exportada **sin enviar** (`train/runs/submission_r8_final_plan_*.csv` en la PC).
+
+### 5.4 R10: varianza temporal, pérdida multiescala y destilación (`train/ronda10.py`, `train/maestro.py`)
+
+**Maestro:** promedio simple de un pool fijo de 13 modelos de R6–R9 (`train/runs/maestro_pool.txt`).
+- Se usan los modelos del mismo fold, así que solo vieron datos anteriores al fold menos 24 h.
+- Predice las horas de entrenamiento del alumno. Las demás horas quedan en NaN.
+- Objetivo del alumno = α·WRF + (1−α)·maestro, con α = 0.5.
+- **No hay fuga:** el fold de validación nunca entra ni al maestro ni al alumno.
+
+| Configuración | F0 | F1 | F2 | **Media** | RMSE F0 (RH, T, U, V) | Contra `r8_moe_ctrl` (0.4757) |
+|---|---|---|---|---|---|---|
+| **`r10_moe_distill`** | **0.4783** | **0.4708** | **0.4945** | **0.4812** | 8.95, 0.859, **1.612**, **1.495** | **+0.0055, gana en los 3 folds** |
+| `r10_moe_aux_ms` | 0.4666 | 0.4589 | 0.4928 | 0.4727 | 9.04, 0.885, 1.639, 1.538 | −0.003 |
+| `r10_moe_dstd` (std ±12 h del GFS) | 0.4618 | 0.4625 | 0.4897 | 0.4713 | 9.14, 0.886, 1.665, 1.549 | −0.004 |
+| `r10_moe_ms` (pérdida multiescala) | 0.4701 | 0.4599 | 0.4839 | 0.4713 | 8.87, 0.879, 1.635, 1.531 | −0.004 |
+| `r10_small_distill` (ancho 32) | 0.4699 | 0.4502 | 0.4885 | 0.4695 | 9.18, 0.887, 1.612, 1.518 | −0.006 (con menos parámetros) |
+
+**Lectura:**
+- **La destilación es la primera hipótesis desde R6 que mejora un modelo individual por encima del ruido**: +0.0055 en cada fold, más del doble de la variación por semilla.
+- La mejora es **en el viento**: U 1.633 → 1.612 y V 1.513 → 1.495.
+- **Hipótesis:** el maestro es un campo suave. Mezclarlo con el WRF quita al objetivo parte del ruido de escala chica (el 50% del error del viento), que el alumno no puede predecir y solo memoriza. Funciona como *label smoothing* espacial.
+- **Valor para el producto:** un solo modelo destilado (0.481) se acerca a pools de varios modelos, con el costo de inferencia de uno. El alumno chico (ancho 32) iguala al control en U con menos parámetros.
+- **Descartado:**
+  - La varianza temporal como entrada (`dstd`) empeora RH y viento. La señal temporal ya entra por los lags ±3 h.
+  - La pérdida multiescala no ayuda sola ni junto con la supervisión auxiliar.
+
+### 5.5 Próximos pasos
+
+1. **R11 (en curso), poner a prueba la destilación:**
+   - otra semilla, para descartar suerte;
+   - dosis α = 0.3 / 0.7;
+   - transferencia a las otras familias del campeón (operador largo, warp, dilated, pyramid), para que el ensamble gane diversidad además de un MoE mejor.
+2. Si se transfiere: reemplazar miembros del pool por sus versiones destiladas y repetir §5.3.
+3. **Integración (máquina del compañero):** evaluar el pool de 86 + R8/R9/R10/R11 con `adaptativo_r7.py`.
+4. Pausar Sx, orografía, relieve, régimen, `dstd` y la pérdida multiescala como **modelos individuales**. Conservarlos solo como miembros diversos.
 
 ## 6. Criterios
 
