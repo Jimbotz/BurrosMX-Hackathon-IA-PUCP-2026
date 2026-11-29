@@ -75,8 +75,12 @@ Ver `LEEME_RONDA8.md`. Agrega lo que una CNN no construye fácilmente: el **prod
 - **Opciones:**
   - (a) **Validación ponderada por régimen:** reponderar las horas de F0/F1/F2 para que la distribución (dirección × velocidad) se parezca a la del test, y elegir modelos y pesos del ensamble con ese score. Así la selección apunta a lo que se califica.
   - (b) **Ponderación por importancia en el entrenamiento** con la razón de densidades test/train de esos regímenes.
-- **⚠️ Decisión del equipo:** ambas usan la **distribución del GFS del test (solo entradas, nunca etiquetas)**. No es fuga de etiquetas y es una técnica estándar para el cambio de covariables, pero el informe R1–R7 evitó usar el test incluso sin etiquetas. Alternativa sin tocar el test: ponderar por conocimiento climatológico (la temporada seca de julio–agosto tiene alisios del este fuertes). Hay que acordar cuál se permite.
-- **Costo:** bajo. (a) es solo evaluación; (b) agrega un peso por muestra en la pérdida (ya existe la infraestructura de `focus_r5`).
+- **Decisión del equipo (29 nov): no usar el test.** Las dos opciones anteriores necesitarían la distribución del GFS del test, así que se reemplazan por una versión **solo con el train**.
+- **Justificación sin el test:** el propio train muestra la tendencia hacia la temporada seca. El flujo fuerte del este pasa de 2 % (febrero) a 27 % (marzo), 13 % (abril), 24 % (mayo) y **39 % (junio)**, y el flujo del oeste baja de 59 % a 22 %.
+- **Método:** `--regime_r9` (a implementar). Cada hora del train del fold se clasifica por régimen GFS (8 sectores de dirección × 3 terciles de velocidad). Se pondera por `p_últimos30días(régimen) / p_train(régimen)`, con suavizado y recorte [0.3, 3]. La distribución objetivo son los **últimos 30 días del train de cada fold**, así la validación forward sigue siendo honesta.
+- **Diferencia con lo que falló:** `recent30x3` (−0.008) sobremuestreaba días recientes. Aquí se aprovechan **todos** los días con ese régimen, también de marzo o abril.
+- **Transparencia:** la hipótesis surgió del diagnóstico 2.4, que calculó la distribución de regímenes del GFS del test (solo entradas, sin etiquetas). El método no usa el test.
+- **Costo:** bajo: un peso por muestra en la pérdida (ya existe la infraestructura de `focus_r5`).
 
 ### P3 — Ensamble con compuertas por régimen (el P1 del informe, ahora cuantificado)
 - **Por qué:** el error cambia mucho con el régimen (U 1.35 con NE contra 1.91 con O).
