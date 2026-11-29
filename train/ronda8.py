@@ -33,7 +33,7 @@ FIX = [25.360, 2.0652, 2.6776, 2.0876]
 def done(name, full): p = RUNS / name; return (p / 'DONE').is_file() and (p / ('test_pred.npy' if full else 'val_pred.npy')).is_file()
 
 
-def resumen():
+def resumen(CFG=CFG):
     print(f"{'configuración':18s} {'F0':>8s} {'F1':>8s} {'F2':>8s} {'media':>8s}   RMSE F0: RH T U V")
     for n in CFG:
         r = {f: json.loads((RUNS / f'{n}_f{f}' / 'result.json').read_text()) for f in (0, 1, 2) if done(f'{n}_f{f}', False)}
@@ -44,13 +44,13 @@ def resumen():
               + ' '.join(f"{v[k]:.3f}" for k in ('RH', 'T', 'U', 'V') if k in v))
 
 
-def main():
+def main(CFG=CFG, script='exp_r8.py'):
     p = argparse.ArgumentParser()
     p.add_argument('--mode', choices=['cv', 'full'], default='cv'); p.add_argument('--names', nargs='+')
     p.add_argument('--bs', type=int, default=8); p.add_argument('--threads', type=int, default=4)
     p.add_argument('--dry-run', action='store_true'); p.add_argument('--resumen', action='store_true')
     a = p.parse_args()
-    if a.resumen: return resumen()
+    if a.resumen: return resumen(CFG)
     names = a.names or list(CFG); full = a.mode == 'full'
     if set(names) - CFG.keys(): p.error(f'desconocidas: {set(names) - CFG.keys()}')
     if not a.dry_run:
@@ -60,7 +60,7 @@ def main():
     t0 = time.time()
     for i, (name, n, f) in enumerate(tareas, 1):
         if done(name, full): print('OMITIDO', name, flush=True); continue
-        cmd = [sys.executable, '-u', str(ROOT / 'train' / 'exp_r8.py'), '--name', name, '--threads', str(a.threads)] + CFG[n] \
+        cmd = [sys.executable, '-u', str(ROOT / 'train' / script), '--name', name, '--threads', str(a.threads)] + CFG[n] \
             + (['--full'] if full else ['--fold', str(f)]) + ['--device', 'cuda', '--bs', str(a.bs), '--predict_bs', str(a.bs)]
         if a.dry_run: print('INICIO', name, ' '.join(cmd[3:]), flush=True); continue
         out = RUNS / name; out.mkdir(parents=True, exist_ok=True)
@@ -73,7 +73,7 @@ def main():
     if not a.dry_run:
         faltan = [x for x, _, _ in tareas if not done(x, full)]
         print('Pendientes:', len(faltan), faltan, flush=True)
-        if not full: resumen()
+        if not full: resumen(CFG)
 
 
 if __name__ == '__main__': main()

@@ -93,8 +93,13 @@ class Corrida8:
         self.st = dict(st if st is not None else np.load(ROOT / 'data' / 'static.npz'))
         self.s = dict(np.load(carpeta / 'stats.npz'))
         self.dev = dev or ('cuda' if torch.cuda.is_available() else 'cpu')
-        self.net = build(self.cfg, self.st, self.s['static']).to(self.dev)
+        self.net = self._build(self.cfg, self.st, self.s['static']).to(self.dev)
         self.net.load_state_dict(torch.load(carpeta / 'model.pt', map_location=self.dev)); self.net.eval()
+
+    @staticmethod
+    def _build(cfg, st, S): return build(cfg, st, S)
+
+    def _hi_extra(self, X): return []   # canales extra a 3 km después de la orografía (R9+)
 
     def predecir(self, X, t, bs=8):
         c, s, t = self.cfg, self.s, np.asarray(t).astype(str)
@@ -104,6 +109,7 @@ class Corrida8:
         base = s['base'][hour(t)] + (interp(X, grid(self.st)) if c['base'] == 'interp' else 0)
         hi = (base - s['mu_y']) / s['sd_y']
         if c.get('oro_r8'): hi = np.concatenate([hi, (oro_feats(X, self.st) - s['mu_o']) / s['sd_o']], -1)
+        for e in self._hi_extra(X): hi = np.concatenate([hi, e], -1)
         hi = torch.tensor(hi, dtype=torch.float32).permute(0, 3, 1, 2)
         out = []
         with torch.no_grad():
