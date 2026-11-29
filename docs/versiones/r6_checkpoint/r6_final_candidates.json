@@ -1,0 +1,247 @@
+[
+  {
+    "group": "R4_pool",
+    "mode": "global",
+    "local_lam": "1.0",
+    "selection_f1": "0.48726270459957033",
+    "members": "68"
+  },
+  {
+    "group": "R4_pool",
+    "mode": "hour",
+    "local_lam": "3.0",
+    "selection_f1": "0.48770347914343715",
+    "members": "68"
+  },
+  {
+    "group": "R4_pool",
+    "mode": "hour_height",
+    "local_lam": "1.0",
+    "selection_f1": "0.4878411637591358",
+    "members": "68"
+  },
+  {
+    "group": "R4_pool",
+    "mode": "hour_height",
+    "local_lam": "3.0",
+    "selection_f1": "0.48788531196096185",
+    "members": "68"
+  },
+  {
+    "group": "R4_pool",
+    "mode": "hour_height",
+    "local_lam": "6.0",
+    "selection_f1": "0.48777889661864093",
+    "members": "68"
+  },
+  {
+    "group": "R5_pool",
+    "mode": "global",
+    "local_lam": "1.0",
+    "selection_f1": "0.4878301024168724",
+    "members": "82"
+  },
+  {
+    "group": "R5_pool",
+    "mode": "hour",
+    "local_lam": "3.0",
+    "selection_f1": "0.48819842313459616",
+    "members": "82"
+  },
+  {
+    "group": "R5_pool",
+    "mode": "hour_height",
+    "local_lam": "1.0",
+    "selection_f1": "0.4881508711001682",
+    "members": "82"
+  },
+  {
+    "group": "R5_pool",
+    "mode": "hour_height",
+    "local_lam": "3.0",
+    "selection_f1": "0.48831334625844447",
+    "members": "82"
+  },
+  {
+    "group": "R5_pool",
+    "mode": "hour_height",
+    "local_lam": "6.0",
+    "selection_f1": "0.48827177228195895",
+    "members": "82"
+  },
+  {
+    "group": "R4_plus_cpu",
+    "mode": "global",
+    "local_lam": "1.0",
+    "selection_f1": "0.48725287702302633",
+    "members": "78"
+  },
+  {
+    "group": "R4_plus_cpu",
+    "mode": "hour",
+    "local_lam": "3.0",
+    "selection_f1": "0.4876530445829772",
+    "members": "78"
+  },
+  {
+    "group": "R4_plus_cpu",
+    "mode": "hour_height",
+    "local_lam": "1.0",
+    "selection_f1": "0.4877156796518599",
+    "members": "78"
+  },
+  {
+    "group": "R4_plus_cpu",
+    "mode": "hour_height",
+    "local_lam": "3.0",
+    "selection_f1": "0.4878149084689345",
+    "members": "78"
+  },
+  {
+    "group": "R4_plus_cpu",
+    "mode": "hour_height",
+    "local_lam": "6.0",
+    "selection_f1": "0.4877542803923375",
+    "members": "78"
+  },
+  {
+    "group": "R4_plus_new_arch",
+    "mode": "global",
+    "local_lam": "1.0",
+    "selection_f1": "0.49189169836066204",
+    "members": "86"
+  },
+  {
+    "group": "R4_plus_new_arch",
+    "mode": "hour",
+    "local_lam": "3.0",
+    "selection_f1": "0.4923568277018058",
+    "members": "86"
+  },
+  {
+    "group": "R4_plus_new_arch",
+    "mode": "hour_height",
+    "local_lam": "1.0",
+    "selection_f1": "0.4928490720307237",
+    "members": "86"
+  },
+  {
+    "group": "R4_plus_new_arch",
+    "mode": "hour_height",
+    "local_lam": "3.0",
+    "selection_f1": "0.4926653827447677",
+    "members": "86"
+  },
+  {
+    "group": "R4_plus_new_arch",
+    "mode": "hour_height",
+    "local_lam": "6.0",
+    "selection_f1": "0.4924881010724951",
+    "members": "86"
+  },
+  {
+    "group": "R4_plus_R6",
+    "mode": "global",
+    "local_lam": "1.0",
+    "selection_f1": "0.49183436877646025",
+    "members": "101"
+  },
+  {
+    "group": "R4_plus_R6",
+    "mode": "hour",
+    "local_lam": "3.0",
+    "selection_f1": "0.4922613013165885",
+    "members": "101"
+  },
+  {
+    "group": "R4_plus_R6",
+    "mode": "hour_height",
+    "local_lam": "1.0",
+    "selection_f1": "0.4926209872566978",
+    "members": "101"
+  },
+  {
+    "group": "R4_plus_R6",
+    "mode": "hour_height",
+    "local_lam": "3.0",
+    "selection_f1": "0.49249813473400184",
+    "members": "101"
+  },
+  {
+    "group": "R4_plus_R6",
+    "mode": "hour_height",
+    "local_lam": "6.0",
+    "selection_f1": "0.49236542868076505",
+    "members": "101"
+  },
+  {
+    "group": "all",
+    "mode": "global",
+    "local_lam": "1.0",
+    "selection_f1": "0.49149835042638845",
+    "members": "115"
+  },
+  {
+    "group": "all",
+    "mode": "hour",
+    "local_lam": "3.0",
+    "selection_f1": "0.4919303606288894",
+    "members": "115"
+  },
+  {
+    "group": "all",
+    "mode": "hour_height",
+    "local_lam": "1.0",
+    "selection_f1": "0.4922981689572019",
+    "members": "115"
+  },
+  {
+    "group": "all",
+    "mode": "hour_height",
+    "local_lam": "3.0",
+    "selection_f1": "0.49211309244178614",
+    "members": "115"
+  },
+  {
+    "group": "all",
+    "mode": "hour_height",
+    "local_lam": "6.0",
+    "selection_f1": "0.49199517971387685",
+    "members": "115"
+  },
+  {
+    "group": "R6_only",
+    "mode": "global",
+    "local_lam": "1.0",
+    "selection_f1": "0.48970599397695147",
+    "members": "33"
+  },
+  {
+    "group": "R6_only",
+    "mode": "hour",
+    "local_lam": "3.0",
+    "selection_f1": "0.4896745611868484",
+    "members": "33"
+  },
+  {
+    "group": "R6_only",
+    "mode": "hour_height",
+    "local_lam": "1.0",
+    "selection_f1": "0.48941771351324626",
+    "members": "33"
+  },
+  {
+    "group": "R6_only",
+    "mode": "hour_height",
+    "local_lam": "3.0",
+    "selection_f1": "0.48964240256690994",
+    "members": "33"
+  },
+  {
+    "group": "R6_only",
+    "mode": "hour_height",
+    "local_lam": "6.0",
+    "selection_f1": "0.4896891363209046",
+    "members": "33"
+  }
+]
