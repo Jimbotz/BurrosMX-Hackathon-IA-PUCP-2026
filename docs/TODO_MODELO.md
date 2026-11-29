@@ -26,6 +26,11 @@ Ideas pendientes, para no perderlas. Contexto y números en [INVESTIGACION_R8_R9
   - Para el fold f, los pesos deben ajustarse **solo con datos anteriores a f** (validación anidada). Si no, hay fuga.
   - Antes, comparar con `r12_moe_born2` (2.ª generación con promedio simple). Si born2 no mejora, esto tampoco promete mucho.
 
+- [ ] **Ensamble con reemplazo, no con suma.**
+  - Agregar los destilados al pool no mejoró el ensamble: con 37 miembros F1 bajó −0.0002 (INVESTIGACION §5.5).
+  - Regla fijada de antemano: cada miembro del pool R6aprox se cambia por su versión destilada si existe, y el número de miembros se mantiene. Menos pesos que ajustar es menos sobreajuste.
+  - Alternativa: subir la regularización (`local_lam`) cuando hay más de ~25 miembros.
+
 ## 2. Pendiente de la lista de investigación
 
 - [ ] **P3, pesos del ensamble por régimen de viento.** El test es 75% viento fuerte y 82% del este; el train, 33% fuerte.

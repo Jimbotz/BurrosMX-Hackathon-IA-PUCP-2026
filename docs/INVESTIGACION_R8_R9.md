@@ -193,7 +193,7 @@ Sin los runs del campeón en esta PC, se reentrenaron sus **12 miembros de mayor
 - **La destilación es la primera hipótesis desde R6 que mejora un modelo individual por encima del ruido**: +0.0055 en cada fold, más del doble de la variación por semilla.
 - La mejora es **en el viento**: U 1.633 → 1.612 y V 1.513 → 1.495.
 - **Hipótesis:** el maestro es un campo suave. Mezclarlo con el WRF quita al objetivo parte del ruido de escala chica (el 50% del error del viento), que el alumno no puede predecir y solo memoriza. Funciona como *label smoothing* espacial.
-- **Valor para el producto:** un solo modelo destilado (0.481) se acerca a pools de varios modelos, con el costo de inferencia de uno. El alumno chico (ancho 32) iguala al control en U con menos parámetros.
+- **Valor para el producto:** un solo modelo destilado tiene el costo de inferencia de uno y cierra parte de la distancia con el ensamble. En F0, el control da 0.4727, el mejor destilado 0.4807 y el ensamble 0.494. Ver §5.5. El alumno chico (ancho 32) iguala al control en U con menos parámetros.
 - **Descartado:**
   - La varianza temporal como entrada (`dstd`) empeora RH y viento. La señal temporal ya entra por los lags ±3 h.
   - La pérdida multiescala no ayuda sola ni junto con la supervisión auxiliar.
@@ -225,6 +225,21 @@ Se usa el mismo maestro por fold. Cada familia se compara contra su versión sin
 - **La curva de dosis es monótona:** más maestro, mejor. Esto apoya la hipótesis de que el maestro le quita ruido al objetivo.
 - **La variación por semilla es mayor de lo que suponíamos.** Con α = 0.5, el MoE da 0.4812 o 0.4764 según la semilla (±0.0025). La ganancia de una sola corrida no basta; la evidencia está en el patrón entre familias y dosis.
 - **El mejor modelo individual de toda la línea es `r11_moe_distill_a3`: 0.4835** (+0.0078 sobre el control).
+**Ensamble adaptativo con R11** (mismo método que §5.3; 37 modelos completos):
+
+| Grupo | Miembros | F1 (selección) | F0 | U | V |
+|---|---|---|---|---|---|
+| R6aprox | 13 | 0.49294 | 0.49243 | 1.565 | 1.485 |
+| R6aprox + R8/R9 | 25 | 0.49323 | 0.49410 | 1.560 | 1.477 |
+| R6aprox + R10/R11 | 25 | 0.49315 | 0.49308 | 1.563 | 1.478 |
+| **all (elegido)** | 37 | **0.49346** | 0.49404 | 1.560 | 1.476 |
+| *all antes de R11 (§5.3)* | *30* | *0.49368* | *0.49406* | *1.560* | *1.476* |
+| Solo R8–R11 (+ control) | 25 | 0.48762 | 0.49448 | 1.565 | **1.466** |
+
+- **R11 no mejora el ensamble:** F1 −0.0002 y F0 igual. Los alumnos destilados aprendieron del promedio de esos mismos miembros. Son mejores solos, pero no aportan errores distintos.
+- **Más miembros = más pesos que ajustar** (variable × hora × altura sobre F2). Con 37 miembros, el ajuste empieza a capturar ruido de F2. Es el sobreajuste que queremos evitar.
+- **Conclusión:** la destilación sirve para tener **un modelo único mejor** (producto), no para subir el ensamble.
+  - Para el ensamble, la regla a probar es **reemplazar** cada familia por su versión destilada, sin agregar ambas: mismo número de miembros, fijado por regla. Queda en `TODO_MODELO.md`.
 - **Decisión para R12:** destilar con α = 0.3, elegido por F1, y probar α = 0.1 para cerrar la curva.
 
 ### 5.6 R12: lo que no se había probado (`train/ronda12.py`, `modelo_r12.py`, en curso)
@@ -247,7 +262,7 @@ Se usa el mismo maestro por fold. Cada familia se compara contra su versión sin
 ### 5.7 Próximos pasos
 
 1. Ensamble adaptativo con R11 y R12 (§5.3). Se espera que las versiones destiladas de cada familia sean miembros más fuertes.
-2. **Para el producto:** un solo modelo destilado (≈0.48) da casi lo mismo que pools de varios modelos, con el costo de inferencia de uno.
+2. **Para el producto:** el mejor modelo destilado (`r11_moe_distill_a3`, F0 0.4807) cierra ~40% de la distancia entre un modelo solo (0.4727) y el ensamble (0.494), con el costo de inferencia de uno. El ensamble sigue siendo mejor por ~0.013.
 3. **Integración (máquina del compañero):** evaluar el pool de 86 + R8–R12 con `adaptativo_r7.py`.
 4. Pausar Sx, orografía, relieve, régimen, `dstd` y la pérdida multiescala como **modelos individuales**.
 5. Lista completa de pendientes (semillas, α = 0.3 en todas las familias, maestro con pesos, P3, P4, GFS del test, datos externos): [TODO_MODELO.md](TODO_MODELO.md).
