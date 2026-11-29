@@ -198,15 +198,58 @@ Sin los runs del campeón en esta PC, se reentrenaron sus **12 miembros de mayor
   - La varianza temporal como entrada (`dstd`) empeora RH y viento. La señal temporal ya entra por los lags ±3 h.
   - La pérdida multiescala no ayuda sola ni junto con la supervisión auxiliar.
 
-### 5.5 Próximos pasos
+### 5.5 R11: ¿la destilación es robusta? (`train/ronda11.py`)
 
-1. **R11 (en curso), poner a prueba la destilación:**
-   - otra semilla, para descartar suerte;
-   - dosis α = 0.3 / 0.7;
-   - transferencia a las otras familias del campeón (operador largo, warp, dilated, pyramid), para que el ensamble gane diversidad además de un MoE mejor.
-2. Si se transfiere: reemplazar miembros del pool por sus versiones destiladas y repetir §5.3.
-3. **Integración (máquina del compañero):** evaluar el pool de 86 + R8/R9/R10/R11 con `adaptativo_r7.py`.
-4. Pausar Sx, orografía, relieve, régimen, `dstd` y la pérdida multiescala como **modelos individuales**. Conservarlos solo como miembros diversos.
+Se usa el mismo maestro por fold. Cada familia se compara contra su versión sin destilar, con la misma configuración.
+
+| Familia | Sin destilar | Destilada (α = 0.5) | Δ media | Folds que mejoran | RMSE F0 U, V destilada |
+|---|---|---|---|---|---|
+| MoE, semilla 0 (`r10_moe_distill`) | 0.4757 | 0.4812 | +0.0055 | 3/3 | 1.612, 1.495 |
+| MoE, semilla 9 (`r11_moe_distill_s9`) | 0.4757 | 0.4764 | +0.0007 | 2/3 | 1.620, 1.494 |
+| Operador largo | 0.4693 | 0.4769 | **+0.0076** | 3/3 | 1.643, 1.525 |
+| Dilated | 0.4712 | 0.4794 | **+0.0082** | 3/3 | 1.607, 1.509 |
+| Warp | 0.4707 | 0.4749 | +0.0042 | 2/3 (F2 empata) | 1.624, 1.526 |
+| Pyramid (original del compañero) | 0.4694 | 0.4771 | **+0.0077** | 3/3 | 1.591, 1.499 |
+
+**Dosis** (MoE; objetivo = α·WRF + (1−α)·maestro):
+
+| α | F0 | F1 (selección) | F2 | Media |
+|---|---|---|---|---|
+| 1.0 (sin maestro, control) | 0.4727 | 0.4653 | 0.4891 | 0.4757 |
+| 0.7 | 0.4755 | 0.4672 | 0.4919 | 0.4782 |
+| 0.5 (s0 / s9) | 0.4783 / 0.4757 | 0.4708 / 0.4629 | 0.4945 / 0.4906 | 0.4812 / 0.4764 |
+| **0.3** | **0.4807** | **0.4712** | **0.4986** | **0.4835** |
+
+**Lectura:**
+- **La destilación mejora las 5 familias**, entre +0.004 y +0.008. Mejora 13 de 15 comparaciones por fold; hay un empate y una baja.
+- **La curva de dosis es monótona:** más maestro, mejor. Esto apoya la hipótesis de que el maestro le quita ruido al objetivo.
+- **La variación por semilla es mayor de lo que suponíamos.** Con α = 0.5, el MoE da 0.4812 o 0.4764 según la semilla (±0.0025). La ganancia de una sola corrida no basta; la evidencia está en el patrón entre familias y dosis.
+- **El mejor modelo individual de toda la línea es `r11_moe_distill_a3`: 0.4835** (+0.0078 sobre el control).
+- **Decisión para R12:** destilar con α = 0.3, elegido por F1, y probar α = 0.1 para cerrar la curva.
+
+### 5.6 R12: lo que no se había probado (`train/ronda12.py`, `modelo_r12.py`, en curso)
+
+| Configuración | Hipótesis |
+|---|---|
+| `r12_moe_fis` | **Variables compuestas** del GFS: log de la velocidad, log de la presión de vapor, vorticidad, divergencia, advección de T y RH, log \|∇T\|. Marcan convergencia y frentes. |
+| `r12_moe_deep` | **Más profundidad** a 3 km: 8 bloques ConvNeXt 7×7 en lugar de 3 bloques 3×3. El 50% del error del viento es de escala chica. |
+| `r12_moe_unet` | **U-Net ConvNeXt** a 70×35, 35×18 y 18×9. El nivel grueso ve todo el dominio. |
+| `r12_moe_emb` | **Embebido aprendido por celda** (16 canales): la respuesta de cada valle al flujo, no solo su sesgo. |
+| `r12_moe_{fis,deep,unet}_distill` | Lo mismo con destilación α = 0.3. ¿Se suman? |
+| `r12_moe_distill_a1` | α = 0.1, para cerrar la curva de dosis. |
+| `r12_moe_born2` | **2.ª generación**. El maestro2 suma al pool los alumnos destilados de R10/R11 con α = 0.5, fijados por regla. |
+
+**Verificado** (`train/test_r12.py`):
+- Con las opciones apagadas, el modelo es igual a R9.
+- Vorticidad, divergencia y advección dan con el signo físico.
+- `Corrida12` (producto) reproduce exacto las predicciones del entrenamiento.
+
+### 5.7 Próximos pasos
+
+1. Ensamble adaptativo con R11 y R12 (§5.3). Se espera que las versiones destiladas de cada familia sean miembros más fuertes.
+2. **Para el producto:** un solo modelo destilado (≈0.48) da casi lo mismo que pools de varios modelos, con el costo de inferencia de uno.
+3. **Integración (máquina del compañero):** evaluar el pool de 86 + R8–R12 con `adaptativo_r7.py`.
+4. Pausar Sx, orografía, relieve, régimen, `dstd` y la pérdida multiescala como **modelos individuales**.
 
 ## 6. Criterios
 
