@@ -35,6 +35,13 @@ def coarse_feats(X, t, feats):
             idx = np.array([pos.get(k + pd.Timedelta(hours=o), -1) for k in ts]); ok = idx >= 0
             acc[ok] += X[idx[ok]]; cnt[ok] += 1
         out += [acc / cnt]
+    if 'dstd' in feats:                                     # desviación estándar de ±12 h: qué tan cambiante está el GFS en t
+        ts = pd.to_datetime(t, format='%Y%m%d%H'); pos = {k: i for i, k in enumerate(ts)}
+        s1, s2, cnt = np.zeros_like(X), np.zeros_like(X), np.zeros((len(X), 1, 1, 1), np.float32)
+        for o in range(-12, 13):
+            idx = np.array([pos.get(k + pd.Timedelta(hours=o), -1) for k in ts]); ok = idx >= 0
+            s1[ok] += X[idx[ok]]; s2[ok] += X[idx[ok]] ** 2; cnt[ok] += 1
+        out += [np.sqrt(np.maximum(s2 / cnt - (s1 / cnt) ** 2, 0))]
     if 'semana' in feats:                                   # media de ±3.5 días y tendencia (próximos − pasados)
         ts = pd.to_datetime(t, format='%Y%m%d%H'); pos = {k: i for i, k in enumerate(ts)}
         def media(lo, hi):

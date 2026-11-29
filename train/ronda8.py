@@ -60,7 +60,8 @@ def main(CFG=CFG, script='exp_r8.py'):
     t0 = time.time()
     for i, (name, n, f) in enumerate(tareas, 1):
         if done(name, full): print('OMITIDO', name, flush=True); continue
-        cmd = [sys.executable, '-u', str(ROOT / 'train' / script), '--name', name, '--threads', str(a.threads)] + CFG[n] \
+        opts = [o.replace('{fold}', 'full' if full else str(f)) for o in CFG[n]]   # opciones que dependen del fold
+        cmd = [sys.executable, '-u', str(ROOT / 'train' / script), '--name', name, '--threads', str(a.threads)] + opts \
             + (['--full'] if full else ['--fold', str(f)]) + ['--device', 'cuda', '--bs', str(a.bs), '--predict_bs', str(a.bs)]
         if a.dry_run: print('INICIO', name, ' '.join(cmd[3:]), flush=True); continue
         out = RUNS / name; out.mkdir(parents=True, exist_ok=True)
