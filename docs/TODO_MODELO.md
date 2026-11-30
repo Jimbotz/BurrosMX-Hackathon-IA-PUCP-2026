@@ -33,9 +33,11 @@ Ideas pendientes, para no perderlas. Contexto y números en [INVESTIGACION_R8_R9
   - Regla fijada de antemano: cada miembro del pool R6aprox se cambia por su versión destilada si existe, y el número de miembros se mantiene. Menos pesos que ajustar es menos sobreajuste.
   - Alternativa: subir la regularización (`local_lam`) cuando hay más de ~25 miembros.
 
-- [ ] **¿Por qué F0 no predijo el LB del ensamble R13?** F0 0.4954 daba ~0.5096 y salió 0.50752 (INVESTIGACION §5.8).
-  - Enviar el modelo único de 3 semillas para separar las hipótesis "régimen" y "ensamble grande".
-  - Validar con un fold que se parezca al test: horas de viento fuerte del este dentro de F0/F1. Eso dice si las mejoras sobreviven en ese régimen sin tocar el test.
+- [x] **¿Por qué F0 no predijo el LB?** El modelo único dio 0.49606 (F0 0.4907). La ventaja del promedio crece fuera de muestra (INVESTIGACION §5.8).
+- [ ] **Diversidad antes que fuerza individual.** Para el ensamble, preferir familias distintas (ridge, operador, warp, GNN, analogs...) sobre más destilados del mismo pool.
+- [ ] **Promedio simple contra pesos adaptativos.** En F1, el promedio simple del pool de 13 (0.4947) le gana a los pesos adaptativos (0.4929). Probar el promedio simple, o pesos solo por variable, sobre pools diversos fijados por regla.
+- [ ] **Validación "tipo test" como segundo criterio.** Horas de F0/F1 con GFS fuerte del este (`analysis/regimen_val.py`; 69% del test, 25% del train). Una idea que gana en F1 pero pierde ahí es sospechosa. No reemplaza a F1, porque son pocas horas.
+- [ ] **Producto con ensamble chico + confianza.** 3–5 modelos diversos con promedio simple. El desacuerdo entre ellos se muestra como indicador de confianza.
 
 ## 2. Pendiente de la lista de investigación
 

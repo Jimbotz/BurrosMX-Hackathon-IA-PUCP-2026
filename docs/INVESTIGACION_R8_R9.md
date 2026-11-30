@@ -335,6 +335,7 @@ RMSE F0 del promedio: RH 8.55, T 0.834, U 1.573, V 1.480.
 | R4 | 0.4905 | 0.50468 | 0.0142 |
 | R6 (campeón) | 0.4930 | 0.50721 | 0.0142 |
 | **R13 ensamble (`submission_ensamble_r13.zip`)** | **0.4954** | **0.50752** | **0.0121** |
+| U-Net destilada, 3 semillas (modelo único) | 0.4907 | 0.49606 | 0.0054 |
 
 **Lectura:**
 - **Sube +0.0003** sobre el campeón. El F0 predecía +0.002.
@@ -342,16 +343,39 @@ RMSE F0 del promedio: RH 8.55, T 0.834, U 1.573, V 1.480.
 - **Hipótesis 1, cambio de régimen:** el test es julio, con 75% de horas de viento fuerte y 82% del este (el train, 33% fuerte). La ganancia de la destilación y la U-Net podría estar en el régimen de junio.
 - **Hipótesis 2, ensamble de 36 miembros:** con muchos pesos por variable × hora × altura, el ajuste capta patrones de F2/F1 que no se repiten en julio.
 - **Hipótesis 3, ruido del LB público:** solo es ~30% del test. ±0.002 cabe en ese ruido, y el privado (70%) puede ordenar distinto.
-- **Diagnóstico propuesto:** enviar el modelo único `submission_unet_distill_3semillas.csv` (F0 0.4907 → ~0.505 si la relación se mantiene).
-  - Si da ~0.505, la ganancia de la U-Net destilada sí se traslada y el problema está en el ensamble grande (hipótesis 2).
-  - Si da bastante menos, la ganancia no transfiere al régimen del test (hipótesis 1).
-  - Sirve para diagnosticar, **no para elegir por LB**.
+- **Diagnóstico hecho:** el modelo único `submission_unet_distill_3semillas.csv` (F0 0.4907) dio **0.49606** en el LB público. Su LB − F0 es 0.0054, contra ~0.014 de los ensambles.
+
+**¿Por qué el ensamble aguanta y el modelo único no?** Análisis en `analysis/desacuerdo_test.py` y `analysis/regimen_val.py`, corridos en la PC.
+- **No es un error del modelo.** En el test, la U-Net destilada es el modelo que **menos se aleja** del promedio del pool, igual que en F0: desacuerdo normalizado 0.115 en test contra 0.113 en F0. No tiene sesgos raros (|V| solo +1.2% sobre el pool).
+- **Es la ventaja del promedio, que crece fuera de muestra.**
+  - En F0, el ensamble le gana al modelo único por 0.005; en el LB, por 0.0115.
+  - Con el régimen de julio, los errores propios de cada modelo crecen y se parecen menos entre sí. Al promediar se cancelan, y por eso el ensamble pierde menos que cualquier modelo solo.
+  - La relación LB ≈ F0 + 0.014 se midió **solo con ensambles** (R3, R4, R6). No vale para un modelo solo.
+- **Evidencia parcial en la validación.** Se marcaron las horas "tipo test" de F0 y F1: GFS fuerte (> tercil superior del train) y del este. Son el 69% del test y el 25% del train.
+
+| Fold | Pool de 13, promedio simple | U-Net destilada ×3 | Ventaja del pool |
+|---|---|---|---|
+| F0, todas las horas | 0.4917 | 0.4906 | 0.0011 |
+| F0, tipo test (35 h) | 0.4979 | 0.4938 | **0.0041** |
+| F0, resto (77 h) | 0.4890 | 0.4893 | −0.0003 |
+| F1, todas las horas | 0.4947 | 0.4891 | 0.0056 |
+| F1, tipo test (57 h) | 0.4802 | 0.4765 | 0.0037 |
+| F1, resto (63 h) | 0.5088 | 0.5015 | 0.0073 |
+
+  En F0 la ventaja del pool se multiplica por 4 en las horas tipo test; en F1 no. Con 35–57 horas, la evidencia es parcial.
+- **El R13 sumó poco por lo mismo:** sus miembros nuevos son destilados *del pool*. Son mejores solos, pero aportan poca diversidad, y la diversidad es lo que paga en julio.
+- **Hallazgo aparte:** el **promedio simple** del pool de 13 da F1 0.4947 y F0 0.4917. Los pesos adaptativos sobre el mismo pool dan F1 0.4929 y F0 0.4924. Los pesos por variable × hora × altura no le ganan a un promedio simple: más complejidad sin ganancia y con riesgo de sobreajuste.
+- **Consecuencias:**
+  1. Para Kaggle, **priorizar diversidad sobre fuerza individual**.
+  2. No reemplazar el ensamble por modelos únicos.
+  3. Probar el promedio simple frente a los pesos adaptativos.
+  4. Para el producto, usar un ensamble chico y diverso, no un solo modelo. El desacuerdo entre miembros sirve como **indicador de confianza**: crece en regímenes poco vistos.
 - **Selección final:** marcar el campeón R6 (0.50721) y el ensamble R13 (0.50752). Kaggle usa en el privado la mejor de las seleccionadas, así que es una cobertura sin costo frente a R4 (0.50468).
 
 ### 5.9 Próximos pasos
 
-1. **Kaggle:** enviar el modelo único de 3 semillas como diagnóstico (§5.8).
-2. **Producto:** usar `r12_moe_unet_distill` + semillas 1 y 2 (`Corrida12`, paridad exacta probada) = 3 redes por hora.
+1. **Kaggle:** seleccionar R13 (0.50752) y el campeón R6 (0.50721) como envíos finales. No usar modelos únicos.
+2. **Producto:** ensamble chico y diverso con promedio simple, con la U-Net destilada como un miembro más (no sola). Mostrar el desacuerdo entre miembros como confianza.
 3. **Integración (máquina del compañero):** evaluar el pool de 86 + R8–R13 con `adaptativo_r7.py`.
 4. Lista completa de pendientes: [TODO_MODELO.md](TODO_MODELO.md).
 
