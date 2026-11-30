@@ -98,3 +98,14 @@ Criterio común: no basta con ganar en junio. Hay que **aguantar el régimen de 
 | Sx, orografía explícita, relieve ampliado, ponderación por régimen como modelos individuales | Peores solos; útiles solo como diversidad en el ensamble |
 | Varianza temporal del GFS (`dstd`) | −0.004 |
 | Pérdida multiescala | −0.004 |
+
+## R14 — estado de implementación (no equivale a evidencia experimental)
+
+- [x] Código de integración R6 original/R13 reproducido; comparación de promedios, pesos globales y compuertas por régimen con regularización. Inventario de procedencia sin sobrescrituras.
+- [x] Validación fuerte-este fijada con entrenamiento F2; tabla por modelo y ensamble.
+- [x] Cabeza multiplicativa matriz y rotación/escala, FiLM del día y salida conjunta de 24 h (GRU/conv temporal), proyección 2D aproximada con sesgo y regresión local.
+- [x] Código de destilación α=.3 y U-Net sobre 4 familias, maestro solo para viento, variantes R7 destiladas, controles por semilla y sustitución 1:1.
+- [ ] Ejecutar y revisar `r14_individual.csv`, `r14_paired.csv`, `r14_final_report.csv` y comparar con R6/R13. No marcar hipótesis como comprobada antes de resultados reales.
+- [ ] Si faltan maestros/predicciones reproducidas, recuperar originales. No sustituir silenciosamente.
+- [ ] Implementar validación adicional por bloques temporales y corrector CNN cross-fit con más días OOF, y experimento de preentrenamiento auto-supervisado solo train. No promover por F0 ni leaderboard.
+- [ ] Ensamble compacto calibrado y producto con exactamente los pesos de una submission válida.

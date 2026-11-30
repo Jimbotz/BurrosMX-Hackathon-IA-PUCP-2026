@@ -24,3 +24,8 @@ models/*.pt
 models/*.pth
 *.ckpt
 train/runs/
+
+# Transferencia privada del equipo; no versionar artefactos pesados
+pc2060_repro/
+pc2060_resultados/
+BurrosMX_R8_R13_*.zip

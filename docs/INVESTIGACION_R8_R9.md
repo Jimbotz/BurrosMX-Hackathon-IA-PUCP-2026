@@ -384,3 +384,7 @@ RMSE F0 del promedio: RH 8.55, T 0.834, U 1.573, V 1.480.
 - Descontar la variación de hardware/semilla (~0.002 por fold) antes de declarar una mejora.
 - Promover una idea si mejora la media de los 3 folds **y** F1 (selección), o si entra al ensamble adaptativo en la máquina del compañero.
 - No elegir por leaderboard. Conservar R4 y R6.
+
+## 7. R14 (implementada; resultados pendientes)
+
+Ver `LEEME_RONDA14.md` y `docs/AUDITORIA_R14.md`. Integración de R6 original + R8–R13 manteniendo reproducción RTX2060 separada, comparación uniforme/familia/global/hora-altura/régimen y reemplazo 1:1. Cabeza multiplicativa de viento, FiLM diario, predicción conjunta de 24 h, proyección 2D regularizada y regresión local, transferencias de destilación con controles emparejados. 76 configuraciones, 228 corridas previstas (306 si se completa R7). Las pruebas sintéticas pasaron; no constituyen resultados reales ni promoción. Umbral fuerte-este fijado con train F2, sin consultar test. Mantener R6/R13 seleccionados hasta decisión del equipo.
