@@ -4,6 +4,7 @@ from pathlib import Path
 import numpy as np,pandas as pd
 from ronda16 import teacher_opts,queue,FAMILIES
 from ronda15 import NEW as R15
+from io_retry_r16 import replace_retry
 FOLDS={0:('2024061600','2024070100'),1:('2024060100','2024061600'),2:('2024051600','2024060100'),3:('2024031600','2024040100'),4:('2024040100','2024041600'),5:('2024041600','2024050100'),6:('2024050100','2024051600')}
 TEACHERS=('moe','warp','operator')
 
@@ -46,12 +47,12 @@ def main():
             packs=[read_teacher(R,t,f,k) for k in families];sources[f]=(packs[0][1],[x[2] for x in packs],[x[0] for x in packs]);assert all(np.array_equal(x[1],packs[0][1]) for x in packs)
         for fold in (2,1,0,'full'):
             fs={2:(3,4,5,6),1:(3,4,5,6,2),0:(3,4,5,6,2,1),'full':(3,4,5,6,2,1,0)}[fold]
-            out,n,fit=assemble(t,shape,fold,[(sources[f][0],sources[f][1]) for f in fs]);target=R/f'r16_oof_{student}_f{fold}.npy';temp=target.with_suffix('.tmp.npy');np.save(temp,out);os.replace(temp,target);del out
+            out,n,fit=assemble(t,shape,fold,[(sources[f][0],sources[f][1]) for f in fs]);target=R/f'r16_oof_{student}_f{fold}.npy';temp=target.with_suffix('.tmp.npy');np.save(temp,out);replace_retry(temp,target);del out
             info=dict(student=student,fold=fold,rows=n,fit_rows=fit,teachers=[k for f in fs for k in sources[f][2]],path=target.name);manifest.append(info);print(info,flush=True)
             mask=np.isfinite(np.load(target,mmap_mode='r')[:,0,0,0]);mt=R/f'r16_matched_f{fold}.npy'
             if student==FAMILIES[0]:
                 original=np.load(R/f'maestro_f{fold}.npy',mmap_mode='r');assert original.shape==shape and np.isfinite(original[mask]).all()
-                masked=np.full(shape,np.nan,np.float32);masked[mask]=original[mask];tmp=mt.with_suffix('.tmp.npy');np.save(tmp,masked);os.replace(tmp,mt);del masked
+                masked=np.full(shape,np.nan,np.float32);masked[mask]=original[mask];tmp=mt.with_suffix('.tmp.npy');np.save(tmp,masked);replace_retry(tmp,mt);del masked
                 manifest.append(dict(student='matched_original',fold=fold,rows=n,fit_rows=fit,teachers=[f'maestro_f{fold}.npy'],path=mt.name))
             else:assert np.array_equal(mask,np.isfinite(np.load(mt,mmap_mode='r')[:,0,0,0]))
     (R/'r16_teacher_manifest.json').write_text(json.dumps(manifest,indent=2))

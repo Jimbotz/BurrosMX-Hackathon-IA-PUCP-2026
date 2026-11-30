@@ -15,6 +15,7 @@ from modelo_r8 import normalized_context, oro_feats, terrain_plus  # noqa: E402
 from modelo_r9 import sx_feats  # noqa: E402
 from modelo_r14 import build, wind_extra  # noqa: E402
 from r15_objectives import distill_target, pretrain
+from io_retry_r16 import replace_retry, cleanup_checkpoint
 p = argparse.ArgumentParser()
 p.add_argument('--name', required=True)
 p.add_argument('--fold', type=int, default=0, help='0: 16–30 jun · 1: 1–15 jun · 2: 16–31 may')
@@ -314,7 +315,7 @@ for ep in range(start_ep, a.epochs):
         print(f'ep {ep + 1:02d} · val {sc:.4f} · {pv} · {time.time() - t0:.0f}s', flush=True)
     if swa and ep + 1 >= a.swa_from: swa.update_parameters(model)
     state = dict(args=vars(a), ep=ep+1, model=model.state_dict(), opt=opt.state_dict(), sched=sched.state_dict(), scaler=scaler.state_dict(), swa=swa.state_dict(), numpy=np.random.get_state(), torch=torch.get_rng_state(), cuda=torch.cuda.get_rng_state_all() if dev=='cuda' else None, itr=itr)
-    torch.save(state, OUT / 'resume.tmp'); os.replace(OUT / 'resume.tmp', checkpoint)
+    torch.save(state, OUT / 'resume.tmp'); replace_retry(OUT / 'resume.tmp', checkpoint)
     if not val.any(): print(f'ep {ep+1}/{a.epochs} · {time.time()-t0:.0f}s', flush=True)
 
 if swa: model = swa.module                       # pesos promediados: sin mirar val, sirve igual en --full
@@ -335,4 +336,4 @@ if val.any():
 (OUT / 'result.json').write_text(json.dumps(row, indent=2))
 print('RESULTADO', json.dumps(row), flush=True)
 (OUT / 'DONE').write_text('ok')
-checkpoint.unlink(missing_ok=True)
+cleanup_checkpoint(checkpoint)
