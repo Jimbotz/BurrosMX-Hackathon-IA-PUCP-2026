@@ -1,4 +1,4 @@
-# TODO del modelo (actualizado tras R13)
+# TODO del modelo (actualizado tras R13 y el diagnóstico del LB)
 
 Ideas pendientes, para no perderlas. Contexto y números en [INVESTIGACION_R8_R9.md](INVESTIGACION_R8_R9.md) §5.
 
@@ -39,14 +39,46 @@ Ideas pendientes, para no perderlas. Contexto y números en [INVESTIGACION_R8_R9
 - [ ] **Validación "tipo test" como segundo criterio.** Horas de F0/F1 con GFS fuerte del este (`analysis/regimen_val.py`; 69% del test, 25% del train). Una idea que gana en F1 pero pierde ahí es sospechosa. No reemplaza a F1, porque son pocas horas.
 - [ ] **Producto con ensamble chico + confianza.** 3–5 modelos diversos con promedio simple. El desacuerdo entre ellos se muestra como indicador de confianza.
 
-## 2. Pendiente de la lista de investigación
+## 2. Modelos y arquitecturas nuevas (propuestas 29 nov, tras el diagnóstico del LB)
+
+Criterio común: no basta con ganar en junio. Hay que **aguantar el régimen de julio** (75% viento fuerte, 82% del este; train 33% fuerte) y **equivocarse distinto** a los miembros actuales. Cada idea se evalúa así:
+- F1 y validación "tipo test" (`analysis/regimen_val.py`);
+- **aporte al ensamble al reemplazar un miembro**, no solo su score individual.
+
+- [ ] **A. Viento multiplicativo: que la red prediga un factor, no una suma.** *Prioridad 1.*
+  - Hoy la red predice ΔU, ΔV aditivos sobre el GFS interpolado + sesgo. Pero el efecto del relieve escala con el viento: una cresta acelera ~30% con 3 o con 10 m/s.
+  - Una corrección fija aprendida con vientos débiles (2/3 del train) no escala a julio. El 74% del error del viento es de velocidad.
+  - Propuesta: salida `V = M(x)·V_gfs + b(x)`, con M una matriz 2×2 por píxel (aceleración y giro) y b un término aditivo chico. La predicción crece linealmente con el viento del GFS.
+  - Variante: factor de aceleración log(|V_wrf| / |V_gfs|) + ángulo de giro, con cuidado cuando |V_gfs| ≈ 0.
+  - Barato: mismas redes y misma pérdida (métrica en U, V); solo cambia la cabeza de salida. RH y T siguen aditivos.
+  - Distinto de lo descartado: "recalibrar la magnitud" fue un factor **global** posterior (−0.001). Esto es un factor por píxel, condicionado al flujo y aprendido dentro de la red.
+- [ ] **B. Modelo físico de viento con conservación de masa (tipo WindNinja / CALMET), sin aprendizaje.** *Prioridad 1.*
+  - Ajusta el viento del GFS al relieve de 3 km con el mínimo cambio que conserve la masa: aceleración en crestas y canalización en valles.
+  - Versión simple 2D: minimizar ||V − V_gfs||² sujeto a ∇·(D·V) = 0, con D = espesor de la capa sobre el relieve. Se resuelve con una ecuación de Poisson por hora en 70×35, en segundos.
+  - No depende del régimen del train: es la diversidad que paga en julio.
+  - Tres usos: miembro del ensamble, **base** de las redes en lugar del GFS interpolado, y canal de entrada.
+  - Para el producto y el pitch: "física + IA", explicable.
+- [ ] **C. Predecir el día completo de una vez.**
+  - El WRF se reinicia a las 00 UTC y el ~30% del error del viento persiste dentro del día (INVESTIGACION §2.2).
+  - Hoy cada hora se predice por separado; el transformer del día (`--day_r6`) ve el día pero predice una hora.
+  - Propuesta: un decodificador temporal que saque las 24 h juntas desde el GFS del día. Así aprovecha la persistencia del error y da trayectorias coherentes.
+- [ ] **D. Arquitecturas grandes que fallaron, ahora con destilación.**
+  - La U-Net sola empeoraba (−0.003) y con destilación α 0.3 fue la mejor (+0.0063).
+  - Swin, FNO y transformers se probaron **sin** destilación: quizá fallaron por lo mismo (memorizar ruido de escala chica). El código ya existe.
+  - Cuidado: puede dar fuerza individual sin diversidad, y eso no bastó en el LB (§5.8). Medir el aporte al ensamble.
+- [ ] **E. Otros tipos de modelo (baja prioridad).**
+  - Modelos meteorológicos preentrenados (Aurora, Prithvi WxC, ClimaX): potentes, pero son pesos externos. **Revisar reglas**, y son pesados para la RTX 2060.
+  - Gaussian processes / kriging de residuos: muy parecido al kernel ya probado. Solo con una hipótesis nueva.
+  - Difusión/GAN: ver §4, no bajan el RMSE.
+
+## 3. Pendiente de la lista de investigación
 
 - [ ] **P3, pesos del ensamble por régimen de viento.** *Sube de prioridad tras §5.8.* El test es 75% viento fuerte y 82% del este; el train, 33% fuerte.
   - Pesos distintos según sector × velocidad del GFS, que es conocido en el test.
   - Riesgo de sobreajuste: muchos pesos con pocas horas por régimen. Usar pocos regímenes y regularizar hacia los pesos globales.
 - [ ] **P4, latente del día (FiLM).** El WRF se reinicia a las 00 UTC: cada corrida diaria es una unidad. Un vector por día, calculado del GFS del día, modula la red.
 
-## 3. Para después: lo descartado a propósito por ahora
+## 4. Para después: lo descartado a propósito por ahora
 
 - [ ] **Usar el GFS del test sin sus etiquetas** (pseudo-etiquetado / auto-entrenamiento). Es lo que más ayudaría con el cambio de régimen, porque el modelo vería las entradas de viento fuerte del este.
   - **Antes de nada: revisar las reglas** (Kaggle *Rules* y bases del hackathon) para ver si se permite usar las entradas del test en el entrenamiento. Hoy decidimos no tocar el test.
