@@ -140,8 +140,15 @@ def main():
         if a.check:return
         names=valid; index={n:i for i,n in enumerate(names)}; fresh=[n for n in names if n.startswith(PREFIX) and n!='r8_moe_ctrl']; later=[n for n in fresh if n.startswith('r14_') and 'ctrl_' not in n]; oldnew=[n for n in fresh if not n.startswith('r14_')]; physical=[n for n in oldnew if n.startswith(('r8_','r9_'))]; dist=[n for n in oldnew if n.startswith(('r10_','r11_','r12_','r13_'))]; pool13=[n for n in rep if n.startswith('repro:')]+(['r8_moe_ctrl'] if 'r8_moe_ctrl' in names else [])
         groups={'R6':old,'R6_plus_R8R13':old+[n for n in oldnew if not n.startswith('r7_')], 'R6_plus_R7':old+[n for n in oldnew if n.startswith('r7_')],'R6_plus_physical':old+physical,'R6_plus_distill':old+dist,'R6_plus_R14':old+later,'R6_plus_all':old+fresh, 'R14_only':later}
-        if set(rep)<=set(names):groups['R13_repro']=rep;groups['R13_plus_R14']=rep+later
-        if len(pool13)==13:groups['repro13']=pool13
+        # Historical pools must remain intact: never silently substitute or renormalize.
+        if set(rep)<=set(names):
+            groups['R13_repro']=rep;groups['R13_plus_R14']=rep+later
+        else:
+            print('OMITIDO R13_repro/R13_plus_R14: faltan miembros validados', sorted(set(rep)-set(names)), flush=True)
+        if len(pool13)==13 and set(pool13)<=set(names):
+            groups['repro13']=pool13
+        elif pool13:
+            print('OMITIDO repro13: pool incompleto o con miembros excluidos', sorted(set(pool13)-set(names)), flush=True)
         # Family substitution is fixed by correspondence, not by observed scores.
         pairs={'r6_moe':['r12_moe_unet_distill'],'r6_operator_long':['r11_operator_distill'],'r6_warp':['r11_warp_distill'],'r6_dilated':['r11_dilated_distill'],'r6_pyramid':['r11_pyramid_distill']}
         replacement=[n for n in old if n not in pairs or not set(pairs[n])<=set(names)]; replacement+= [x for n,ls in pairs.items() if n in old and set(ls)<=set(names) for x in ls]
@@ -149,6 +156,13 @@ def main():
         compact=['r12_moe_unet_distill','r11_operator_distill','r11_dilated_distill','r11_pyramid_distill','r8_warp_oro']
         if set(compact)<=set(names):groups['compact5']=compact
         groups={k:list(dict.fromkeys(v)) for k,v in groups.items() if v and (k not in ('R6_plus_R14','R13_plus_R14') or later)}
+        # Defensive invariant: exclude any optional group containing unvalidated members.
+        for group, ns in list(groups.items()):
+            missing=sorted(set(ns)-set(index))
+            if missing:
+                if group=='R6':raise RuntimeError(f'R6 incompleto: {missing}')
+                print('OMITIDO',group,'miembros no validados:',missing,flush=True)
+                del groups[group]
         # Avoid identical group comparisons; preserve deterministic order.
         seen=set();groups={k:v for k,v in groups.items() if not (tuple(sorted(v)) in seen or seen.add(tuple(sorted(v))))}
         G={f:gram(names,f,t,Y,reg,z) for f in (2,1)};rows=[]; choices=[]
