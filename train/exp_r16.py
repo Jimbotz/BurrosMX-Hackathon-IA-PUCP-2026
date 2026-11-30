@@ -82,7 +82,16 @@ p.add_argument('--ssl_epochs',type=int,default=0)
 p.add_argument('--distill_band',choices=['all','low','high'],default='all')
 p.add_argument('--band_k',type=int,default=9)
 p.add_argument("--partial_teacher", action="store_true", help="R16 cross-fit: filas sin maestro usan WRF real")
+p.add_argument('--p17-method', choices=['control', 'pcgrad', 'gradnorm', 'uncertainty', 'alternating'], default=argparse.SUPPRESS)
+p.add_argument('--p17-decoder', choices=['shared', 'wide', 'two', 'four', 'gated'], default=argparse.SUPPRESS)
 a = p.parse_args()
+p17_method = getattr(a, 'p17_method', None)
+if p17_method:
+    from modelo_p17b import build
+    from p17b_objectives import TaskOptimization
+    assert a.vw == [1, 1, 1, 1], 'P17B compara las cuatro tareas conjuntamente'
+    assert a.name.startswith(('p17b_', 'full_p17b_')), 'usar el prefijo P17B'
+assert p17_method or not hasattr(a, 'p17_decoder')
 assert not a.partial_teacher or a.distill_r10
 assert a.ssl_epochs>=0 and a.band_k>0 and a.band_k%2==1
 assert a.distill_band=='all' or a.distill_r10
@@ -233,6 +242,7 @@ if val.any():
     print('base sola en val:', score(Btr[val], Ytr[val]))
 
 model = build(vars(a), st, S).to(dev)
+task_optimization = TaskOptimization(model, p17_method, dev) if p17_method else None
 if a.ssl_epochs and not (OUT/'resume.ckpt').exists():
     # Recompute contexts exclusively within fit period; no WRF labels in SSL.
     # Preserve supervised random streams for paired controls.
@@ -252,9 +262,14 @@ if not a.ref_train: REF = t32(FIXED)
 VW = t32(np.array(a.vw) / np.mean(a.vw))
 
 
+def task_losses(pred, y, weight):
+    if a.loss == 'mse':
+        return (pred - y).square().mul(weight).mean((0, 1, 2)) * VW
+    return ((pred - y) * SC).square().mul(weight).mean((0, 1, 2)).add(1e-8).sqrt() / REF * VW
+
+
 def loss_fn(pred, y, weight):
-    if a.loss == 'mse': return ((pred - y).pow(2).mul(weight).mean((0, 1, 2)) * VW).mean()
-    return (((pred - y) * SC).pow(2).mul(weight).mean((0, 1, 2)).add(1e-8).sqrt() / REF * VW).mean()
+    return task_losses(pred, y, weight).mean()
 
 
 focus={'none':np.zeros(len(htr),bool),'zero':htr==0,'early':(htr>0)&(htr<12),'late':htr>=12,'eval':htr%3==0}[a.focus_r5]
@@ -286,6 +301,8 @@ if checkpoint.exists():
     model.load_state_dict(state['model']); opt.load_state_dict(state['opt']); sched.load_state_dict(state['sched']); scaler.load_state_dict(state['scaler']); swa.load_state_dict(state['swa'])
     np.random.set_state(state['numpy']); torch.set_rng_state(state['torch']); itr = state['itr']
     if dev == 'cuda' and state['cuda'] is not None: torch.cuda.set_rng_state_all(state['cuda'])
+    if task_optimization:
+        task_optimization.load_state_dict(state['p17'])
     start_ep = state['ep']; print('Reanudando desde época', start_ep, flush=True)
 for ep in range(start_ep, a.epochs):
     model.train(); np.random.shuffle(itr)
@@ -296,27 +313,42 @@ for ep in range(start_ep, a.epochs):
             pred = model(LOtr[b], HHtr[b], HItr[b])
             ap = model.aux_pred() if a.aux_r9 > 0 else None
         ww=weights[b]; ww=(ww/ww.mean())[:,None,None,None]
-        loss = loss_fn(pred.float(), y, ww)
+        tasks = task_losses(pred.float(), y, ww)
+        common = pred.new_zeros((), dtype=torch.float32)
         if a.msloss_r10 > 0:   # mismas unidades normalizadas, en mapas promediados (3x3 ≈ 9 km, 9x9 ≈ 27 km)
             for k in (3, 9):
                 pool = lambda z: F.avg_pool2d(z.permute(0, 3, 1, 2), k, ceil_mode=True).permute(0, 2, 3, 1)
-                loss = loss + a.msloss_r10 / 2 * loss_fn(pool(pred.float()), pool(y), ww)
+                common = common + a.msloss_r10 / 2 * loss_fn(pool(pred.float()), pool(y), ww)
         if ap is not None:   # cabezas auxiliares: anomalía de t−1 y t+1 (descartadas en inferencia)
             for k, NB in enumerate((PREV, NEXT)):
                 j = NB[bi]; ok = j >= 0
                 if ok.any():
                     jt = torch.tensor(j[ok], device=dev); okt = torch.tensor(ok, device=dev)
-                    loss = loss + a.aux_r9 / 2 * loss_fn(ap.float()[okt][..., 4 * k:4 * k + 4], (Ytr_t[jt] - Btr_t[jt]) / SC, ww[okt])
+                    common = common + a.aux_r9 / 2 * loss_fn(ap.float()[okt][..., 4 * k:4 * k + 4], (Ytr_t[jt] - Btr_t[jt]) / SC, ww[okt])
+        loss = tasks.mean() + common
         if not torch.isfinite(loss): raise FloatingPointError('loss no finita')
-        opt.zero_grad(); scaler.scale(loss).backward(); scaler.step(opt); scaler.update(); sched.step()
-    if val.any():
+        opt.zero_grad()
+        if task_optimization:
+            step = ep * int(np.ceil(len(itr) / a.bs)) + i // a.bs
+            task_optimization.step(tasks, common, scaler, step, a.seed, i in (0, (len(itr) // a.bs // 2) * a.bs))
+        else:
+            scaler.scale(loss).backward()
+        scaler.step(opt); scaler.update(); sched.step()
+    if val.any() and not p17_method:
         sc, pv = score(predict(model, LOtr[vi], HHtr[vi], HItr[vi], Btr_t[vi]), Ytr[val])
         if sc > best: best, best_ep = sc, ep + 1
         print(f'ep {ep + 1:02d} · val {sc:.4f} · {pv} · {time.time() - t0:.0f}s', flush=True)
     if swa and ep + 1 >= a.swa_from: swa.update_parameters(model)
     state = dict(args=vars(a), ep=ep+1, model=model.state_dict(), opt=opt.state_dict(), sched=sched.state_dict(), scaler=scaler.state_dict(), swa=swa.state_dict(), numpy=np.random.get_state(), torch=torch.get_rng_state(), cuda=torch.cuda.get_rng_state_all() if dev=='cuda' else None, itr=itr)
+    if task_optimization:
+        state['p17'] = task_optimization.state_dict()
+        diagnostics = OUT / f'grad_ep{ep + 1:03}.json'
+        temp = diagnostics.with_suffix('.tmp')
+        temp.write_text(json.dumps(task_optimization.rows()))
+        replace_retry(temp, diagnostics)
+        print(f'ep {ep + 1:02d} · pérdida {loss.item():.4f} · {time.time() - t0:.0f}s', flush=True)
     torch.save(state, OUT / 'resume.tmp'); replace_retry(OUT / 'resume.tmp', checkpoint)
-    if not val.any(): print(f'ep {ep+1}/{a.epochs} · {time.time()-t0:.0f}s', flush=True)
+    if not val.any() and not p17_method: print(f'ep {ep+1}/{a.epochs} · {time.time()-t0:.0f}s', flush=True)
 
 if swa: model = swa.module                       # pesos promediados: sin mirar val, sirve igual en --full
 elif best_state: model.load_state_dict(best_state)  # ponytail: elegir la mejor época con val es optimista
@@ -328,6 +360,14 @@ json.dump(vars(a), open(OUT / 'args.json', 'w'))
 if a.full: np.save(OUT / 'test_pred.npy', predict(model, LOte, HHte, HIte, Bte_t))   # submission: train/ensemble.py
 
 row = dict(name=a.name, args=vars(a), best_val=round(best, 4), best_epoch=best_ep, minutes=round((time.time() - t0) / 60, 1))
+if p17_method:
+    row.pop('best_val')
+    row.pop('best_epoch')
+    row.update(parameters=sum(p.numel() for p in model.parameters()), epochs=a.epochs,
+               hardware=torch.cuda.get_device_name(0) if dev == 'cuda' else dev,
+               peak_vram_mib=round(torch.cuda.max_memory_allocated() / 2**20, 1) if dev == 'cuda' else None,
+               python=sys.version.split()[0], pytorch=torch.__version__, revision=os.environ.get('P17B_REVISION'),
+               status='completed')
 if val.any():
     Pv = predict(model, LOtr[vi], HHtr[vi], HItr[vi], Btr_t[vi]); np.save(OUT / 'val_pred.npy', Pv)
     sc, row['per_var_rmse'] = score(Pv, Ytr[val]); row['val'] = round(sc, 6); row['legacy_metric'] = float(1 - (np.sqrt(((Pv-Ytr[val])**2).mean((0,1,2))) / ref).mean()); row['protocol'] = 'legacy' if a.legacy else 'forward'; np.save(OUT / 'val_times.npy', ttr[val])   # score del modelo guardado
