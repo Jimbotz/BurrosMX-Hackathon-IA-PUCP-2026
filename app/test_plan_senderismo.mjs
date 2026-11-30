@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import test from 'node:test'
-import { compareDepartures } from './senderismo_web/plan.mjs'
+import { compareDepartures, compareRoutes } from './senderismo_web/plan.mjs'
 
 const date = '2024-07-15'
 const data = {
@@ -31,4 +32,32 @@ test('omite horas pasadas en vivo y recorridos fuera de la ventana disponible', 
   assert.equal(plans[0].hour.slice(11, 16), '10:00')
   assert.deepEqual(compareDepartures(data, 12 * 60, date), [])
   assert.deepEqual(compareDepartures(data, 90, '2024-07-16'), [])
+})
+
+test('ordena cada ruta en su mejor ventana y separa los recorridos sin horario', () => {
+  const warmer = { ...data, ia: data.ia.map(points => points.map(([t, ...weather]) => [t + 5, ...weather])) }
+  const { ranked, unavailable } = compareRoutes([
+    { route: { id: 'larga', minutes: 720 }, data },
+    { route: { id: 'fria', minutes: 360 }, data },
+    { route: { id: 'templada', minutes: 180 }, data: warmer }
+  ], date)
+  assert.deepEqual(ranked.map(item => item.route.id), ['templada', 'fria'])
+  assert.deepEqual(unavailable.map(item => item.id), ['larga'])
+
+  const live = { ...data, meta: { ...data.meta, modo: 'vivo' } }
+  const late = compareRoutes([{ route: { id: 'fria', minutes: 360 }, data: live }],
+    date, Date.parse(`${date}T16:00:00-05:00`))
+  assert.equal(late.ranked.length, 0)
+  assert.equal(late.unavailable.length, 1)
+})
+
+test('las variantes publicadas tienen geometrías distintas y los mismos extremos', () => {
+  const catalog = JSON.parse(readFileSync(new URL('./senderismo_web/rutas.json', import.meta.url), 'utf8'))
+  const variants = catalog.filter(route => route.id !== route.areaId)
+  assert.deepEqual(variants.map(route => route.areaId), ['churup', 'wilcacocha'])
+  for (const variant of variants) {
+    const original = catalog.find(route => route.id === variant.areaId)
+    assert.notDeepEqual(variant.track, original.track)
+    assert.deepEqual([variant.track[0], variant.track.at(-1)], [original.track[0], original.track.at(-1)])
+  }
 })

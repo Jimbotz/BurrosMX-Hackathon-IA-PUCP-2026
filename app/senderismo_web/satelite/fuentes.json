@@ -1,0 +1,19 @@
+{
+  "laguna69": [
+    "https://earth-search.aws.element84.com/v1/collections/sentinel-2-l2a/items/S2A_17LRL_20260807_0_L2A",
+    "https://earth-search.aws.element84.com/v1/collections/sentinel-2-l2a/items/S2A_17LRK_20260807_0_L2A"
+  ],
+  "churup": [
+    "https://earth-search.aws.element84.com/v1/collections/sentinel-2-l2a/items/S2A_17LRK_20260807_0_L2A",
+    "https://earth-search.aws.element84.com/v1/collections/sentinel-2-l2a/items/S2A_18LTQ_20260807_0_L2A"
+  ],
+  "paron": [
+    "https://earth-search.aws.element84.com/v1/collections/sentinel-2-l2a/items/S2A_17LRL_20260807_0_L2A"
+  ],
+  "wilcacocha": [
+    "https://earth-search.aws.element84.com/v1/collections/sentinel-2-l2a/items/S2A_17LRK_20260807_0_L2A"
+  ],
+  "pastoruri": [
+    "https://earth-search.aws.element84.com/v1/collections/sentinel-2-l2a/items/S2A_18LTQ_20260807_0_L2A"
+  ]
+}

@@ -9,13 +9,14 @@ import math
 from pathlib import Path
 
 import numpy as np
-from PIL import Image, ImageDraw, ImageFilter, ImageFont
+from PIL import Image, ImageDraw, ImageFont
 import requests
 
 WEB = Path(__file__).resolve().with_name('senderismo_web')
 OSM = 'https://api.openstreetmap.org/api/0.6/map.json'
 TERRAIN = 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium'
 ZOOM = 14
+MESH_SIZE = 160
 WORLD = 256 * 2 ** ZOOM
 PARK = 'https://visitaareasnaturales.sernanp.gob.pe/anps/parque-nacional-huascaran/'
 HEADERS = {'User-Agent': 'BurrosMX-Senderismo/1.0 (+https://github.com/Jimbotz/BurrosMX-Hackathon-IA-PUCP-2026)'}
@@ -31,7 +32,11 @@ ROUTES = [
          origin='Pitec', destination='Orilla de Churup', minutes=300,
          description='Desde Pitec, un sendero empinado de piedra y escalones llega a la laguna. Hay pasos de roca que requieren atención.',
          official=PARK, bbox=(-77.443, -9.517, -77.380, -9.472), ends=(805874726, 908387289),
+         wayName='Sendero directo', wayNote='Incluye escalones y un tramo rocoso exigente, registrado en OpenStreetMap.',
          ways=[1272088646, 1272088647, 1272088648, 77161438, 1272088642, 77161432],
+         variants=[dict(id='churup-mirador', wayName='Por el mirador', minutes=325,
+                        wayNote='Toma el ramal cartografiado que pasa junto al mirador antes de llegar a la misma orilla.',
+                        ways=[1272088646, 1272088647, 1272088648, 77161438, 505291229, 505291230])],
          labels=[3781115101, 136511077, 136511175]),
     dict(id='paron', name='Mirador de Parón', area='Caraz · Cordillera Blanca', difficulty='Moderada',
          origin='Acceso a los miradores', destination='Mirador alto de Parón', minutes=90,
@@ -42,7 +47,11 @@ ROUTES = [
          origin='Puente Santa Cruz', destination='Orilla de Wilcacocha', minutes=240,
          description='Cruza el río Santa y sube por caminos rurales hasta una laguna con vistas a los nevados de la Cordillera Blanca.',
          official='https://consultasenlinea.mincetur.gob.pe/fichaInventario/index.aspx?cod_Ficha=7278',
+         wayName='Por el sendero rural', wayNote='Usa tramos de sendero y accesos rurales desde el puente Santa Cruz.',
          bbox=(-77.551, -9.626, -77.495, -9.579), ends=(2503319074, 5663784661), ways=[],
+         variants=[dict(id='wilcacocha-camino', wayName='Por el camino de tierra', minutes=270,
+                        wayNote='Se desvía por un camino rural sin asfaltar y vuelve a unirse al sendero de la laguna.',
+                        avoid=[1271540610])],
          labels=[5733870295, 242886199, 441516208]),
     dict(id='pastoruri', name='Mirador Pastoruri', area='Catac · Cordillera Blanca', difficulty='Exigente',
          origin='Acceso al sendero de Pastoruri', destination='Mirador del glaciar', minutes=150,
@@ -209,23 +218,32 @@ def render_map(dem, bounds, nodes, ways, labels, node_labels, file):
 def extract(config, cache):
     route = config.copy()
     bbox, ends, selected, labels = (route.pop(key) for key in ('bbox', 'ends', 'ways', 'labels'))
+    variants = route.pop('variants', [])
     url = f"{OSM}?bbox={','.join(map(str, bbox))}"
     data = json.loads(fetch(url, cache / f"{route['id']}.json"))
     nodes = {n['id']: (n['lon'], n['lat']) for n in data['elements'] if n['type'] == 'node'}
     ways = {w['id']: w for w in data['elements'] if w['type'] == 'way'}
     names = {n['id']: n['tags']['name'] for n in data['elements'] if n['type'] == 'node' and n.get('tags', {}).get('name')}
-    track, source_ids = connected_route(ends, nodes, ways, selected)
-    bounds = extent(track)
+    paths = [(route, *connected_route(ends, nodes, ways, selected))]
+    for variant in variants:
+        info = route | variant
+        avoid = info.pop('avoid', [])
+        allowed = {wid: way for wid, way in ways.items() if wid not in avoid}
+        paths.append((info, *connected_route(ends, nodes, allowed, info.pop('ways', []))))
+    bounds = extent([point for _, track, _ in paths for point in track])
     dem = relief(bounds, cache)
-    profile, km, gain, high = elevation_profile(track, dem, bounds)
     west, north = unproject(bounds[0], bounds[1])
     east, south = unproject(bounds[2], bounds[3])
-    route.update(track=[[round(x, 6), round(y, 6)] for x, y in track], profile=profile,
-                 bounds=[[south, west], [north, east]], distance=km, ascent=gain, highest=high,
-                 osmWays=source_ids, osmExtract=url)
+    for info, track, source_ids in paths:
+        profile, km, gain, high = elevation_profile(track, dem, bounds)
+        info.update(track=[[round(x, 6), round(y, 6)] for x, y in track], profile=profile,
+                    areaId=route['id'], bounds=[[south, west], [north, east]], distance=km,
+                    ascent=gain, highest=high, osmWays=source_ids, osmExtract=url)
+        print(f"{info['id']}: {km} km, +{gain} m, {high} m s. n. m.", flush=True)
     render_map(dem, bounds, nodes, ways, labels, names, WEB / 'mapas' / f"{route['id']}.webp")
-    print(f"{route['name']}: {km} km, +{gain} m, {high} m s. n. m.", flush=True)
-    return route
+    terrain = Image.fromarray(dem).resize((MESH_SIZE, MESH_SIZE), Image.Resampling.BILINEAR)
+    np.rint(np.asarray(terrain)).astype('<i2').tofile(WEB / 'relieve' / f"{route['id']}.bin")
+    return [info for info, _, _ in paths]
 
 
 def main():
@@ -234,7 +252,8 @@ def main():
     args = parser.parse_args()
     args.cache_dir.mkdir(parents=True, exist_ok=True)
     (WEB / 'mapas').mkdir(parents=True, exist_ok=True)
-    routes = [extract(route, args.cache_dir) for route in ROUTES]
+    (WEB / 'relieve').mkdir(parents=True, exist_ok=True)
+    routes = [info for route in ROUTES for info in extract(route, args.cache_dir)]
     (WEB / 'rutas.json').write_text(json.dumps(routes, ensure_ascii=False, separators=(',', ':')) + '\n')
 
 

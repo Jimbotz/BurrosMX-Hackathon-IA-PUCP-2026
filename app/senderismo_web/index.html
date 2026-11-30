@@ -30,17 +30,17 @@
     <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><path d="M12 2v5m0 10v5M2 12h5m10 0h5"/></symbol>
     <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11m-4-4 4 4 4-4M5 16v4h14v-4"/></symbol>
     <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/></symbol>
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="m3 11 9-8 9 8v9H3v-9ZM9 20v-7h6v7"/></symbol>
+    <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></symbol>
+    <symbol id="i-layers" viewBox="0 0 24 24"><path d="m2 8 10-5 10 5-10 5-10-5Zm0 5 10 5 10-5M2 18l10 5 10-5"/></symbol>
   </svg>
   <a class="skip" href="#contenido">Saltar al contenido</a>
   <header class="site-header">
     <div class="shell header-inner">
-      <a class="logo" href="#rutas" aria-label="Senda, inicio">
+      <a class="logo" href="#inicio" aria-label="Senda, inicio">
         <span class="logo-mark"><svg aria-hidden="true"><use href="#i-mountain"/></svg></span> Senda
       </a>
-      <nav class="nav" aria-label="Principal">
-        <a href="#rutas" data-nav="rutas"><svg aria-hidden="true"><use href="#i-map"/></svg>Rutas</a>
-        <a href="#guardadas" data-nav="guardadas"><svg aria-hidden="true"><use href="#i-bookmark"/></svg>Guardadas</a>
-      </nav>
+      <span class="header-location"><svg class="icon" aria-hidden="true"><use href="#i-pin"/></svg> Áncash, Perú</span>
     </div>
   </header>
   <main id="contenido" class="shell" tabindex="-1">
@@ -52,6 +52,19 @@
       <a href="creditos.html">Fuentes y créditos</a>
     </div>
   </footer>
+  <nav class="bottom-nav" aria-label="Navegación principal">
+    <div class="shell bottom-inner">
+      <a href="#inicio" data-nav="inicio"><svg class="icon" aria-hidden="true"><use href="#i-home"/></svg>Inicio</a>
+      <a href="#rutas" data-nav="rutas"><svg class="icon" aria-hidden="true"><use href="#i-map"/></svg>Rutas</a>
+      <a href="#planificador" data-nav="planificador"><svg class="icon" aria-hidden="true"><use href="#i-route"/></svg>Planear</a>
+      <a href="#ventanas" data-nav="ventanas"><svg class="icon" aria-hidden="true"><use href="#i-clock"/></svg>Ventanas</a>
+      <a href="#mas" data-nav="mas" class="nav-more"><svg class="icon" aria-hidden="true"><use href="#i-more"/></svg>Más</a>
+      <a href="#meteo" data-nav="meteo" class="nav-extra"><svg class="icon" aria-hidden="true"><use href="#i-cloud"/></svg>Meteo</a>
+      <a href="#comparar" data-nav="comparar" class="nav-extra"><svg class="icon" aria-hidden="true"><use href="#i-layers"/></svg>IA y GFS</a>
+      <a href="#expediciones" data-nav="expediciones" class="nav-extra"><svg class="icon" aria-hidden="true"><use href="#i-bookmark"/></svg>Expediciones</a>
+      <a href="#modelo" data-nav="modelo" class="nav-extra"><svg class="icon" aria-hidden="true"><use href="#i-info"/></svg>Modelo</a>
+    </div>
+  </nav>
   <div id="anuncio" class="sr-only" role="status"></div>
   <noscript>Activa JavaScript para explorar los mapas y consultar el pronóstico.</noscript>
 </body>

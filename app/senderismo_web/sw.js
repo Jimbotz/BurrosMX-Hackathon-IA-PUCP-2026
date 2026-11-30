@@ -1,14 +1,15 @@
-const CACHE = 'senda-v1'
+const CACHE = 'senda-v2'
 const STATIC = [
   './', 'index.html', 'estilos.css', 'app.js', 'plan.mjs', 'rutas.json', 'creditos.html',
   'manifest.json', 'icono.svg', 'icono-192.png', 'icono-512.png',
   'fonts/dm-sans.woff2', 'fonts/fraunces.woff2', 'vendor/leaflet.js', 'vendor/leaflet.css',
+  'vendor/three.mjs', 'terreno.mjs', 'secciones.mjs', 'satelite/fuentes.json',
   ...['laguna69', 'churup', 'paron', 'wilcacocha', 'pastoruri'].flatMap(id =>
-    [`fotos/${id}.webp`, `mapas/${id}.webp`])
+    [`fotos/${id}.webp`, `mapas/${id}.webp`, `satelite/${id}.webp`, `relieve/${id}.bin`])
 ]
 
 self.addEventListener('install', event => {
-  event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(STATIC)))
+  event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(STATIC)).then(() => self.skipWaiting()))
 })
 self.addEventListener('activate', event => {
   event.waitUntil(caches.keys().then(keys => Promise.all(keys
