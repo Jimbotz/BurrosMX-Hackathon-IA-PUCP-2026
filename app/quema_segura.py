@@ -60,8 +60,8 @@ def redes():
 
 def ensamble(X, t):
     """GFS (n,17,13,4) -> media y desviación de las 5 familias (n,70,35,4), y segundos de inferencia."""
-    t0 = time.time()
-    P = np.stack([np.mean([m.predecir(X, t) for m in ms], 0) for ms in redes().values()])
+    fam = redes().values(); t0 = time.time()      # sin contar la carga de los pesos
+    P = np.stack([np.mean([m.predecir(X, t) for m in ms], 0) for ms in fam])
     return P.mean(0), P.std(0), time.time() - t0
 
 
@@ -124,10 +124,9 @@ def salidas(modo='historico', fecha=FECHA_DEMO, _hora=None):
         dias = []
         for k, f in enumerate(fechas):
             idx = np.where(lima[:n].strftime('%Y-%m-%d') == f)[0]
-            sem, texto = R.resumen_dia(hora[idx].tolist(), est[idx].tolist(), [mot[q] for q in idx])
-            dias.append(dict(fecha=f, etiqueta=etiquetas[k], semaforo=sem, texto=texto, ffwi_max=round(float(s['ffwi'][idx].max()), 1),
-                             confianza=R.CONFIANZA[int(np.bincount(c[idx], minlength=3).argmax())],
-                             ventanas=[[int(hora[idx][a]), int(hora[idx][b - 1]) + 1] for a, b in R.ventanas(est[idx])]))
+            r = R.resumen_dia(hora[idx].tolist(), est[idx].tolist(), [mot[q] for q in idx])
+            dias.append(dict(r, fecha=f, etiqueta=etiquetas[k], ffwi_max=round(float(s['ffwi'][idx].max()), 1),
+                             confianza=int(np.bincount(c[idx], minlength=3).argmax())))
         r1 = lambda a: [round(float(x), 1) for x in a[:n]]
         locs.append(dict(nombre=nombre, zona=zona, lat=la, lon=lo, celda=[i, j], altura=int(ST['dem'][i, j]),
                          estado=est[:n].tolist(), motivo=mot[:n], confianza=c[:n].tolist(), viento=r1(s['viento']),
@@ -139,7 +138,8 @@ def salidas(modo='historico', fecha=FECHA_DEMO, _hora=None):
                   gfs_utc=[t[0], t[-1]], generado=datetime.now(timezone.utc).isoformat(timespec='seconds'),
                   inferencia=dict(segundos=round(seg, 2), horas=len(t), redes=sum(map(len, FAMILIAS.values())),
                                   cpu=f'{platform.machine()} · {os.cpu_count()} hilos', seg_24h=round(seg * 24 / len(t), 2)),
-                  familias=list(FAMILIAS), kaggle=KAGGLE, config=R.CONFIG, estados=R.ESTADOS, confianza=R.CONFIANZA),
+                  familias=list(FAMILIAS), kaggle=KAGGLE, config=R.CONFIG, estados=R.ESTADOS, confianza=R.CONFIANZA,
+                  motivos=R.MOTIVOS),
         horas=lima[:n].strftime('%Y-%m-%dT%H').tolist(), localidades=locs,
         mapa=dict(filas=70, cols=35, lat=[float(ST['wrf_lats'][0]), float(ST['wrf_lats'][-1])],
                   lon=[float(ST['wrf_lons'][0]), float(ST['wrf_lons'][-1])], dem=ST['dem'].round().astype(int).ravel().tolist(),
@@ -190,7 +190,7 @@ def imprimir(o):
     if m['aviso']: print('AVISO:', m['aviso'])
     for L in o['localidades']:
         print(f"\n{L['nombre']} ({L['zona']}, {L['altura']} m) tendencia {L['tendencia']}")
-        for d in L['dias']: print(f"  {d['etiqueta']:<14} {str(d['semaforo']):<9} FFWI máx {d['ffwi_max']:>5}  conf {d['confianza']:<5} {d['texto']}")
+        for d in L['dias']: print(f"  {d['etiqueta']:<14} {str(d['semaforo']):<9} FFWI máx {d['ffwi_max']:>5}  conf {R.CONFIANZA[d['confianza']]:<5} {d['texto']}")
 
 
 if __name__ == '__main__':

@@ -11,134 +11,272 @@
 <link rel="apple-touch-icon" href="icono.svg">
 <title>QuemaSegura · Callejón de Huaylas</title>
 <style>
-  :root { --bg:#f4f1ea; --card:#fff; --tx:#1f2a24; --mut:#66706a; --line:#e2ddd2; --pri:#1d3b2f;
-          --verde:#2e9e5b; --amarillo:#e9a91e; --rojo:#d14343; --r:14px; }
+  :root { --bg:#f3f1ec; --card:#fff; --tx:#1f2a24; --mut:#6b746f; --line:#e6e2d8; --pri:#1d3b2f; --soft:#eef3ef;
+          --ok:#2e9e5b; --warn:#d99a12; --no:#d14343; --r:16px; }
   * { box-sizing:border-box; } [hidden] { display:none !important; }
   body { margin:0; font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--tx);
-         padding-bottom:calc(64px + env(safe-area-inset-bottom)); }
-  header { position:sticky; top:0; z-index:5; background:var(--pri); color:#fff; padding:calc(8px + env(safe-area-inset-top)) 14px 10px; }
+         padding-bottom:calc(104px + env(safe-area-inset-bottom)); -webkit-tap-highlight-color:transparent; }
+  button { font:inherit; color:inherit; cursor:pointer; }
+  .ic { width:20px; height:20px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; flex:none; vertical-align:middle; }
+  .ic.xs { width:14px; height:14px; } .ic.sm { width:17px; height:17px; } .ic.lg { width:26px; height:26px; } .ic.xl { width:40px; height:40px; stroke-width:2.2; }
+  .ic.fill { fill:currentColor; stroke:none; }
+  .barras { width:18px; height:14px; vertical-align:-2px; }
+
+  header > * { max-width:696px; margin-left:auto; margin-right:auto; }
+  header { position:sticky; top:0; z-index:5; background:var(--pri); color:#fff; padding:calc(10px + env(safe-area-inset-top)) 12px 12px; }
   .fila { display:flex; align-items:center; gap:8px; }
-  h1 { font-size:18px; margin:0; flex:1; letter-spacing:.2px; }
-  .chip { font-size:12px; background:rgba(255,255,255,.16); padding:3px 8px; border-radius:99px; white-space:nowrap; }
-  header select { width:100%; margin-top:8px; font-size:16px; padding:9px 10px; border-radius:10px; border:0; background:#fff; color:var(--tx); }
-  details.ajustes summary { list-style:none; cursor:pointer; font-size:20px; padding:2px 4px; }
-  details.ajustes summary::-webkit-details-marker { display:none; }
-  .panel { background:#fff; color:var(--tx); border-radius:12px; padding:12px; margin-top:8px; display:grid; gap:10px; }
-  .panel label { display:grid; gap:4px; font-size:13px; color:var(--mut); }
-  .panel input, .panel select { font-size:16px; padding:8px; border:1px solid var(--line); border-radius:8px; }
-  .seg { display:flex; border:1px solid var(--line); border-radius:9px; overflow:hidden; }
-  .seg button { flex:1; border:0; background:#fff; padding:8px; font-size:15px; }
-  .seg button[aria-pressed=true] { background:var(--pri); color:#fff; }
-  .btn { background:var(--pri); color:#fff; border:0; border-radius:10px; padding:11px; font-size:16px; }
+  h1 { font-size:18px; margin:0; flex:1; display:flex; align-items:center; gap:6px; letter-spacing:.2px; }
+  h1 .ic { color:#f2b84b; }
+  .chip-h { display:flex; align-items:center; gap:5px; font-size:12.5px; background:rgba(255,255,255,.14); border:0; padding:5px 10px; border-radius:99px; color:#fff; }
+  .icbtn { border:0; background:rgba(255,255,255,.14); color:#fff; width:34px; height:34px; border-radius:10px; display:grid; place-items:center; }
+  .loc { margin-top:10px; display:flex; align-items:center; gap:8px; background:#fff; color:var(--tx); border-radius:12px; padding:0 10px; }
+  .loc .ic { color:var(--pri); }
+  .loc select { flex:1; border:0; background:none; font-size:16px; font-weight:600; padding:11px 0; color:inherit; outline:none; }
+  .panel { background:#fff; color:var(--tx); border-radius:14px; padding:12px; margin-top:10px; display:grid; gap:10px; }
+  .panel label { display:grid; gap:5px; font-size:12.5px; color:var(--mut); font-weight:600; }
+  .panel input { font-size:16px; padding:8px 10px; border:1px solid var(--line); border-radius:10px; }
+  .seg { display:flex; background:var(--soft); border-radius:10px; padding:3px; }
+  .seg button { flex:1; border:0; background:none; padding:8px; border-radius:8px; font-size:14.5px; }
+  .seg button[aria-pressed=true] { background:#fff; font-weight:700; box-shadow:0 1px 3px rgba(0,0,0,.12); }
+  .btn { display:flex; justify-content:center; align-items:center; gap:8px; background:var(--pri); color:#fff; border:0; border-radius:12px; padding:12px; font-size:16px; font-weight:600; }
+
   main { padding:12px; max-width:720px; margin:0 auto; }
   section[data-tab] { display:none; } section[data-tab].on { display:block; }
-  .card { background:var(--card); border-radius:var(--r); padding:14px; margin-bottom:12px; box-shadow:0 1px 2px rgba(0,0,0,.06); }
-  h2 { margin:0 0 4px; font-size:24px; } h3 { margin:16px 4px 8px; font-size:15px; color:var(--mut); font-weight:600; }
-  .banner { margin:10px 12px 0; padding:10px 12px; border-radius:10px; background:#fff4d6; border:1px solid #f0d58a; font-size:14px; }
-  .banner.error { background:#fde4e4; border-color:#f1a9a9; }
-  .semaforo { display:flex; gap:14px; align-items:center; border-left:8px solid var(--c, #999); }
-  .luces { background:#222; border-radius:16px; padding:7px; display:grid; gap:6px; }
-  .luces i { width:28px; height:28px; border-radius:50%; background:#444; display:block; }
-  .luces i.on { box-shadow:0 0 12px currentColor; background:currentColor; }
-  .dia { margin:0; font-size:13px; color:var(--mut); text-transform:uppercase; letter-spacing:.4px; }
-  .texto { margin:6px 0 0; } .conf { margin:6px 0 0; font-size:13px; color:var(--mut); }
+  .card { background:var(--card); border-radius:var(--r); padding:14px; margin-bottom:12px; box-shadow:0 1px 2px rgba(0,0,0,.05); }
+  h3 { margin:18px 4px 8px; font-size:13px; color:var(--mut); font-weight:700; text-transform:uppercase; letter-spacing:.5px; }
+  .card h3 { margin:0 0 10px; }
+  .mut { color:var(--mut); } small { color:var(--mut); font-size:12.5px; }
+  .banner { margin:10px 12px 0; padding:10px 12px; border-radius:12px; background:#fff4d6; font-size:14px; display:flex; gap:8px; align-items:center; }
+  .banner.error { background:#fde4e4; }
+
+  /* semáforo */
+  .hero { display:flex; gap:14px; align-items:center; }
+  .hero-ic { width:72px; height:72px; border-radius:22px; background:var(--c); color:#fff; display:grid; place-items:center; flex:none; }
+  .over { margin:0; font-size:12px; color:var(--mut); text-transform:uppercase; letter-spacing:.5px; font-weight:600; }
+  .hero h2 { margin:2px 0 8px; font-size:25px; line-height:1.1; color:var(--c); }
+  .chips { display:flex; flex-wrap:wrap; gap:6px; }
+  .chip { display:inline-flex; align-items:center; gap:5px; font-size:13.5px; font-weight:600; padding:4px 9px; border-radius:99px; background:var(--soft); white-space:nowrap; }
+  .chip.ok { background:#e2f3e8; color:#1f7a45; } .chip.no { background:#fbe5e5; color:#a83232; } .chip.warn { background:#fbf0d4; color:#8a6208; }
+  .pie { display:flex; gap:16px; margin-top:14px; padding-top:12px; border-top:1px solid var(--line); font-size:13.5px; color:var(--mut); }
+  .pie span { display:flex; align-items:center; gap:6px; }
+  .badge { display:inline-grid; place-items:center; min-width:30px; height:24px; padding:0 6px; border-radius:7px; font-weight:800; font-size:13.5px; color:#1f2a24; }
   .dias { list-style:none; padding:0; margin:0; }
-  .dias li { display:flex; gap:10px; padding:10px 0; border-top:1px solid var(--line); } .dias li:first-child { border-top:0; }
-  .punto { width:14px; height:14px; border-radius:50%; flex:none; margin-top:3px; }
-  small, .mut { color:var(--mut); font-size:12.5px; }
-  .tl { display:flex; overflow-x:auto; gap:3px; padding-bottom:6px; scroll-snap-type:x proximity; -webkit-overflow-scrolling:touch; }
-  .h { flex:none; width:46px; text-align:center; font-size:12px; border:0; background:none; padding:0; color:inherit; scroll-snap-align:start; }
-  .h .b { height:34px; border-radius:7px; color:#fff; font-weight:700; display:grid; place-items:center; font-size:15px; }
-  .h.sel .b { outline:3px solid var(--tx); outline-offset:1px; }
-  .h .d { height:14px; font-weight:700; color:var(--tx); }
-  .h div { margin-top:2px; } .h .flecha { display:inline-block; }
-  .confdot { display:inline-block; width:8px; height:8px; border-radius:50%; }
-  .detalle dl { display:grid; grid-template-columns:auto 1fr; gap:3px 12px; margin:8px 0 0; font-size:14px; } .detalle dt { color:var(--mut); }
-  .mapas { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
-  figure { margin:0; } figcaption { font-size:12.5px; font-weight:600; margin-bottom:4px; }
-  canvas { width:100%; height:auto; border-radius:8px; display:block; touch-action:manipulation; background:#ddd; }
-  input[type=range] { width:100%; margin:12px 0 4px; }
-  .leyenda { height:12px; border-radius:6px; margin-top:8px; }
-  .ticks { display:flex; justify-content:space-between; font-size:11.5px; color:var(--mut); margin-top:2px; }
-  table { width:100%; border-collapse:separate; border-spacing:0 4px; font-size:14px; }
-  td, th { padding:7px 6px; text-align:center; } th { font-size:12px; color:var(--mut); font-weight:600; }
-  td:first-child, th:first-child { text-align:left; } tbody tr { background:#fff; cursor:pointer; }
-  td.cat { color:#1f2a24; font-weight:700; border-radius:6px; }
-  .arrow { font-size:20px; font-weight:700; }
-  .como p, .como li { margin:6px 0; } .como table { font-size:13px; } .como td { text-align:left; border-top:1px solid var(--line); }
-  footer.legal { font-size:12px; color:var(--mut); padding:4px 16px 14px; max-width:720px; margin:0 auto; }
-  nav.tabs { position:fixed; bottom:0; left:0; right:0; display:flex; background:#fff; border-top:1px solid var(--line);
-             padding-bottom:env(safe-area-inset-bottom); z-index:5; }
-  nav.tabs button { flex:1; border:0; background:none; padding:8px 2px 9px; font-size:11.5px; color:var(--mut); display:grid; gap:2px; justify-items:center; }
-  nav.tabs button span { font-size:20px; line-height:1; } nav.tabs button[aria-selected=true] { color:var(--pri); font-weight:700; }
-  .cargando { text-align:center; padding:40px 10px; color:var(--mut); }
+  .dias li { display:flex; align-items:center; gap:10px; padding:11px 0; border-top:1px solid var(--line); cursor:pointer; }
+  .dias li:first-child { border-top:0; padding-top:0; } .dias li:last-child { padding-bottom:0; }
+  .dn { width:92px; flex:none; display:grid; } .dias .chips { flex:1; min-width:0; }
+
+  /* línea de tiempo */
+  .tlw { display:flex; gap:4px; }
+  .tl-lab, .h { display:grid; grid-template-rows:15px 17px 34px 22px 20px 20px 18px; align-items:center; justify-items:center; }
+  .tl-lab { width:22px; flex:none; color:var(--mut); }
+  .tl { display:flex; overflow-x:auto; gap:3px; padding-bottom:6px; scroll-snap-type:x proximity; scrollbar-width:thin; }
+  .h { flex:none; width:44px; font-size:12.5px; border:0; background:none; padding:0; scroll-snap-align:start; border-radius:9px; }
+  .h .d { font-weight:800; font-size:11px; color:var(--tx); white-space:nowrap; justify-self:start; padding-left:2px; }
+  .h .hh { color:var(--mut); font-size:11.5px; }
+  .h .b { width:38px; height:32px; border-radius:8px; color:#fff; display:grid; place-items:center; }
+  .h.sel { background:var(--soft); } .h.sel .b { box-shadow:0 0 0 2px #fff, 0 0 0 4px var(--tx); }
+  .h .w { display:flex; align-items:center; gap:1px; }
+  .det { margin-top:10px; padding-top:12px; border-top:1px solid var(--line); }
+  .det-h { display:flex; align-items:center; gap:8px; margin-bottom:8px; } .det-h b { font-size:16px; }
+  .tiles { display:grid; grid-template-columns:repeat(4, 1fr); gap:6px; margin-top:10px; }
+  .tile { background:var(--soft); border-radius:12px; padding:8px 6px; text-align:center; display:grid; gap:2px; justify-items:center; }
+  .tile b { font-size:16px; } .tile small { font-size:11.5px; line-height:1.2; }
+
+  /* mapa */
+  .mapt { display:grid; margin-bottom:10px; }
+  .mapt b { font-size:16px; }
+  .mapas { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  figure { margin:0; } figcaption { display:flex; align-items:center; justify-content:space-between; gap:4px; margin-bottom:6px; font-size:13px; white-space:nowrap; }
+  .tag { font-size:11.5px; font-weight:700; padding:2px 7px; border-radius:99px; background:var(--soft); color:var(--pri); }
+  .tag.gris { color:var(--mut); }
+  .mw { position:relative; border-radius:10px; overflow:hidden; line-height:0; }
+  canvas { width:100%; height:auto; display:block; touch-action:manipulation; cursor:crosshair; }
+  .pin { position:absolute; transform:translate(-50%, -50%); border:0; background:none; padding:6px; line-height:1; }
+  .pin i { display:block; width:9px; height:9px; border-radius:50%; background:#fff; box-shadow:0 0 0 1.5px #1f2a24; }
+  .pin.sel i { width:13px; height:13px; background:#1f2a24; box-shadow:0 0 0 2.5px #fff; }
+  .pin span { position:absolute; left:20px; top:50%; transform:translateY(-50%); font-size:11.5px; font-weight:800; background:rgba(255,255,255,.92);
+              padding:2px 6px; border-radius:6px; white-space:nowrap; box-shadow:0 1px 3px rgba(0,0,0,.2); }
+  .pin.izq span { left:auto; right:20px; }
+  .marca { position:absolute; border:2px solid #111; box-shadow:0 0 0 1.5px #fff; pointer-events:none; }
+  .norte { position:absolute; top:6px; left:6px; background:rgba(255,255,255,.88); border-radius:7px; padding:2px 5px; font:800 10px/1 system-ui; display:grid; justify-items:center; gap:1px; }
+  .escala { position:absolute; bottom:7px; left:7px; height:5px; border:2px solid #111; border-top:0; background:transparent; }
+  .escala span { position:absolute; bottom:5px; left:0; font:800 10px/1 system-ui; background:rgba(255,255,255,.85); padding:1px 3px; border-radius:3px; white-space:nowrap; }
+  .stat { margin:6px 0 0; font-size:12.5px; color:var(--mut); line-height:1.5; }
+  .stat b { color:var(--tx); }
+  .ctrl { display:flex; align-items:center; gap:10px; margin-top:14px; }
+  .play { width:42px; height:42px; border-radius:50%; border:0; background:var(--pri); color:#fff; display:grid; place-items:center; flex:none; }
+  .ctrl input { flex:1; accent-color:var(--pri); }
+  .hora { font-weight:700; font-size:14.5px; margin:6px 0 0; }
+  .dchips { display:flex; gap:6px; overflow-x:auto; margin-top:8px; }
+  .dchips button { border:1px solid var(--line); background:#fff; border-radius:99px; padding:5px 11px; font-size:13px; white-space:nowrap; }
+  .dchips button.on { background:var(--pri); color:#fff; border-color:var(--pri); }
+  .ley { display:grid; grid-template-columns:repeat(4, 1fr); gap:2px; margin-top:14px; }
+  .ley div { height:10px; } .ley div:first-child { border-radius:5px 0 0 5px; } .ley div:last-child { border-radius:0 5px 5px 0; }
+  .leyt { display:grid; grid-template-columns:repeat(4, 1fr); font-size:11.5px; margin-top:3px; }
+  .leyt span { display:grid; } .leyt small { font-size:10.5px; }
+  .insp { margin-top:12px; padding:10px 12px; border-radius:12px; background:var(--soft); font-size:13.5px; display:flex; gap:8px; align-items:center; }
+  .cmp { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:8px; }
+  .cmp div { background:#fff; border-radius:10px; padding:7px 9px; display:flex; align-items:center; gap:8px; font-size:12.5px; }
+  .claves { display:grid; gap:10px; }
+  .claves div { display:flex; gap:10px; align-items:center; font-size:13.5px; } .claves .ic { color:var(--pri); }
+
+  /* tendencia */
+  table { width:100%; border-collapse:collapse; font-size:14px; }
+  td, th { padding:8px 4px; text-align:center; } th { font-size:11.5px; color:var(--mut); font-weight:700; line-height:1.25; }
+  td:first-child, th:first-child { text-align:left; padding-left:0; } tbody tr { border-top:1px solid var(--line); cursor:pointer; }
+  tbody tr.sel { background:var(--soft); }
+  .cel { display:inline-flex; align-items:center; gap:3px; }
+  .leym { display:flex; flex-wrap:wrap; gap:12px; font-size:12.5px; color:var(--mut); margin-top:10px; }
+  .leym span { display:flex; align-items:center; gap:4px; }
+
+  /* cómo funciona */
+  .pipe { display:grid; grid-template-columns:1fr auto 1fr auto 1fr auto 1fr; align-items:start; gap:2px; text-align:center; }
+  .paso { display:grid; justify-items:center; gap:4px; font-size:12px; line-height:1.25; }
+  .paso i { width:44px; height:44px; border-radius:14px; background:var(--soft); color:var(--pri); display:grid; place-items:center; }
+  .paso b { font-size:12.5px; } .flecha { color:var(--mut); margin-top:12px; }
+  .k4 { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:12px; }
+  .k4 div { background:#fff; border-radius:14px; padding:12px; display:grid; gap:2px; box-shadow:0 1px 2px rgba(0,0,0,.05); }
+  .k4 b { font-size:22px; color:var(--pri); } .k4 small { font-size:12px; }
+  .reglas { display:grid; gap:10px; }
+  .reglas div { display:flex; gap:10px; align-items:flex-start; font-size:13.5px; } .reglas b { display:block; }
+  ul.lim { margin:0; padding:0; list-style:none; display:grid; gap:8px; font-size:13.5px; }
+  ul.lim li { display:flex; gap:8px; align-items:flex-start; } ul.lim .ic { color:var(--mut); margin-top:1px; }
+
+  .strip { position:fixed; left:0; right:0; bottom:calc(58px + env(safe-area-inset-bottom)); z-index:5; background:#fffaf0; border-top:1px solid var(--line);
+           font-size:10.5px; color:#6b5a2e; padding:6px 12px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; display:flex; gap:6px; align-items:center; border:0; width:100%; text-align:left; }
+  nav.tabs { position:fixed; bottom:0; left:0; right:0; display:flex; background:#fff; border-top:1px solid var(--line); padding-bottom:env(safe-area-inset-bottom); z-index:5; }
+  nav.tabs button { flex:1; border:0; background:none; padding:8px 2px 8px; font-size:11px; color:var(--mut); display:grid; gap:3px; justify-items:center; }
+  nav.tabs button[aria-selected=true] { color:var(--pri); font-weight:800; }
+  nav.tabs button[aria-selected=true] .ic { stroke-width:2.5; }
+  .cargando { display:grid; justify-items:center; gap:12px; padding:60px 10px; color:var(--mut); }
+  .spin { width:34px; height:34px; border-radius:50%; border:3px solid var(--line); border-top-color:var(--pri); animation:g 0.9s linear infinite; }
+  @keyframes g { to { transform:rotate(360deg); } }
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <!-- íconos de trazo propio, 24×24 -->
+  <symbol id="i-flame" viewBox="0 0 24 24"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.4-.5-2-1-3-1.1-2.1-.2-4 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.2.4-2.3 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></symbol>
+  <symbol id="i-map" viewBox="0 0 24 24"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15M15 6v15"/></symbol>
+  <symbol id="i-trend" viewBox="0 0 24 24"><path d="M22 7l-8.5 8.5-5-5L2 17M16 7h6v6"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></symbol>
+  <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0z"/><circle cx="12" cy="10" r="3"/></symbol>
+  <symbol id="i-wind" viewBox="0 0 24 24"><path d="M17.7 7.7a2.5 2.5 0 1 1 1.8 4.3H2M9.6 4.6A2 2 0 1 1 11 8H2M12.6 19.4A2 2 0 1 0 14 16H2"/></symbol>
+  <symbol id="i-drop" viewBox="0 0 24 24"><path d="M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5C6 11.1 5 13 5 15a7 7 0 0 0 7 7z"/></symbol>
+  <symbol id="i-temp" viewBox="0 0 24 24"><path d="M14 4v10.5a4 4 0 1 1-4 0V4a2 2 0 0 1 4 0z"/></symbol>
+  <symbol id="i-ok" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M8 12.5l2.8 2.8L16 9.5"/></symbol>
+  <symbol id="i-warn" viewBox="0 0 24 24"><path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0zM12 9v4M12 17h.01"/></symbol>
+  <symbol id="i-no" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M4.9 4.9l14.2 14.2"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></symbol>
+  <symbol id="i-nav" viewBox="0 0 24 24"><path d="M12 2l7 19-7-4-7 4z"/></symbol>
+  <symbol id="i-up" viewBox="0 0 24 24"><path d="M7 17L17 7M8 7h9v9"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M7 7l10 10M17 8v9H8"/></symbol>
+  <symbol id="i-flat" viewBox="0 0 24 24"><path d="M4 12h16M14 6l6 6-6 6"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></symbol>
+  <symbol id="i-mountain" viewBox="0 0 24 24"><path d="M8 3l4 8 5-5 5 15H2z"/></symbol>
+  <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 12h18M12 3v18"/></symbol>
+  <symbol id="i-cloud" viewBox="0 0 24 24"><path d="M17.5 19H9a7 7 0 1 1 6.7-9h1.8a4.5 4.5 0 1 1 0 9z"/></symbol>
+  <symbol id="i-cpu" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M9 1v3M15 1v3M9 20v3M15 20v3M20 9h3M20 14h3M1 9h3M1 14h3"/></symbol>
+  <symbol id="i-light" viewBox="0 0 24 24"><rect x="7" y="2" width="10" height="20" rx="3"/><circle cx="12" cy="7" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="12" cy="17" r="1.4"/></symbol>
+  <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2"/><path d="M12 1v4M12 19v4M1 12h4M19 12h4"/></symbol>
+  <symbol id="i-signal" viewBox="0 0 24 24"><path d="M4 20v-3M10 20v-7M16 20V9M22 20V5"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.6-6.4L21 8M21 3v5h-5"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></symbol>
+  <symbol id="i-leaf" viewBox="0 0 24 24"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.5 19 2c1 2 2 4.2 2 8 0 5.5-4.8 10-10 10zM2 21c0-3 1.9-5.4 5.2-6"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></symbol>
+</defs></svg>
+
 <header>
   <div class="fila">
-    <h1>🔥 QuemaSegura</h1>
-    <span class="chip" id="chip">…</span>
-    <details class="ajustes" id="ajustes"><summary aria-label="Ajustes">⚙︎</summary></details>
+    <h1><svg class="ic lg"><use href="#i-flame"/></svg>QuemaSegura</h1>
+    <button class="chip-h" id="chip" aria-label="Cambiar modo y fecha"></button>
+    <button class="icbtn" id="btnAjustes" aria-label="Ajustes"><svg class="ic"><use href="#i-sliders"/></svg></button>
   </div>
   <div class="panel" id="panel" hidden>
-    <label>Modo<div class="seg" id="modo"><button data-v="vivo">En vivo (GFS actual)</button><button data-v="historico">Histórico</button></div></label>
-    <label id="lfecha">Fecha (histórico)<input type="date" id="fecha" min="2024-02-01" max="2025-12-31"></label>
+    <label>Pronóstico<div class="seg" id="modo"><button data-v="vivo">En vivo</button><button data-v="historico">Histórico</button></div></label>
+    <label id="lfecha">Fecha<input type="date" id="fecha" min="2024-02-01"></label>
     <label>Horizonte<div class="seg" id="horiz"><button data-v="24">24 h</button><button data-v="48">48 h</button><button data-v="72">72 h</button></div></label>
-    <button class="btn" id="aplicar">Calcular pronóstico</button>
+    <button class="btn" id="aplicar"><svg class="ic"><use href="#i-refresh"/></svg>Calcular</button>
   </div>
-  <select id="loc" aria-label="Localidad"></select>
+  <label class="loc"><svg class="ic"><use href="#i-pin"/></svg><select id="loc" aria-label="Localidad"></select></label>
 </header>
 <div id="aviso" class="banner" hidden></div>
 <main>
-  <div class="cargando" id="cargando">Calculando con el ensamble de 5 modelos…</div>
+  <div class="cargando" id="cargando"><div class="spin"></div>Calculando con 5 modelos…</div>
+
   <section data-tab="quemar">
-    <div class="card semaforo" id="sem"></div>
+    <div class="card" id="sem"></div>
     <h3>Próximos días</h3><div class="card"><ul class="dias" id="dias"></ul></div>
-    <h3>Hora por hora <small>(hora de Lima · toca una hora)</small></h3>
-    <div class="card"><div class="tl" id="tl"></div><div class="detalle" id="det"></div></div>
-  </section>
-  <section data-tab="mapa">
+    <h3>Por hora</h3>
     <div class="card">
-      <div class="mapas">
-        <figure><figcaption>Nuestro modelo · 3 km</figcaption><canvas id="m3" width="280" height="560"></canvas></figure>
-        <figure><figcaption>GFS · 27 km (interpolado)</figcaption><canvas id="m27" width="280" height="560"></canvas></figure>
+      <div class="tlw">
+        <div class="tl-lab" aria-hidden="true"><span></span><span></span><svg class="ic sm"><use href="#i-light"/></svg><svg class="ic xs"><use href="#i-wind"/></svg>
+          <svg class="ic xs"><use href="#i-drop"/></svg><svg class="ic xs"><use href="#i-temp"/></svg><svg class="ic xs"><use href="#i-signal"/></svg></div>
+        <div class="tl" id="tl"></div>
       </div>
-      <input type="range" id="hora" min="0" value="0" aria-label="Hora del mapa">
-      <div class="fila"><b id="horaTxt" style="flex:1"></b><span class="mut">Riesgo de incendio (FFWI)</span></div>
-      <div class="leyenda" id="ley"></div>
-      <div class="ticks"><span>0 bajo</span><span>20 moderado</span><span>35 alto</span><span>50 extremo</span><span>65+</span></div>
-      <p class="mut" id="celda">Toca el mapa para ver el valor de una celda. Los puntos son las localidades; el anillo, la elegida.</p>
+      <div class="det" id="det"></div>
     </div>
   </section>
-  <section data-tab="tendencia">
-    <div class="card"><p class="mut" style="margin:0">Riesgo máximo del día (FFWI) por localidad. El color es la categoría; el punto, el semáforo de quema. Toca una fila para abrirla.</p>
-      <table><thead id="tth"></thead><tbody id="ttb"></tbody></table></div>
+
+  <section data-tab="mapa">
+    <div class="card">
+      <div class="mapt"><b>Riesgo de incendio</b><small>más rojo: el fuego se propaga más fácil</small></div>
+      <div class="mapas">
+        <figure><figcaption><b>Nuestro modelo</b><span class="tag">3 km</span></figcaption>
+          <div class="mw"><canvas id="m3" width="350" height="700"></canvas><div class="pins"></div><i class="marca" hidden></i>
+            <span class="norte"><svg class="ic xs fill"><use href="#i-nav"/></svg>N</span><span class="escala" style="width:28.6%"><span>30 km</span></span></div>
+          <p class="stat" id="s3"></p></figure>
+        <figure><figcaption><b>Apps de clima</b><span class="tag gris">27 km</span></figcaption>
+          <div class="mw"><canvas id="m27" width="350" height="700"></canvas><div class="pins"></div><i class="marca" hidden></i></div>
+          <p class="stat" id="s27"></p></figure>
+      </div>
+      <div class="ley" id="ley"></div>
+      <div class="leyt"><span>Bajo<small>&lt; 20</small></span><span>Moderado<small>20–35</small></span><span>Alto<small>35–50</small></span><span>Extremo<small>≥ 50</small></span></div>
+      <div class="ctrl"><button class="play" id="play" aria-label="Animar las horas"><svg class="ic fill"><use href="#i-play"/></svg></button>
+        <input type="range" id="hora" min="0" value="0" aria-label="Hora del mapa"></div>
+      <p class="hora" id="horaTxt"></p>
+      <div class="dchips" id="mapDias"></div>
+      <div class="insp" id="insp"></div>
+    </div>
+    <div class="card claves">
+      <div><svg class="ic"><use href="#i-mountain"/></svg><span><b>3 km</b> sigue el relieve: valle, laderas y quebradas.</span></div>
+      <div><svg class="ic"><use href="#i-grid"/></svg><span><b>27 km</b> mezcla el valle y el nevado en una celda.</span></div>
+      <div><svg class="ic"><use href="#i-pin"/></svg><span>Toca un punto para elegir la localidad.</span></div>
+    </div>
   </section>
-  <section data-tab="como"><div class="card como" id="como"></div></section>
+
+  <section data-tab="tendencia">
+    <div class="card"><table><thead id="tth"></thead><tbody id="ttb"></tbody></table>
+      <div class="leym"><span><span class="badge" style="background:#e9e4d6">00</span> riesgo máx. del día</span>
+        <span><svg class="ic xs" style="color:var(--ok)"><use href="#i-ok"/></svg><svg class="ic xs" style="color:var(--warn)"><use href="#i-warn"/></svg><svg class="ic xs" style="color:var(--no)"><use href="#i-no"/></svg> quema</span></div></div>
+  </section>
+
+  <section data-tab="como"><div id="como"></div></section>
 </main>
-<footer class="legal">⚠️ Herramienta de apoyo: <b>no reemplaza la autorización ni el criterio de las autoridades</b> (SERFOR, municipalidad, bomberos).
-  Los umbrales son <b>preliminares</b>. El modelo se entrenó con datos de febrero a junio de 2024: en la época de lluvias el régimen es otro y eso se refleja en la confianza.</footer>
+<button class="strip" id="strip"><svg class="ic xs"><use href="#i-shield"/></svg><span>Apoyo, no autoriza · Umbrales preliminares · Datos feb–jun 2024</span></button>
 <nav class="tabs" role="tablist">
-  <button data-t="quemar" role="tab"><span>🔥</span>¿Puedo quemar?</button>
-  <button data-t="mapa" role="tab"><span>🗺️</span>Mapa</button>
-  <button data-t="tendencia" role="tab"><span>📈</span>Tendencia</button>
-  <button data-t="como" role="tab"><span>ℹ️</span>Cómo funciona</button>
+  <button data-t="quemar" role="tab"><svg class="ic"><use href="#i-flame"/></svg>¿Quemo?</button>
+  <button data-t="mapa" role="tab"><svg class="ic"><use href="#i-map"/></svg>Mapa</button>
+  <button data-t="tendencia" role="tab"><svg class="ic"><use href="#i-trend"/></svg>Tendencia</button>
+  <button data-t="como" role="tab"><svg class="ic"><use href="#i-info"/></svg>Cómo funciona</button>
 </nav>
 <script>
-const $ = s => document.querySelector(s);
-const EST = ['#2e9e5b', '#e9a91e', '#d14343'], ICON = ['✓', '!', '✕'];
-const SEM = { verde: ['Puedes quemar en la ventana', '#2e9e5b', 2], amarillo: ['Solo con precaución', '#e9a91e', 1], rojo: ['No quemar', '#d14343', 0] };
-const CONF = ['#2e9e5b', '#e9a91e', '#d14343'];
+const $ = s => document.querySelector(s), $$ = s => document.querySelectorAll(s);
+const ic = (id, c = '', st = '') => `<svg class="ic ${c}" ${st ? `style="${st}"` : ''} aria-hidden="true"><use href="#i-${id}"/></svg>`;
+const COL = ['#2e9e5b', '#d99a12', '#d14343'], SIC = ['ok', 'warn', 'no'];
+const SEMI = { verde: 0, amarillo: 1, rojo: 2 }, TIT = ['Puedes quemar', 'Con precaución', 'No quemar'];
+const MIC = { viento: 'wind', seco: 'drop', extremo: 'flame', pronto: 'clock', horario: 'clock', calma: 'wind', viento_mod: 'wind',
+              humedad: 'drop', calor: 'temp', moderado: 'flame', confianza: 'signal' };
 const STOPS = [[0, [26, 152, 80]], [20, [166, 217, 106]], [35, [254, 224, 139]], [50, [244, 109, 67]], [65, [165, 0, 38]]];
-const MES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
-const DSEM = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
-let D = null, sombra = null, horaSel = 0;
+const MES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'], DSEM = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
+let D = null, sombra = null, horaSel = 0, celdaSel = null, anim = null;
 const st = Object.assign({ modo: 'historico', fecha: '2024-07-15', loc: 0, h: 72, tab: 'quemar' }, JSON.parse(localStorage.qs || '{}'));
 const guardar = () => localStorage.qs = JSON.stringify(st);
 
 const fechaTxt = f => { const d = new Date(f + 'T12:00'); return `${DSEM[d.getDay()]} ${d.getDate()} ${MES[d.getMonth()]}`; };
-const horaTxt = s => `${fechaTxt(s.slice(0, 10))}, ${s.slice(11)}:00`;
+const horaTxt = s => `${fechaTxt(s.slice(0, 10))} · ${+s.slice(11)}:00`;
 function rampa(v) {
   for (let k = 1; k < STOPS.length; k++) if (v <= STOPS[k][0] || k === STOPS.length - 1) {
     const [a, ca] = STOPS[k - 1], [b, cb] = STOPS[k], t = Math.max(0, Math.min(1, (v - a) / (b - a)));
@@ -146,150 +284,182 @@ function rampa(v) {
   }
 }
 const cat = v => `rgb(${rampa(v).map(Math.round)})`;
+const catN = v => ['bajo', 'moderado', 'alto', 'extremo'][D.meta.config.categorias.filter(c => v >= c).length];
+const badge = v => `<span class="badge" style="background:${cat(v)}" title="Riesgo ${catN(v)}">${Math.round(v)}</span>`;
+const barras = n => `<svg class="barras" viewBox="0 0 18 14" role="img" aria-label="Confianza ${D.meta.confianza[n]}">${[0, 1, 2].map(b =>
+  `<rect x="${b * 6.5}" y="${8 - b * 4}" width="4.5" height="${6 + b * 4}" rx="1.2" fill="${b < 3 - n ? 'currentColor' : '#d9d4c8'}"/>`).join('')}</svg>`;
+const motivo = (k, solo) => `<span class="chip ${['viento', 'seco', 'extremo', 'pronto'].includes(k) ? 'no' : 'warn'}" title="${D.meta.motivos[k]}">${ic(MIC[k], 'xs')}${solo ? '' : D.meta.motivos[k]}</span>`;
+const ventana = v => `<span class="chip ok">${ic('clock', 'xs')}${v[0]}–${v[1]} h</span>`;
 const N = () => Math.min(st.h, D.horas.length);
 const L = () => D.localidades[st.loc] || D.localidades[0];
-const diasVisibles = () => { const fs = new Set(D.horas.slice(0, N()).map(h => h.slice(0, 10))); return L().dias.filter(d => fs.has(d.fecha)); };
+const fechasVis = () => [...new Set(D.horas.slice(0, N()).map(h => h.slice(0, 10)))];
+const diasVis = () => { const fs = fechasVis(); return L().dias.filter(d => fs.includes(d.fecha)); };
 
 async function cargar() {
-  $('#cargando').hidden = false; document.querySelectorAll('section').forEach(s => s.classList.remove('on')); $('#aviso').hidden = true;
+  pararAnim(); $('#cargando').hidden = false; $$('section').forEach(s => s.classList.remove('on')); $('#aviso').hidden = true;
   try {
     const r = await fetch(`/api/salidas?modo=${st.modo}&fecha=${st.fecha}`), j = await r.json();
     if (!r.ok) throw new Error(j.error || r.statusText);
-    D = j; sombra = null; horaSel = 0;
-    $('#loc').innerHTML = D.localidades.map((l, i) => `<option value="${i}">${l.nombre} · ${l.zona} (${l.altura} m)</option>`).join('');
+    D = j; sombra = null; horaSel = 0; celdaSel = null;
+    $('#loc').innerHTML = D.localidades.map((l, i) => `<option value="${i}">${l.nombre} · ${l.altura.toLocaleString('es-PE')} m</option>`).join('');
     if (st.loc >= D.localidades.length) st.loc = 0;
     $('#loc').value = st.loc;
     const m = D.meta;
-    $('#chip').textContent = m.modo === 'vivo' ? `En vivo · ${fechaTxt(m.fecha)}` : `Histórico · ${fechaTxt(m.fecha)} ${m.fecha.slice(0, 4)}`;
-    if (m.aviso) { $('#aviso').className = 'banner'; $('#aviso').textContent = m.aviso; $('#aviso').hidden = false; }
-    const di = D.horas.findIndex(h => h.slice(11) === '14');   // el mapa abre a las 14 h: la hora de más riesgo
-    $('#hora').value = Math.max(0, di);
+    $('#chip').innerHTML = m.modo === 'vivo' ? `${ic('signal', 'xs')}En vivo` : `${ic('cal', 'xs')}${fechaTxt(m.fecha)} ${m.fecha.slice(0, 4)}`;
+    if (m.aviso) { $('#aviso').className = 'banner'; $('#aviso').innerHTML = ic('warn', 'sm') + m.aviso; $('#aviso').hidden = false; }
+    $('#hora').value = Math.max(0, D.horas.findIndex(h => h.slice(11) === '14'));   // el mapa abre a las 14 h
     render();
   } catch (e) {
-    $('#aviso').className = 'banner error'; $('#aviso').textContent = `No se pudo calcular el pronóstico: ${e.message}`; $('#aviso').hidden = false;
+    $('#aviso').className = 'banner error'; $('#aviso').innerHTML = `${ic('warn', 'sm')}No se pudo calcular: ${e.message}`; $('#aviso').hidden = false;
   } finally { $('#cargando').hidden = true; }
 }
 
 function render() {
   if (!D) return;
-  document.querySelectorAll('section').forEach(s => s.classList.toggle('on', s.dataset.tab === st.tab));
-  document.querySelectorAll('nav.tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.t === st.tab));
+  if (st.tab !== 'mapa') pararAnim();
+  $$('section').forEach(s => s.classList.toggle('on', s.dataset.tab === st.tab));
+  $$('nav.tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.t === st.tab));
   ({ quemar: rQuemar, mapa: rMapa, tendencia: rTendencia, como: rComo })[st.tab]();
 }
 
+/* ¿Quemo? */
 function rQuemar() {
-  const l = L(), dias = diasVisibles(), d = dias.find(x => x.semaforo) || dias[0];
-  const [txt, col, luz] = SEM[d.semaforo] || ['Fuera de horario', '#999', -1];
-  $('#sem').style.setProperty('--c', col);
-  $('#sem').innerHTML = `<div class="luces">${['#d14343', '#e9a91e', '#2e9e5b'].map((c, i) => `<i style="color:${c}" class="${i === luz ? 'on' : ''}"></i>`).join('')}</div>
-    <div><p class="dia">${d.etiqueta} · ${fechaTxt(d.fecha)} · ${l.nombre}</p><h2 style="color:${col}">${txt}</h2>
-    <p class="texto">${cap(d.texto)}.</p><p class="conf"><span class="confdot" style="background:${CONF[D.meta.confianza.indexOf(d.confianza)]}"></span>
-    Confianza ${d.confianza} · riesgo máx. ${d.ffwi_max} (${categoria(d.ffwi_max)})</p></div>`;
-  $('#dias').innerHTML = dias.map(x => `<li><span class="punto" style="background:${(SEM[x.semaforo] || [, '#bbb'])[1]}"></span>
-    <div><b>${x.etiqueta}</b> <small>${fechaTxt(x.fecha)}</small><br>${cap(x.texto)}.<br>
-    <small>Riesgo máx. ${x.ffwi_max} (${categoria(x.ffwi_max)}) · confianza ${x.confianza}</small></div></li>`).join('');
+  const l = L(), dias = diasVis(), d = dias.find(x => x.semaforo) || dias[0], s = SEMI[d.semaforo];
+  $('#sem').innerHTML = `<div class="hero" style="--c:${s == null ? '#888' : COL[s]}">
+      <div class="hero-ic">${ic(s == null ? 'clock' : SIC[s], 'xl')}</div>
+      <div><p class="over">${d.etiqueta} · ${fechaTxt(d.fecha)}</p><h2>${s == null ? 'Fuera de horario' : TIT[s]}</h2>
+        <div class="chips">${s === 0 ? d.ventanas.map(ventana).join('') : d.razones.map(k => motivo(k)).join('')}</div></div></div>
+    <div class="pie"><span>${badge(d.ffwi_max)}riesgo máx. ${catN(d.ffwi_max)}</span><span style="color:${COL[d.confianza]}">${barras(d.confianza)}<span class="mut">confianza ${D.meta.confianza[d.confianza]}</span></span></div>`;
+  $('#dias').innerHTML = dias.map(x => { const s = SEMI[x.semaforo];
+    return `<li data-f="${x.fecha}"><span style="color:${s == null ? '#aaa' : COL[s]}">${ic(s == null ? 'clock' : SIC[s], 'lg')}</span>
+      <span class="dn"><b>${x.etiqueta}</b><small>${fechaTxt(x.fecha)}</small></span>
+      <span class="chips">${s == null ? '<small>sin horas de quema</small>' : x.ventanas.length ? x.ventanas.map(ventana).join('') : x.razones.map((k, i) => motivo(k, i > 0)).join('')}</span>
+      <span style="color:${COL[x.confianza]}">${barras(x.confianza)}</span>${badge(x.ffwi_max)}</li>`; }).join('');
   let prev = '';
   $('#tl').innerHTML = D.horas.slice(0, N()).map((h, k) => {
-    const dia = h.slice(0, 10) !== prev ? fechaTxt(h.slice(0, 10)) : ''; prev = h.slice(0, 10);
-    return `<button class="h ${k === horaSel ? 'sel' : ''}" data-k="${k}"><div class="d">${dia}</div><div>${h.slice(11)} h</div>
-      <div class="b" style="background:${EST[l.estado[k]]}" title="${D.meta.estados[l.estado[k]]}">${ICON[l.estado[k]]}</div>
-      <div><span class="flecha" style="transform:rotate(${l.dir[k] + 180}deg)">↑</span>${l.viento[k].toFixed(0)}</div>
-      <div>${l.rh[k].toFixed(0)}%</div><div>${l.t[k].toFixed(0)}°</div><div><span class="confdot" style="background:${CONF[l.confianza[k]]}"></span></div></button>`;
+    const nuevo = h.slice(0, 10) !== prev; prev = h.slice(0, 10); const e = l.estado[k];
+    return `<button class="h ${k === horaSel ? 'sel' : ''}" data-k="${k}" aria-label="${horaTxt(h)}: ${D.meta.estados[e]}">
+      <span class="d">${nuevo ? fechaTxt(h.slice(0, 10)).split(' ').slice(0, 2).join(' ') : ''}</span><span class="hh">${+h.slice(11)} h</span>
+      <span class="b" style="background:${COL[e]}">${ic(SIC[e], 'sm')}</span>
+      <span class="w">${ic('nav', 'xs fill', `transform:rotate(${l.dir[k] + 180}deg)`)}${l.viento[k].toFixed(0)}</span>
+      <span>${l.rh[k].toFixed(0)}%</span><span>${l.t[k].toFixed(0)}°</span><span style="color:${COL[l.confianza[k]]}">${barras(l.confianza[k])}</span></button>`;
   }).join('');
   detalle();
 }
 function detalle() {
-  const l = L(), k = horaSel;
-  $('#det').innerHTML = `<p style="margin:8px 0 0"><b style="color:${EST[l.estado[k]]}">${D.meta.estados[l.estado[k]]}</b> · ${horaTxt(D.horas[k])} — ${l.motivo[k]}</p>
-    <dl><dt>Viento</dt><dd>${l.viento[k]} m/s, viene del ${rumbo(l.dir[k])}</dd><dt>Humedad</dt><dd>${l.rh[k]} % (rocío ${l.rocio[k]} °C)</dd>
-    <dt>Temperatura</dt><dd>${l.t[k]} °C</dd><dt>Riesgo (FFWI)</dt><dd>${l.ffwi[k]} · ${categoria(l.ffwi[k])}</dd>
-    <dt>HDW <small>(secundario)</small></dt><dd>${l.hdw[k]}</dd><dt>Confianza</dt><dd>${D.meta.confianza[l.confianza[k]]}</dd></dl>
-    <p class="mut">Filas: estado, viento (m/s, la flecha va hacia donde sopla), humedad, temperatura y confianza.</p>`;
+  const l = L(), k = horaSel, e = l.estado[k];
+  const tile = (i, v, u, s) => `<div class="tile">${ic(i, 'sm')}<b>${v}</b><small>${u}${s ? `<br>${s}` : ''}</small></div>`;
+  $('#det').innerHTML = `<div class="det-h"><span style="color:${COL[e]}">${ic(SIC[e], 'lg')}</span><b>${D.meta.estados[e]}</b><small>${horaTxt(D.horas[k])}</small></div>
+    <div class="chips">${l.motivo[k].length ? l.motivo[k].map(m => motivo(m)).join('') : `<span class="chip ok">${ic('ok', 'xs')}Condiciones favorables</span>`}</div>
+    <div class="tiles">${tile('wind', l.viento[k].toFixed(1), 'm/s', 'del ' + rumbo(l.dir[k]))}${tile('drop', l.rh[k].toFixed(0) + '%', 'humedad')}
+      ${tile('temp', l.t[k].toFixed(0) + '°', '°C')}${tile('flame', Math.round(l.ffwi[k]), 'riesgo', catN(l.ffwi[k]))}</div>`;
 }
-const cap = s => s[0].toUpperCase() + s.slice(1);
-const categoria = v => ['bajo', 'moderado', 'alto', 'extremo'][D.meta.config.categorias.filter(c => v >= c).length];
-const rumbo = g => ['norte', 'noreste', 'este', 'sureste', 'sur', 'suroeste', 'oeste', 'noroeste'][Math.round(g / 45) % 8];
+const rumbo = g => ['N', 'NE', 'E', 'SE', 'S', 'SO', 'O', 'NO'][Math.round(g / 45) % 8];
 
+/* Mapa */
 function rMapa() {
-  const s = $('#hora'); s.max = N() - 1; if (+s.value > N() - 1) s.value = N() - 1;
-  $('#ley').style.background = `linear-gradient(90deg, ${[0, 20, 35, 50, 65].map(cat).join(',')})`;
-  dibujar($('#m3'), D.mapa.ffwi_3km[s.value]); dibujar($('#m27'), D.mapa.ffwi_27km[s.value]);
-  $('#horaTxt').textContent = horaTxt(D.horas[s.value]) + ' (Lima)';
+  const s = $('#hora'), k = Math.min(+s.value, N() - 1), { cols: C, filas: F } = D.mapa, l = L(), q = l.celda[0] * C + l.celda[1];
+  s.max = N() - 1; s.value = k;
+  $('#ley').innerHTML = [[0, 20], [20, 35], [35, 50], [50, 65]].map(([a, b]) => `<div style="background:linear-gradient(90deg,${cat(a)},${cat(b)})"></div>`).join('');
+  const v3 = D.mapa.ffwi_3km[k], v27 = D.mapa.ffwi_27km[k], alto = v => Math.round(v.filter(x => x >= 35).length / v.length * 100);
+  dibujar($('#m3'), v3); dibujar($('#m27'), v27);
+  $('#s3').innerHTML = `${l.nombre}: ${badge(v3[q])}<br><b>${alto(v3)}%</b> en alto/extremo`;
+  $('#s27').innerHTML = `${l.nombre}: ${badge(v27[q])}<br><b>${alto(v27)}%</b> en alto/extremo`;
+  $('#horaTxt').textContent = horaTxt(D.horas[k]);
+  $('#mapDias').innerHTML = fechasVis().map(f => `<button data-f="${f}" class="${D.horas[k].startsWith(f) ? 'on' : ''}">${fechaTxt(f)}</button>`).join('');
+  $$('.mw .pins').forEach(p => p.innerHTML = D.localidades.map((x, i) => `<button class="pin ${i == st.loc ? 'sel' : ''} ${x.celda[1] > C * .55 ? 'izq' : ''}" data-k="${i}"
+    style="left:${(x.celda[1] + .5) / C * 100}%;top:${(F - .5 - x.celda[0]) / F * 100}%" aria-label="${x.nombre}"><i></i>${i == st.loc ? `<span>${x.nombre}</span>` : ''}</button>`).join(''));
+  inspector();
 }
 function dibujar(cv, v) {
   const { filas: F, cols: C, dem } = D.mapa, w = cv.width / C, h = cv.height / F, x = cv.getContext('2d');
-  if (!sombra) sombra = dem.map((z, q) => {           // relieve sombreado, luz del noroeste (fila 0 = sur)
+  if (!sombra) sombra = dem.map((z, q) => {           // relieve sombreado suave, luz del noroeste (fila 0 = sur)
     const i = Math.floor(q / C), j = q % C, at = (a, b) => dem[Math.min(F - 1, Math.max(0, a)) * C + Math.min(C - 1, Math.max(0, b))];
-    return Math.max(.6, Math.min(1.25, 1 + 0.00022 * ((at(i, j + 1) - at(i, j - 1)) - (at(i + 1, j) - at(i - 1, j)))));
+    return Math.max(.75, Math.min(1.15, 1 + 0.00015 * ((at(i, j + 1) - at(i, j - 1)) - (at(i + 1, j) - at(i - 1, j)))));
   });
   for (let q = 0; q < v.length; q++) {
-    const i = Math.floor(q / C), j = q % C;
     x.fillStyle = `rgb(${rampa(v[q]).map(c => Math.min(255, c * sombra[q]) | 0)})`;
-    x.fillRect(j * w, (F - 1 - i) * h, w + .5, h + .5);
+    x.fillRect((q % C) * w, (F - 1 - Math.floor(q / C)) * h, w + .5, h + .5);
   }
-  D.localidades.forEach((l, k) => {
-    const [i, j] = l.celda, px = (j + .5) * w, py = (F - 1 - i + .5) * h;
-    x.beginPath(); x.arc(px, py, k == st.loc ? 9 : 5, 0, 7); x.fillStyle = k == st.loc ? 'rgba(0,0,0,.25)' : '#fff'; x.fill();
-    x.lineWidth = k == st.loc ? 3 : 1.5; x.strokeStyle = '#111'; x.stroke();
-    if (k == st.loc) { x.font = 'bold 20px system-ui'; x.lineWidth = 4; x.strokeStyle = '#fff'; x.strokeText(l.nombre, px + 12, py + 6); x.fillStyle = '#111'; x.fillText(l.nombre, px + 12, py + 6); }
-  });
+}
+function inspector() {
+  const { cols: C, filas: F, lat, lon, dem } = D.mapa;
+  $$('.marca').forEach(m => { m.hidden = celdaSel == null; if (celdaSel == null) return;
+    Object.assign(m.style, { left: `${(celdaSel % C) / C * 100}%`, top: `${(F - 1 - Math.floor(celdaSel / C)) / F * 100}%`, width: `${100 / C}%`, height: `${100 / F}%` }); });
+  if (celdaSel == null) { $('#insp').innerHTML = `${ic('target', 'sm')}<span>Toca el mapa para comparar los dos pronósticos en un punto.</span>`; return; }
+  const k = +$('#hora').value, q = celdaSel, i = Math.floor(q / C), j = q % C, a = D.mapa.ffwi_3km[k][q], b = D.mapa.ffwi_27km[k][q], dif = a - b;
+  const la = lat[0] + i * (lat[1] - lat[0]) / (F - 1), lo = lon[0] + j * (lon[1] - lon[0]) / (C - 1);
+  $('#insp').innerHTML = `<div style="flex:1"><div class="fila">${ic('target', 'sm')}<b>${dem[q].toLocaleString('es-PE')} m</b><small>${la.toFixed(2)}°, ${lo.toFixed(2)}°</small></div>
+    <div class="cmp"><div>${badge(a)}<span>3 km<br><b>${catN(a)}</b></span></div><div>${badge(b)}<span>27 km<br><b>${catN(b)}</b></span></div></div>
+    ${Math.abs(dif) >= 5 ? `<p class="stat">${ic(dif > 0 ? 'up' : 'down', 'xs')} El GFS ${dif > 0 ? 'subestima' : 'sobreestima'} el riesgo aquí en <b>${Math.abs(dif)}</b> puntos.</p>` : ''}</div>`;
 }
 function tocarMapa(e) {
-  const cv = e.currentTarget, r = cv.getBoundingClientRect(), { filas: F, cols: C, lat, lon, dem } = D.mapa;
-  const j = Math.floor((e.clientX - r.left) / r.width * C), i = F - 1 - Math.floor((e.clientY - r.top) / r.height * F), q = i * C + j, k = $('#hora').value;
+  if (e.target.closest('.pin')) return;
+  const r = e.currentTarget.getBoundingClientRect(), { filas: F, cols: C } = D.mapa;
+  const j = Math.floor((e.clientX - r.left) / r.width * C), i = F - 1 - Math.floor((e.clientY - r.top) / r.height * F);
   if (i < 0 || j < 0 || i >= F || j >= C) return;
-  const la = lat[0] + i * (lat[1] - lat[0]) / (F - 1), lo = lon[0] + j * (lon[1] - lon[0]) / (C - 1);
-  $('#celda').innerHTML = `<b>${la.toFixed(3)}°, ${lo.toFixed(3)}°</b> · ${dem[q]} m · riesgo a 3 km: <b>${D.mapa.ffwi_3km[k][q]}</b> (${categoria(D.mapa.ffwi_3km[k][q])}) · GFS 27 km: <b>${D.mapa.ffwi_27km[k][q]}</b>`;
+  celdaSel = i * C + j; inspector();
 }
+function pararAnim() { clearInterval(anim); anim = null; $('#play use').setAttribute('href', '#i-play'); }
 
+/* Tendencia */
 function rTendencia() {
-  const fs = [...new Set(D.horas.slice(0, N()).map(h => h.slice(0, 10)))].slice(0, 3), et = D.localidades[0].dias.filter(d => fs.includes(d.fecha));
-  $('#tth').innerHTML = `<tr><th>Localidad</th>${et.map(d => `<th>${d.etiqueta}<br>${fechaTxt(d.fecha)}</th>`).join('')}<th>Tend.</th></tr>`;
+  const fs = fechasVis().slice(0, 3), et = D.localidades[0].dias.filter(d => fs.includes(d.fecha));
+  const fl = s => { const d = s[s.length - 1] - s[0], t = D.meta.config.tendencia_tol; return d > t ? ['up', COL[2], 'sube'] : d < -t ? ['down', COL[0], 'baja'] : ['flat', '#8a918d', 'estable']; };
+  $('#tth').innerHTML = `<tr><th>Localidad</th>${et.map(d => `<th>${d.etiqueta}<br>${fechaTxt(d.fecha).split(' ').slice(1).join(' ')}</th>`).join('')}<th></th></tr>`;
   $('#ttb').innerHTML = D.localidades.map((l, k) => {
-    const ds = l.dias.filter(d => fs.includes(d.fecha)), fl = ds.length > 1 ? flecha(ds.map(d => d.ffwi_max)) : '·';
-    return `<tr data-k="${k}"><td><b>${l.nombre}</b><br><small>${l.zona}</small></td>${ds.map(d => `<td class="cat" style="background:${cat(d.ffwi_max)}">${d.ffwi_max.toFixed(0)}
-      <span class="punto" style="display:inline-block;width:9px;height:9px;margin:0;background:${(SEM[d.semaforo] || [, '#bbb'])[1]};border:1px solid #fff"></span></td>`).join('')}
-      <td class="arrow" style="color:${fl === '↑' ? '#d14343' : fl === '↓' ? '#2e9e5b' : '#66706a'}">${fl}</td></tr>`;
+    const ds = l.dias.filter(d => fs.includes(d.fecha)), [f, c, t] = fl(ds.map(d => d.ffwi_max));
+    return `<tr data-k="${k}" class="${k == st.loc ? 'sel' : ''}"><td><b>${l.nombre}</b><br><small>${l.altura.toLocaleString('es-PE')} m</small></td>
+      ${ds.map(d => { const s = SEMI[d.semaforo]; return `<td><span class="cel">${badge(d.ffwi_max)}${s == null ? '' : ic(SIC[s], 'xs', `color:${COL[s]}`)}</span></td>`; }).join('')}
+      <td>${ds.length > 1 ? `<span title="${t}">${ic(f, 'sm', `color:${c}`)}</span>` : ''}</td></tr>`;
   }).join('');
 }
-const flecha = s => { const d = s[s.length - 1] - s[0], t = D.meta.config.tendencia_tol; return d > t ? '↑' : d < -t ? '↓' : '→'; };
 
+/* Cómo funciona */
 function rComo() {
   const m = D.meta, c = m.config, inf = m.inferencia, k = m.kaggle;
-  $('#como').innerHTML = `<h2>Cómo funciona</h2>
-  <p><b>1. Pronóstico global.</b> ${m.fuente}: grilla de 0.25° (~27 km), horas ${m.gfs_utc[0]}–${m.gfs_utc[1]} UTC. Una app de clima común da un solo valor para Huaraz (3,050 m) y el nevado de al lado.</p>
-  <p><b>2. Downscaling a 3 km.</b> Ensamble de ${m.familias.length} familias de redes (${inf.redes} redes), con promedio simple: ${m.familias.join(', ')}.
-    Usa relieve, horas vecinas (−3…+3 h) y el ciclo diario. Corre en ${inf.segundos} s para ${inf.horas} h de GFS en CPU (${inf.cpu}): ≈${inf.seg_24h} s por cada 24 h.</p>
-  <p><b>3. Precisión.</b> Leaderboard público de Kaggle: <b>${k.lb_publico}</b> (ensamble de 36 miembros; un modelo único da ${k.modelo_unico}, por eso el producto usa un ensamble).
-    Validación cronológica (entrenar con el pasado, validar con la quincena siguiente): ${k.cv_f0} en el último fold.</p>
-  <p><b>4. Riesgo de incendio.</b> Con T, humedad y viento a 3 km se calcula el índice de Fosberg (FFWI): bajo &lt; ${c.categorias[0]} ≤ moderado &lt; ${c.categorias[1]} ≤ alto &lt; ${c.categorias[2]} ≤ extremo.
-    El Hot-Dry-Windy de superficie (déficit de vapor × viento) se muestra como dato secundario.</p>
-  <p><b>5. Confianza.</b> Es el desacuerdo entre los ${m.familias.length} modelos en viento y humedad. Alta/media/baja según los terciles de julio de 2024 (${c.conf_terciles.join(' / ')}).
-    Si la confianza es baja, una hora "segura" pasa a "precaución".</p>
-  <p><b>6. Ventanas de quema</b> (promedio de 3×3 celdas alrededor de la localidad, hora de Lima). <b>Umbrales preliminares</b>, a validar con SERFOR o bomberos forestales:</p>
-  <table><tr><td style="color:#d14343"><b>No quemar</b></td><td>viento ≥ ${c.no_viento} m/s, humedad &lt; ${c.no_rh}% o FFWI ≥ ${c.no_ffwi}; o, en las ${c.fut_h} h siguientes, viento ≥ ${c.fut_viento} m/s o humedad &lt; ${c.fut_rh}% (el fuego sigue encendido después de prender)</td></tr>
-    <tr><td style="color:#2e9e5b"><b>Segura</b></td><td>de ${c.ok_hora[0]} a ${c.ok_hora[1]} h, viento de ${c.ok_viento[0]} a ${c.ok_viento[1]} m/s (algo de viento dispersa el humo), humedad ≥ ${c.ok_rh}%, T ≤ ${c.ok_t} °C, FFWI &lt; ${c.ok_ffwi}, sin "no quemar" en las ${c.fut_h} h siguientes y confianza no baja</td></tr>
-    <tr><td style="color:#e9a91e"><b>Precaución</b></td><td>todo lo demás. Una ventana son ≥ ${c.min_ventana_h} horas seguidas en "segura".</td></tr></table>
-  <p><b>Limitaciones.</b> Entrenado con febrero–junio de 2024. En la época de lluvias (diciembre) el régimen es otro: se nota en la confianza. Las coordenadas de las localidades son aproximadas.
-    No usa lluvia ni el estado de la vegetación. No reemplaza la autorización de quema ni el criterio de las autoridades.</p>
-  <p class="mut">Generado ${m.generado} · BurrosMX · Hackathon IA PUCP 2026</p>`;
+  const paso = (i, t, s) => `<div class="paso"><i>${ic(i, 'lg')}</i><b>${t}</b><small>${s}</small></div>`, fl = `<span class="flecha">${ic('flat', 'xs')}</span>`;
+  const regla = (i, col, t, s) => `<div>${ic(i, 'lg', `color:${col}`)}<span><b>${t}</b><small>${s}</small></span></div>`;
+  $('#como').innerHTML = `<div class="card"><div class="pipe">${paso('cloud', 'GFS', '27 km, global')}${fl}${paso('cpu', 'Modelo', '3 km, 5 redes')}${fl}
+      ${paso('flame', 'Riesgo', 'índice Fosberg')}${fl}${paso('light', 'Semáforo', 'por localidad')}</div></div>
+    <div class="k4"><div><b>${k.lb_publico}</b><small>score Kaggle (público)</small></div><div><b>3 km</b><small>vs 27 km del GFS</small></div>
+      <div><b>${m.familias.length} · ${inf.redes}</b><small>modelos · redes promediadas</small></div><div><b>${inf.seg_24h} s</b><small>por 24 h de pronóstico (CPU)</small></div></div>
+    <div class="card"><h3>Reglas · preliminares</h3><div class="reglas">
+      ${regla('ok', COL[0], 'Segura', `${c.ok_hora[0]}–${c.ok_hora[1]} h · viento ${c.ok_viento[0]}–${c.ok_viento[1]} m/s · HR ≥ ${c.ok_rh}% · T ≤ ${c.ok_t} °C · confianza no baja`)}
+      ${regla('no', COL[2], 'No quemar', `viento ≥ ${c.no_viento} m/s · HR < ${c.no_rh}% · riesgo ≥ ${c.no_ffwi}, o empeora en < ${c.fut_h} h`)}
+      ${regla('warn', COL[1], 'Precaución', 'el resto')}</div></div>
+    <div class="card"><h3>Confianza</h3><div class="reglas">
+      ${[0, 1, 2].map(n => `<div><span style="color:${COL[n]}">${barras(n)}</span><span><b>${m.confianza[n][0].toUpperCase() + m.confianza[n].slice(1)}</b><small>${['los 5 modelos coinciden', 'diferencias moderadas', 'los modelos discrepan: la hora segura pasa a precaución'][n]}</small></span></div>`).join('')}</div></div>
+    <div class="card"><h3>Límites</h3><ul class="lim">
+      <li>${ic('cal', 'sm')}Entrenado con feb–jun 2024; en lluvias baja la confianza.</li><li>${ic('leaf', 'sm')}No considera lluvia ni el estado de la vegetación.</li>
+      <li>${ic('pin', 'sm')}Coordenadas de localidades aproximadas.</li><li>${ic('shield', 'sm')}No reemplaza la autorización de quema.</li></ul></div>
+    <p class="stat" style="text-align:center">${m.fuente} · ${m.gfs_utc[0]}–${m.gfs_utc[1]} UTC<br>BurrosMX · Hackathon IA PUCP 2026</p>`;
 }
 
-// eventos
-document.querySelectorAll('nav.tabs button').forEach(b => b.onclick = () => { st.tab = b.dataset.t; guardar(); render(); scrollTo(0, 0); });
+/* eventos */
+$$('nav.tabs button').forEach(b => b.onclick = () => { st.tab = b.dataset.t; guardar(); render(); scrollTo(0, 0); });
+$('#strip').onclick = () => { st.tab = 'como'; guardar(); render(); scrollTo(0, 0); };
 $('#loc').onchange = e => { st.loc = +e.target.value; horaSel = 0; guardar(); render(); };
-$('#tl').onclick = e => { const b = e.target.closest('.h'); if (!b) return; horaSel = +b.dataset.k;
-  document.querySelectorAll('.h').forEach(x => x.classList.toggle('sel', x === b)); detalle(); };
+$('#tl').onclick = e => { const b = e.target.closest('.h'); if (!b) return; horaSel = +b.dataset.k; $$('.h').forEach(x => x.classList.toggle('sel', x === b)); detalle(); };
+$('#dias').onclick = e => { const li = e.target.closest('li'); if (!li) return;
+  horaSel = Math.max(0, D.horas.findIndex(h => h.startsWith(li.dataset.f) && +h.slice(11) >= 6)); rQuemar();
+  $('.h.sel').scrollIntoView({ inline: 'start', block: 'nearest', behavior: 'smooth' }); };
 $('#hora').oninput = rMapa;
-$('#m3').onclick = $('#m27').onclick = tocarMapa;
-$('#ttb').onclick = e => { const r = e.target.closest('tr'); if (!r) return; st.loc = +r.dataset.k; st.tab = 'quemar'; $('#loc').value = st.loc; guardar(); render(); };
-$('#ajustes').ontoggle = e => $('#panel').hidden = !e.target.open;
+$$('.mw').forEach(w => w.onclick = tocarMapa);
+$$('.pins').forEach(p => p.onclick = e => { const b = e.target.closest('.pin'); if (!b) return; st.loc = +b.dataset.k; $('#loc').value = st.loc; guardar(); rMapa(); });
+$('#mapDias').onclick = e => { const b = e.target.closest('button'); if (!b) return;
+  $('#hora').value = Math.max(0, D.horas.findIndex(h => h === b.dataset.f + 'T14')); rMapa(); };
+$('#play').onclick = () => {
+  if (anim) return pararAnim();
+  $('#play use').setAttribute('href', '#i-pause');
+  anim = setInterval(() => { const s = $('#hora'); if (+s.value >= N() - 1) return pararAnim(); s.value = +s.value + 1; rMapa(); }, 350);
+};
+$('#btnAjustes').onclick = $('#chip').onclick = () => $('#panel').hidden = !$('#panel').hidden;
 const seg = (id, key, num) => { const el = $(id), pint = () => el.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(st[key]) === b.dataset.v));
-  el.onclick = e => { const b = e.target.closest('button'); if (!b) return; st[key] = num ? +b.dataset.v : b.dataset.v; pint(); $('#lfecha').hidden = st.modo === 'vivo'; }; pint(); };
+  el.onclick = e => { const b = e.target.closest('button'); if (!b) return; st[key] = num ? +b.dataset.v : b.dataset.v; pint(); $('#lfecha').hidden = st.modo === 'vivo'; guardar(); if (num) render(); }; pint(); };
 seg('#modo', 'modo'); seg('#horiz', 'h', true);
 $('#lfecha').hidden = st.modo === 'vivo'; $('#fecha').value = st.fecha;
-$('#aplicar').onclick = () => { st.fecha = $('#fecha').value || st.fecha; guardar(); $('#ajustes').open = false; cargar(); };
-$('#horiz').addEventListener('click', () => { guardar(); render(); });
+$('#aplicar').onclick = () => { st.fecha = $('#fecha').value || st.fecha; guardar(); $('#panel').hidden = true; cargar(); };
 cargar();
 </script>
 </body>

@@ -2,7 +2,7 @@
 
 Entrada: salida del modelo (..., 4) = RH (%), T (K), U, V (m/s). Pruebas: python app/test_riesgo.py
 """
-import re
+from collections import Counter
 
 import numpy as np
 
@@ -58,29 +58,28 @@ def desacuerdo(sd, c=CONFIG):
 def confianza(d, c=CONFIG): return np.digitize(d, c['conf_terciles'])        # 0 alta, 1 media, 2 baja
 
 
+MOTIVOS = dict(viento='Viento fuerte', seco='Aire seco', extremo='Riesgo extremo', pronto='Empeora en < 6 h',
+               horario='Fuera de horario', calma='Sin viento', viento_mod='Viento moderado', humedad='Humedad baja',
+               calor='Calor', moderado='Riesgo moderado', confianza='Confianza baja')
+
+
 def estados(viento, rh, t, ffwi_, hora, conf_baja, c=CONFIG):
-    """Serie horaria de UNA localidad -> (estado por hora, motivo por hora). hora = hora de Lima (0–23)."""
+    """Serie horaria de UNA localidad -> (estado por hora, códigos de motivo por hora; ver MOTIVOS). hora = Lima."""
     v, rh, t, f = (np.asarray(a, float) for a in (viento, rh, t, ffwi_))
     ahora_no = (v >= c['no_viento']) | (rh < c['no_rh']) | (f >= c['no_ffwi'])
     critico = (v >= c['fut_viento']) | (rh < c['fut_rh'])
     est, mot = [], []
     for h in range(len(v)):
-        fut, m = slice(h + 1, h + 1 + c['fut_h']), []
-        if v[h] >= c['no_viento']: m.append(f'viento fuerte ({v[h]:.0f} m/s)')
-        if rh[h] < c['no_rh']: m.append(f'aire seco ({rh[h]:.0f}% HR)')
-        if f[h] >= c['no_ffwi']: m.append('índice de incendio extremo')
-        if critico[fut].any(): m.append('viento fuerte o aire muy seco en las 6 h siguientes')
+        fut = slice(h + 1, h + 1 + c['fut_h'])
+        m = [k for k, si in (('viento', v[h] >= c['no_viento']), ('seco', rh[h] < c['no_rh']),
+                             ('extremo', f[h] >= c['no_ffwi']), ('pronto', critico[fut].any())) if si]
         if m:
-            est.append(NO); mot.append(', '.join(m)); continue
-        if not c['ok_hora'][0] <= hora[h] < c['ok_hora'][1]: m.append('fuera del horario de quema')
-        if v[h] < c['ok_viento'][0]: m.append('calma: el humo se estanca')
-        if v[h] > c['ok_viento'][1]: m.append(f'viento moderado ({v[h]:.0f} m/s)')
-        if rh[h] < c['ok_rh']: m.append(f'humedad baja ({rh[h]:.0f}% HR)')
-        if t[h] > c['ok_t']: m.append(f'calor ({t[h]:.0f} °C)')
-        if f[h] >= c['ok_ffwi']: m.append('índice de incendio moderado')
-        if ahora_no[fut].any(): m.append('empeora en las 6 h siguientes')
-        if not m and conf_baja[h]: m.append('confianza baja del pronóstico')
-        est.append(PRECAUCION if m else SEGURA); mot.append(', '.join(m) or 'condiciones favorables')
+            est.append(NO); mot.append(m); continue
+        m = [k for k, si in (('horario', not c['ok_hora'][0] <= hora[h] < c['ok_hora'][1]), ('calma', v[h] < c['ok_viento'][0]),
+                             ('viento_mod', v[h] > c['ok_viento'][1]), ('humedad', rh[h] < c['ok_rh']), ('calor', t[h] > c['ok_t']),
+                             ('moderado', f[h] >= c['ok_ffwi']), ('pronto', ahora_no[fut].any())) if si]
+        if not m and conf_baja[h]: m = ['confianza']
+        est.append(PRECAUCION if m else SEGURA); mot.append(m)
     return np.array(est), mot
 
 
@@ -99,17 +98,22 @@ def ventanas(est, c=CONFIG): return tramos(est, SEGURA, c['min_ventana_h'])
 
 
 def resumen_dia(hora, est, mot, c=CONFIG):
-    """Un día de una localidad -> (semáforo, texto). Semáforo: verde (hay ventana), rojo (todo el horario es
-    'no quemar'), amarillo (resto) o None si al día ya no le quedan horas de quema."""
+    """Un día de una localidad -> dict(semaforo, ventanas [[h0, h1]], bloqueos [[h0, h1, códigos]], razones, texto).
+    Semáforo: verde (hay ventana), rojo (todo el horario es 'no quemar'), amarillo (resto) o None si ya no quedan
+    horas de quema en el día. razones: los 3 motivos más frecuentes en el horario de quema."""
     dia = [i for i, h in enumerate(hora) if c['ok_hora'][0] <= h < c['ok_hora'][1]]
-    if not dia: return None, 'ya pasó el horario de quema'
-    partes = [(a, f'seguro de {hora[a]} a {hora[b - 1] + 1} h') for a, b in ventanas(est, c)]
+    if not dia: return dict(semaforo=None, ventanas=[], bloqueos=[], razones=[], texto='ya pasó el horario de quema')
+    ven = [[hora[a], hora[b - 1] + 1] for a, b in ventanas(est, c)]
+    blo = []
     for a, b in tramos([est[i] for i in dia], NO):
         a, b = dia[a], dia[b - 1]
-        porque = dict.fromkeys(re.sub(r' \(.*?\)', '', p) for i in range(a, b + 1) for p in mot[i].split(', '))
-        partes.append((a, f'no quemar de {hora[a]} a {hora[b] + 1} h: {" y ".join(porque)}'))
-    sem = 'verde' if ventanas(est, c) else 'rojo' if all(est[i] == NO for i in dia) else 'amarillo'
-    return sem, '; '.join(p for _, p in sorted(partes)) or 'sin ventana segura: quemar solo con precaución'
+        blo.append([hora[a], hora[b] + 1, list(dict.fromkeys(k for i in range(a, b + 1) for k in mot[i]))])
+    cuenta = Counter(k for i in dia if est[i] != SEGURA for k in mot[i] if k != 'horario')
+    sem = 'verde' if ven else 'rojo' if all(est[i] == NO for i in dia) else 'amarillo'
+    partes = sorted([(a, f'seguro {a}–{b} h') for a, b in ven] +
+                    [(a, f'no quemar {a}–{b} h ({", ".join(MOTIVOS[k].lower() for k in ks)})') for a, b, ks in blo])
+    return dict(semaforo=sem, ventanas=ven, bloqueos=blo, razones=[k for k, _ in cuenta.most_common(3)],
+                texto='; '.join(p for _, p in partes) or 'sin ventana segura')
 
 
 def flecha(serie, c=CONFIG):
