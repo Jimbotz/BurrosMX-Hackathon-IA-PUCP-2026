@@ -137,6 +137,8 @@ const variables = {
   temperature: { label: 'Temperatura', unit: '°C', value: values => values[0] },
   humidity: { label: 'Humedad relativa', unit: '%', value: values => values[1] },
   wind: { label: 'Viento a 10 m', unit: 'km/h', value: values => Math.hypot(values[2], values[3]) * 3.6 },
+  u: { label: 'Viento este-oeste (U)', unit: 'm/s', value: values => values[2] },
+  v: { label: 'Viento norte-sur (V)', unit: 'm/s', value: values => values[3] },
 }
 
 function modelChart(data, index, variable) {
@@ -154,15 +156,25 @@ function modelChart(data, index, variable) {
     </svg></div><p class="small-note">Serie de 72 h · verde IA · ocre GFS. Consulta el selector de hora para leer los valores exactos.</p>`
 }
 
-export function mountExplorer(root, route, signal, mapValues) {
+export function mountExplorer(root, route, signal, mapValues, compare) {
   const modeField = root.querySelector('fieldset')
   const status = root.querySelector('[role=status]')
   const result = root.querySelector('[data-explorer]')
   let generation = 0
+  let timer
+  const stop = () => {
+    clearInterval(timer)
+    timer = undefined
+    const button = result.querySelector('.timeline-play')
+    if (button) button.textContent = 'Reproducir'
+    result.querySelector('.readings')?.setAttribute('aria-live', 'polite')
+  }
+  signal.addEventListener('abort', stop, { once: true })
 
   async function refresh() {
     const id = ++generation
     const mode = modeField.querySelector(':checked').value
+    stop()
     status.textContent = 'Consultando 72 horas del modelo BurrosMX…'
     result.replaceChildren()
     try {
@@ -173,22 +185,60 @@ export function mountExplorer(root, route, signal, mapValues) {
         <label for="variable">Variable<select id="variable">${Object.entries(variables).map(([key, item]) => `<option value="${key}">${item.label}</option>`).join('')}</select></label>
         <label for="meteo-hora">Hora en Perú<select id="meteo-hora">${data.meta.horas.map((hour, i) => `<option value="${i}">${hour.slice(8, 10)}/${hour.slice(5, 7)} · ${timeLabel(hour)}</option>`).join('')}</select></label>
         <label for="meteo-punto">Punto del sendero<select id="meteo-punto">${data.puntos.map((point, i) => `<option value="${i}">${n.format(point[3] / 1000)} km · ${n.format(point[2])} m</option>`).join('')}</select></label>
+        </div><div class="timeline">
+          <button class="button secondary timeline-play">Reproducir</button>
+          <div><label for="meteo-range">Línea de tiempo</label><input type="range" id="meteo-range" min="0" max="${data.meta.horas.length - 1}" value="0"></div>
         </div><div class="readings" aria-live="polite"></div><div class="meteo-plot"></div>`
+      const hour = result.querySelector('#meteo-hora')
+      const point = result.querySelector('#meteo-punto')
+      const range = result.querySelector('#meteo-range')
+      const play = result.querySelector('.timeline-play')
       function show() {
         const variable = variables[result.querySelector('#variable').value]
-        const i = Number(result.querySelector('#meteo-hora').value)
-        const j = Number(result.querySelector('#meteo-punto').value)
+        const i = Number(hour.value)
+        const j = Number(point.value)
+        range.value = hour.value
+        range.setAttribute('aria-valuetext', hour.options[i].textContent)
         const value = key => `${n.format(variable.value(data[key][i][j]))} ${variable.unit}`
         result.querySelector('.readings').innerHTML = `<dl class="weather-metrics forecast-card">
           <div><dt>BurrosMX IA · 3 km</dt><dd>${value('ia')}</dd></div>
           <div><dt>GFS · 27 km</dt><dd>${value('gfs')}</dd></div>
           <div><dt>Altitud del terreno</dt><dd>${n.format(data.puntos[j][2])} m</dd></div></dl>`
-        result.querySelector('.meteo-plot').innerHTML = mapValues ? '' : modelChart(data, j, variable)
+        result.querySelector('.meteo-plot').innerHTML = compare ? modelChart(data, j, variable) : ''
         if (mapValues) {
-          mapValues(data.puntos.map(([lon, lat], k) => ({ lon, lat, value: variable.value(data.ia[i][k]), unit: variable.unit })), j)
+          mapValues(data.puntos.map(([lon, lat], k) => ({
+            lon, lat, value: variable.value(data.ia[i][k]), coarse: variable.value(data.gfs[i][k]), unit: variable.unit
+          })), j, index => {
+            stop()
+            point.value = index
+            show()
+          })
         }
       }
-      result.querySelector('.schedule-controls').addEventListener('change', show)
+      result.querySelector('.schedule-controls').addEventListener('change', () => {
+        stop()
+        show()
+      })
+      range.addEventListener('input', () => {
+        stop()
+        hour.value = range.value
+        show()
+      })
+      play.addEventListener('click', () => {
+        if (timer) {
+          stop()
+          return
+        }
+        if (hour.selectedIndex === data.meta.horas.length - 1) hour.selectedIndex = 0
+        play.textContent = 'Pausar'
+        result.querySelector('.readings').setAttribute('aria-live', 'off')
+        show()
+        timer = setInterval(() => {
+          if (hour.selectedIndex < data.meta.horas.length - 1) hour.selectedIndex++
+          show()
+          if (hour.selectedIndex === data.meta.horas.length - 1) stop()
+        }, 850)
+      })
       show()
     } catch (error) {
       if (signal.aborted || id !== generation) return

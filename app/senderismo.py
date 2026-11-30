@@ -2,6 +2,9 @@
 import json
 import logging
 import os
+import re
+import sqlite3
+from contextlib import closing
 from datetime import datetime, timedelta, timezone
 from functools import lru_cache
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
@@ -18,6 +21,8 @@ APP = Path(__file__).resolve().parent
 WEB = APP / 'senderismo_web'
 DATA = APP.parent / 'data'
 WEIGHTS = APP.parent / 'models' / 'senderismo'
+TILES = APP / 'cartografia_senderismo' / 'region.sqlite'
+TILE_PATH = re.compile(r'/teselas/(satelite|relieve)/(\d{1,2})/(\d{1,5})/(\d{1,5})\.(webp|png)')
 ROUTES = {route['id']: route for route in json.loads((WEB / 'rutas.json').read_text())}
 LIMA = timezone(timedelta(hours=-5))
 ARCHIVE = datetime(2024, 7, 15, tzinfo=LIMA)
@@ -114,6 +119,9 @@ class App(SimpleHTTPRequestHandler):
 
     def do_GET(self):
         url = urlparse(self.path)
+        if url.path.startswith('/teselas/'):
+            self.send_tile(url.path)
+            return
         if not url.path.startswith('/api/'):
             return super().do_GET()
         mode = parse_qs(url.query).get('modo', ['vivo'])[0]
@@ -136,6 +144,35 @@ class App(SimpleHTTPRequestHandler):
         except Exception:
             LOG.exception('Falló la inferencia del sendero %s', route_id)
             self.send_json(503, {'error': 'No se pudo ejecutar el modelo. Vuelve a intentarlo.'})
+
+    def send_tile(self, path):
+        match = TILE_PATH.fullmatch(path)
+        if not match:
+            self.send_error(404)
+            return
+        kind, z, x, y, ext = match.groups()
+        if (kind, ext) not in {('satelite', 'webp'), ('relieve', 'png')}:
+            self.send_error(404)
+            return
+        if not TILES.is_file():
+            self.send_error(503, 'Region map unavailable')
+            return
+        with closing(sqlite3.connect(f'{TILES.as_uri()}?mode=ro&immutable=1', uri=True)) as db:
+            row = db.execute('SELECT data FROM tiles WHERE kind=? AND z=? AND x=? AND y=?',
+                             (kind, int(z), int(x), int(y))).fetchone()
+        if not row:
+            self.send_error(404)
+            return
+        data = row[0]
+        self.send_response(200)
+        self.send_header('Content-Type', f'image/{ext}')
+        self.send_header('Content-Length', str(len(data)))
+        self.send_header('Cache-Control', 'public, max-age=86400')
+        self.end_headers()
+        try:
+            self.wfile.write(data)
+        except (BrokenPipeError, ConnectionResetError):
+            pass
 
     def send_json(self, status, result):
         data = json.dumps(result, ensure_ascii=False, allow_nan=False).encode()

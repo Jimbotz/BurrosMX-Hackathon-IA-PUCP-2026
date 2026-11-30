@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import { compareDepartures, compareRoutes } from './senderismo_web/plan.mjs'
+import { exportGpx, trailNetwork } from './senderismo_web/trazado.mjs'
 
 const date = '2024-07-15'
 const data = {
@@ -60,4 +61,25 @@ test('las variantes publicadas tienen geometrías distintas y los mismos extremo
     assert.notDeepEqual(variant.track, original.track)
     assert.deepEqual([variant.track[0], variant.track.at(-1)], [original.track[0], original.track.at(-1)])
   }
+})
+
+test('combina solo caminos conectados por nodos de OpenStreetMap', () => {
+  const catalog = JSON.parse(readFileSync(new URL('./senderismo_web/rutas.json', import.meta.url), 'utf8'))
+  const byId = new Map(catalog.map(route => [route.id, route]))
+  const graph = trailNetwork(catalog)
+  const direct = byId.get('churup').track, variant = byId.get('churup-mirador').track
+  const end = direct.at(-1), stop = variant[Math.floor(variant.length / 2)]
+  const result = graph.trace([direct[0], stop, end])
+  assert.deepEqual([result[0], result.at(-1)], [direct[0], end])
+  assert(result.some(point => point.join(',') === stop.join(',')))
+  assert.equal(graph.trace([direct[0], byId.get('paron').track.at(-1)]), null)
+  assert.equal(graph.nearest([0, 0]), undefined)
+})
+
+test('los tramos GPX quedan separados y se escapan nombres', () => {
+  const gpx = exportGpx('Rutas A & B', [
+    [[-77.5, -9.4], [-77.49, -9.4]], [[-77.6, -9.3], [-77.61, -9.3]]
+  ])
+  assert.equal((gpx.match(/<trkseg>/g) || []).length, 2)
+  assert.match(gpx, /Rutas A &amp; B/)
 })

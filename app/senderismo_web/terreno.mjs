@@ -1,187 +1,232 @@
-import {
-  AmbientLight, Color, DirectionalLight, Line2, LineGeometry, LineMaterial, Mesh,
-  MeshLambertMaterial, OrbitControls, OrthographicCamera, PlaneGeometry, Scene,
-  SRGBColorSpace, TextureLoader, Vector3, WebGLRenderer,
-} from './vendor/three.mjs'
+let library
+let regionInfo
 
-const SIZE = 160
-const EQUATOR_M = 6_378_137
-const radians = value => value * Math.PI / 180
-const mercator = latitude => Math.asinh(Math.tan(radians(latitude)))
-
-async function loadGround(route) {
-  const [southWest, northEast] = route.bounds
-  const [south, west] = southWest
-  const [north, east] = northEast
-  const response = await fetch(`relieve/${route.areaId}.bin`)
-  if (!response.ok) throw new Error('Relieve no disponible')
-  const bytes = await response.arrayBuffer()
-  if (bytes.byteLength !== SIZE * SIZE * 2) throw new Error('Relieve incompleto')
-  const view = new DataView(bytes)
-  const samples = Float32Array.from({ length: SIZE * SIZE }, (_, index) => view.getInt16(index * 2, true))
-  const base = Math.min(...samples)
-  const localScale = EQUATOR_M * Math.cos(radians((south + north) / 2))
-  const width = localScale * radians(east - west)
-  const northY = mercator(north)
-  const depth = localScale * (northY - mercator(south))
-  return { width, depth, samples, base, groundPoint(point, lift = 0) {
-    const [lon, lat] = point
-    const u = (lon - west) / (east - west)
-    const v = (northY - mercator(lat)) * localScale / depth
-    const x = u * (SIZE - 1), z = v * (SIZE - 1)
-    const col = Math.min(SIZE - 2, Math.max(0, Math.floor(x)))
-    const row = Math.min(SIZE - 2, Math.max(0, Math.floor(z)))
-    const i = row * SIZE + col
-    const dx = x - col, dz = z - row
-    const top = samples[i] * (1 - dx) + samples[i + 1] * dx
-    const bottom = samples[i + SIZE] * (1 - dx) + samples[i + SIZE + 1] * dx
-    return new Vector3((u - .5) * width, top * (1 - dz) + bottom * dz - base + lift, (v - .5) * depth)
-  } }
+function loadLibrary() {
+  if (!library) {
+    library = new Promise((resolve, reject) => {
+      const script = document.createElement('script')
+      script.src = 'vendor/maplibre-gl.js'
+      script.onload = () => resolve(globalThis.maplibregl)
+      script.onerror = () => {
+        library = undefined
+        script.remove()
+        reject(new Error('No se pudo abrir el mapa regional'))
+      }
+      document.head.append(script)
+    })
+  }
+  return library
 }
 
-export async function openTerrain(container, route, variants) {
-  const ground = await loadGround(route)
-  const photo = await new TextureLoader().loadAsync(`satelite/${route.areaId}.webp`)
-  if (!container.isConnected) {
-    photo.dispose()
-    return
+function loadRegion() {
+  regionInfo ??= fetch('region.json').then(response => {
+    if (!response.ok) throw new Error('No se encontró la cobertura regional')
+    return response.json()
+  }).catch(error => {
+    regionInfo = undefined
+    throw error
+  })
+  return regionInfo
+}
+
+const collection = features => ({ type: 'FeatureCollection', features })
+const line = (track, properties) => ({
+  type: 'Feature', properties,
+  geometry: { type: 'LineString', coordinates: track }
+})
+
+export async function openTerrain(container, route, routes, options = {}) {
+  const [gl, region] = await Promise.all([loadLibrary(), loadRegion()])
+  if (!container.isConnected) return
+  const [west, south, east, north] = region.bounds
+  const extent = [[west, south], [east, north]]
+  const tileUrl = (kind, format) => new URL(`teselas/${kind}/{z}/{x}/{y}.${format}`, document.baseURI).href
+    .replaceAll('%7B', '{').replaceAll('%7D', '}')
+  const raster = (kind, format, tileSize) => ({
+    tiles: [tileUrl(kind, format)], tileSize, bounds: region.bounds,
+    minzoom: region.minzoom, maxzoom: region.maxzoom
+  })
+  const map = new gl.Map({
+    container,
+    style: {
+      version: 8,
+      sources: {
+        sat: { type: 'raster', ...raster('satelite', 'webp', 512) },
+        dem: { type: 'raster-dem', ...raster('relieve', 'png', 256), encoding: 'terrarium' }
+      },
+      layers: [
+        { id: 'fondo', type: 'background', paint: { 'background-color': '#d7e1d9' } },
+        { id: 'satelite', type: 'raster', source: 'sat', paint: { 'raster-fade-duration': 0 } }
+      ],
+      terrain: { source: 'dem', exaggeration: 1.12 },
+    },
+    center: [(west + east) / 2, (south + north) / 2],
+    zoom: 9, minZoom: region.minzoom, maxZoom: navigator.onLine ? 17 : 9,
+    minPitch: 0, maxPitch: 76,
+    renderWorldCopies: false, attributionControl: false, scrollZoom: false,
+    // El encuadre en pantallas anchas necesita margen de cámara alrededor de las teselas.
+    maxBounds: [[west - .52, south - .25], [east + .52, north + .25]],
+    pixelRatio: Math.min(devicePixelRatio, 1.75)
+  })
+  map.addControl(new gl.ScaleControl({ unit: 'metric' }), 'bottom-left')
+  const markers = []
+  const labels = []
+  const endpoints = []
+  const addMarker = (point, label, className, offset) => {
+    const el = document.createElement('span')
+    el.className = className
+    el.textContent = label
+    el.setAttribute('aria-hidden', 'true')
+    const marker = new gl.Marker({ element: el, opacityWhenCovered: 1, offset }).setLngLat(point).addTo(map)
+    markers.push(marker)
+    return marker
   }
-  let renderer
+  const regional = routes.filter(item => item.id === item.areaId)
+
+  function frame(bounds, pitch, maxZoom, padding, margin = 0) {
+    // La cámara se calcula en planta para conservar ambos extremos en pantallas estrechas.
+    const pad = container.clientWidth > 480 ? 52 : 34
+    const view = map.cameraForBounds(bounds, { padding: padding ?? pad, bearing: 0, maxZoom })
+    if (view) map.jumpTo({ ...view, zoom: view.zoom - margin, pitch, bearing: 0 })
+  }
+
+  function showRegion() {
+    const bounds = new gl.LngLatBounds()
+    regional.forEach(item => item.track.forEach(point => bounds.extend(point)))
+    labels.forEach(marker => { marker.getElement().hidden = false })
+    endpoints.forEach(marker => { marker.getElement().hidden = true })
+    frame(bounds, 18, 10.5, { top: 35, bottom: 58, left: 33, right: 33 }, .34)
+  }
+
+  function fitTracks(tracks) {
+    const bounds = new gl.LngLatBounds()
+    tracks.forEach(track => track.forEach(point => bounds.extend(point)))
+    if (!bounds.isEmpty()) frame(bounds, navigator.onLine ? 49 : 28, 14.4)
+  }
+  function reset() {
+    if (route && navigator.onLine) {
+      labels.forEach(marker => { marker.getElement().hidden = true })
+      endpoints.forEach(marker => { marker.getElement().hidden = false })
+      fitTracks([route.track])
+    } else showRegion()
+  }
+
+  let inspector
+  const sceneReady = new Promise((resolve, reject) => {
+    const timeout = setTimeout(() => reject(new Error('El mapa tardó en cargar')), 12_000)
+    map.once('style.load', () => {
+      clearTimeout(timeout)
+      resolve()
+    })
+  })
   try {
-    renderer = new WebGLRenderer({ antialias: true, powerPreference: 'low-power' })
+    await sceneReady
+    if (!container.isConnected) {
+      map.remove()
+      return
+    }
+    const features = routes.map(item => line(item.track, {
+      priority: item.id === route?.id ? 2 : item.areaId === route?.areaId ? 1 : 0
+    })).sort((a, b) => a.properties.priority - b.properties.priority)
+    map.addSource('senderos', { type: 'geojson', data: collection(features) })
+    map.addSource('combinacion', { type: 'geojson', data: collection([]) })
+    map.addLayer({ id: 'bordes', type: 'line', source: 'senderos',
+      layout: { 'line-cap': 'round', 'line-join': 'round' },
+      paint: { 'line-color': '#18382f', 'line-width': ['match', ['get', 'priority'], 2, 8, 1, 5, 4] } })
+    map.addLayer({ id: 'senderos', type: 'line', source: 'senderos',
+      layout: { 'line-cap': 'round', 'line-join': 'round' },
+      paint: {
+        'line-color': ['match', ['get', 'priority'], 2, '#88f8cb', 1, '#ffca72', '#e4ece4'],
+        'line-width': ['match', ['get', 'priority'], 2, 5, 1, 3, 2],
+        'line-opacity': ['match', ['get', 'priority'], 0, .82, 1]
+      } })
+    map.addLayer({ id: 'bordes-plan', type: 'line', source: 'combinacion',
+      layout: { 'line-cap': 'round', 'line-join': 'round' },
+      paint: { 'line-color': '#162b26', 'line-width': 9 } })
+    map.addLayer({ id: 'combinacion', type: 'line', source: 'combinacion',
+      layout: { 'line-cap': 'round', 'line-join': 'round' },
+      paint: { 'line-color': ['get', 'color'], 'line-width': 5 } })
+
+    regional.forEach(item => {
+      const offset = [0, item.id === 'laguna69' ? 21 : -11]
+      labels.push(addMarker(item.track.at(-1), item.name, 'regional-label', offset))
+    })
+    if (route) {
+      endpoints.push(addMarker(route.track[0], 'A', 'regional-pin'))
+      endpoints.push(addMarker(route.track.at(-1), 'B', 'regional-pin'))
+    }
+    map.on('idle', () => {
+      for (const marker of markers) marker.setLngLat(marker.getLngLat())
+    })
+    map.on('click', event => options.onPoint?.(event.lngLat.toArray()))
+    if (options.region) showRegion()
+    else reset()
+    container.dataset.terrainReady = 'true'
   } catch (error) {
-    photo.dispose()
+    map.remove()
     throw error
   }
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75))
-  renderer.domElement.setAttribute('aria-hidden', 'true')
-  renderer.domElement.className = 'terrain-canvas'
-  container.append(renderer.domElement)
-  photo.colorSpace = SRGBColorSpace
-  photo.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy())
 
-  const scene = new Scene()
-  scene.background = new Color('#e6eee6')
-  const camera = new OrthographicCamera(-1, 1, 1, -1, 1, ground.width * 8)
-  const controls = new OrbitControls(camera, renderer.domElement)
-  controls.maxPolarAngle = Math.PI / 2.15
-  controls.minZoom = .75
-  controls.maxZoom = 4
-  controls.enablePan = true
-
-  const geometry = new PlaneGeometry(ground.width, ground.depth, SIZE - 1, SIZE - 1)
-  geometry.rotateX(-Math.PI / 2)
-  const position = geometry.attributes.position
-  ground.samples.forEach((metres, i) => position.setY(i, metres - ground.base))
-  geometry.computeVertexNormals()
-  scene.add(new Mesh(geometry, new MeshLambertMaterial({ map: photo })))
-  scene.add(new AmbientLight('#fff9e9', 2))
-  const light = new DirectionalLight('#fffaeb', 1.55)
-  light.position.set(-ground.width, ground.width, -ground.depth)
-  scene.add(light)
-
-  const line = (points, color, linewidth, order) => {
-    const coords = points.flatMap(point => ground.groundPoint(point, 12).toArray())
-    const path = new LineGeometry().setPositions(coords)
-    // El trazado se dibuja sobre su cota para que siga legible al girar el terreno.
-    const material = new LineMaterial({ color, linewidth, depthTest: false, depthWrite: false })
-    const trail = new Line2(path, material)
-    trail.renderOrder = order
-    scene.add(trail)
-  }
-  for (const alternative of variants) {
-    if (alternative.id === route.id) continue
-    line(alternative.track, '#483a1f', 5, 1)
-    line(alternative.track, '#f8c465', 3, 2)
-  }
-  line(route.track, '#11392e', 8, 3)
-  line(route.track, '#83f4cb', 4.5, 4)
-
-  const anchors = []
-  for (const [id, point] of [['A', route.track[0]], ['B', route.track.at(-1)]]) {
-    const pin = document.createElement('span')
-    pin.className = 'terrain-pin'
-    pin.textContent = id
-    pin.setAttribute('aria-hidden', 'true')
-    container.append(pin)
-    anchors.push({ point: ground.groundPoint(point, 55), pin })
-  }
-  const pointer = document.createElement('span')
-  pointer.className = 'terrain-pin terrain-inspector'
-  pointer.setAttribute('aria-hidden', 'true')
-  pointer.hidden = true
-  container.append(pointer)
-
-  function place(pin, point) {
-    const screen = point.clone().project(camera)
-    pin.style.left = `${(screen.x + 1) * 50}%`
-    pin.style.top = `${(1 - screen.y) * 50}%`
-  }
-
-  function draw() {
-    renderer.render(scene, camera)
-    anchors.forEach(({ pin, point }) => place(pin, point))
-    if (inspected) place(pointer, inspected)
-  }
-
-  function reset() {
-    const center = ground.groundPoint(route.track[Math.floor(route.track.length / 2)])
-    const reach = Math.max(ground.width, ground.depth)
-    controls.target.set(center.x * .36, center.y, center.z * .36)
-    camera.position.copy(controls.target).add(new Vector3(reach * .31, reach * .43, reach * .58))
-    camera.zoom = 1.13
-    camera.updateProjectionMatrix()
-    controls.update()
-    draw()
-  }
-
-  function resize() {
-    const { clientWidth: width, clientHeight: height } = container
-    if (!width || !height) return
-    const aspect = width / height
-    const size = Math.max(ground.depth * .39, ground.width * .29 / aspect)
-    camera.left = -size * aspect
-    camera.right = size * aspect
-    camera.top = size
-    camera.bottom = -size
-    camera.updateProjectionMatrix()
-    renderer.setSize(width, height)
-    draw()
-  }
-
-  let inspected
-  const observer = new ResizeObserver(resize)
-  observer.observe(container)
-  controls.addEventListener('change', draw)
-  resize()
-  reset()
-  container.dataset.terrainReady = 'true'
   return {
-    reset,
-    rotate() {
-      controls.rotateLeft(Math.PI / 12)
-    },
-    zoom(factor) {
-      camera.zoom = Math.max(controls.minZoom, Math.min(controls.maxZoom, camera.zoom * factor))
-      camera.updateProjectionMatrix()
-      draw()
-    },
+    reset, showRegion,
+    resize: () => map.resize(),
+    rotate: () => map.setBearing(map.getBearing() + 25),
+    zoom: factor => map.setZoom(map.getZoom() + (factor > 1 ? .55 : -.55)),
     inspect(point) {
-      inspected = ground.groundPoint(point, 64)
-      pointer.hidden = false
-      place(pointer, inspected)
+      if (inspector) inspector.setLngLat(point)
+      else inspector = addMarker(point, '', 'regional-pin regional-inspector')
+    },
+    setTracks(tracks, fit = false) {
+      map.getSource('combinacion').setData(collection(tracks.map(item => line(item.track, { color: item.color }))))
+      if (fit && tracks.length) fitTracks(tracks.map(item => item.track))
     },
     dispose() {
-      observer.disconnect()
-      controls.dispose()
-      scene.traverse(item => {
-        item.geometry?.dispose()
-        item.material?.dispose()
-      })
-      photo.dispose()
-      renderer.dispose()
-      renderer.forceContextLoss()
-      container.replaceChildren()
+      markers.forEach(marker => marker.remove())
+      map.remove()
+      delete container.dataset.terrainReady
     },
+  }
+}
+
+export async function openFlat(container, routes, onPoint) {
+  const region = await loadRegion()
+  if (!container.isConnected) return
+  const [west, south, east, north] = region.bounds
+  const bounds = [[south, west], [north, east]]
+  const map = L.map(container, {
+    zoomControl: false, scrollWheelZoom: false,
+    maxZoom: navigator.onLine ? 16 : 10
+  })
+  map.attributionControl.setPrefix(false)
+  L.tileLayer('teselas/satelite/{z}/{x}/{y}.webp', {
+    bounds, tileSize: 512, zoomOffset: -1, minNativeZoom: region.minzoom + 1,
+    maxNativeZoom: region.maxzoom + 1, noWrap: true
+  }).addTo(map)
+  L.control.scale({ imperial: false }).addTo(map)
+  const paths = tracks => tracks.map(track => track.map(([lon, lat]) => [lat, lon]))
+  for (const path of paths(routes.map(route => route.track))) {
+    L.polyline(path, { color: '#fffef5', weight: 3, interactive: false }).addTo(map)
+  }
+  const overlay = L.layerGroup().addTo(map)
+  const showRegion = () => map.fitBounds(bounds, { padding: [30, 30], animate: false })
+  showRegion()
+  map.on('click', event => onPoint?.([event.latlng.lng, event.latlng.lat]))
+  container.dataset.terrainReady = 'flat'
+  let marker
+  return {
+    reset: showRegion, showRegion, rotate() {},
+    resize: () => map.invalidateSize(),
+    zoom: factor => map.setZoom(map.getZoom() + (factor > 1 ? 1 : -1)),
+    inspect([lon, lat]) {
+      if (marker) marker.setLatLng([lat, lon])
+      else marker = L.circleMarker([lat, lon], { color: '#fff07d', radius: 6 }).addTo(map)
+    },
+    setTracks(tracks, fit = false) {
+      overlay.clearLayers()
+      const coordinates = paths(tracks.map(item => item.track))
+      coordinates.forEach((path, i) => L.polyline(path, { color: tracks[i].color, weight: 5, interactive: false }).addTo(overlay))
+      if (fit && coordinates.length) map.fitBounds(coordinates.flat(), { padding: [35, 35], maxZoom: 15, animate: false })
+    },
+    dispose: () => map.remove()
   }
 }

@@ -16,7 +16,6 @@ WEB = Path(__file__).resolve().with_name('senderismo_web')
 OSM = 'https://api.openstreetmap.org/api/0.6/map.json'
 TERRAIN = 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium'
 ZOOM = 14
-MESH_SIZE = 160
 WORLD = 256 * 2 ** ZOOM
 PARK = 'https://visitaareasnaturales.sernanp.gob.pe/anps/parque-nacional-huascaran/'
 HEADERS = {'User-Agent': 'BurrosMX-Senderismo/1.0 (+https://github.com/Jimbotz/BurrosMX-Hackathon-IA-PUCP-2026)'}
@@ -100,7 +99,7 @@ def connected_route(ends, nodes, ways, selected):
                 node, wid = previous[node]
                 path.append(node)
                 source.add(wid)
-            return [nodes[k] for k in reversed(path)], sorted(source)
+            return list(reversed(path)), sorted(source)
         if cost > best[node]:
             continue
         for neighbor, length, wid in graph[node]:
@@ -230,19 +229,18 @@ def extract(config, cache):
         avoid = info.pop('avoid', [])
         allowed = {wid: way for wid, way in ways.items() if wid not in avoid}
         paths.append((info, *connected_route(ends, nodes, allowed, info.pop('ways', []))))
-    bounds = extent([point for _, track, _ in paths for point in track])
+    bounds = extent([nodes[node] for _, path, _ in paths for node in path])
     dem = relief(bounds, cache)
     west, north = unproject(bounds[0], bounds[1])
     east, south = unproject(bounds[2], bounds[3])
-    for info, track, source_ids in paths:
+    for info, path, source_ids in paths:
+        track = [nodes[node] for node in path]
         profile, km, gain, high = elevation_profile(track, dem, bounds)
         info.update(track=[[round(x, 6), round(y, 6)] for x, y in track], profile=profile,
                     areaId=route['id'], bounds=[[south, west], [north, east]], distance=km,
-                    ascent=gain, highest=high, osmWays=source_ids, osmExtract=url)
+                    ascent=gain, highest=high, osmNodes=path, osmWays=source_ids, osmExtract=url)
         print(f"{info['id']}: {km} km, +{gain} m, {high} m s. n. m.", flush=True)
     render_map(dem, bounds, nodes, ways, labels, names, WEB / 'mapas' / f"{route['id']}.webp")
-    terrain = Image.fromarray(dem).resize((MESH_SIZE, MESH_SIZE), Image.Resampling.BILINEAR)
-    np.rint(np.asarray(terrain)).astype('<i2').tofile(WEB / 'relieve' / f"{route['id']}.bin")
     return [info for info, _, _ in paths]
 
 
@@ -252,7 +250,6 @@ def main():
     args = parser.parse_args()
     args.cache_dir.mkdir(parents=True, exist_ok=True)
     (WEB / 'mapas').mkdir(parents=True, exist_ok=True)
-    (WEB / 'relieve').mkdir(parents=True, exist_ok=True)
     routes = [info for route in ROUTES for info in extract(route, args.cache_dir)]
     (WEB / 'rutas.json').write_text(json.dumps(routes, ensure_ascii=False, separators=(',', ':')) + '\n')
 

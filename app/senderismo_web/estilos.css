@@ -143,8 +143,6 @@ h3 { font-size: 1.3rem; font-weight: 760; }
 .plan-cta { width: 100%; min-height: 49px; justify-content: start; }
 .plan-cta .icon:last-child { margin-left: auto; }
 .official { display: inline-flex; align-items: center; gap: .33rem; font-size: .88rem; min-height: 44px; }
-.route-end { display: flex; flex-wrap: wrap; align-items: center; gap: .65rem 1rem; margin-top: 1rem; }
-.route-end span { color: var(--muted); font-size: .88rem; }
 
 .profile-section, .planner { margin-top: 1rem; }
 summary { min-height: 46px; font-weight: 760; }
@@ -324,8 +322,6 @@ body { padding-bottom: calc(66px + env(safe-area-inset-bottom, 0px)); }
 .map-legend .alt-line { background: #965018; }
 .terrain-panel { position: relative; height: clamp(330px, 45vw, 455px); overflow: hidden; background: #e6eee6; }
 #relieve { position: absolute; inset: 0; }
-.terrain-canvas { width: 100%; height: 100%; display: block; cursor: grab; }
-.terrain-canvas:active { cursor: grabbing; }
 .terrain-actions {
   position: absolute; z-index: 2; top: .65rem; right: .65rem; display: grid; background: var(--white);
   border-radius: 10px; border: 1px solid #b9c8b9; box-shadow: 0 2px 6px #1b3f2530;
@@ -333,12 +329,6 @@ body { padding-bottom: calc(66px + env(safe-area-inset-bottom, 0px)); }
 .terrain-actions button { font-size: 1.45rem; line-height: 1; }
 .terrain-actions button + button { border-top: 1px solid var(--line); }
 .terrain-actions button:hover { background: var(--soft); }
-.terrain-pin {
-  display: grid; place-items: center; position: absolute; width: 27px; height: 27px;
-  transform: translate(-50%, -50%); border-radius: 100%; background: #153e32; color: #fff;
-  border: 2px solid #fff; font-size: .78rem; font-weight: 800; pointer-events: none;
-}
-.terrain-inspector { width: 14px; height: 14px; background: #a0491e; }
 .terrain-status, .map-attribution {
   position: absolute; background: #fffef8; padding: .24rem .4rem; border-radius: 5px; color: var(--ink);
 }
@@ -365,3 +355,75 @@ body { padding-bottom: calc(66px + env(safe-area-inset-bottom, 0px)); }
   .terrain-actions { display: flex; }
   .terrain-actions button + button { border-top: 0; border-left: 1px solid var(--line); }
 }
+
+.planning-tools { display: flex; align-items: end; gap: .7rem; flex-wrap: wrap; margin-bottom: .9rem; }
+.planning-tools .route-picker { margin: 0; flex: 1 1 16rem; }
+.map-footer { display: flex; align-items: center; flex-wrap: wrap; gap: .35rem; padding: .35rem .7rem .55rem; }
+.map-footer .map-legend { padding: .15rem .36rem; }
+.map-footer > .button { margin-left: auto; min-height: 44px; font-size: .83rem; }
+.terrain-panel, #compose-map { background: #d7e1d9; }
+#compose-map { position: absolute; inset: 0; }
+.regional-label, .regional-pin {
+  color: #fff; background: #153e32; border: 1.5px solid #f6fff5; box-shadow: 0 2px 7px #142e2990;
+  font: 750 .77rem/1 "DM Sans", system-ui, sans-serif; white-space: nowrap; pointer-events: none;
+}
+.regional-label { padding: .38rem .48rem; border-radius: 7px; }
+.regional-pin { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; }
+.regional-inspector { width: 15px; height: 15px; background: #a0491e; }
+.maplibregl-ctrl-scale { background: #fffef8df; color: #182b21; }
+.gps-help .profile-body p { margin-bottom: .65rem; }
+.compose-layout { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(290px, 1fr); gap: 1rem; align-items: start; }
+.compose-terrain { height: clamp(350px, 54vw, 560px); }
+.compose-map-controls { display: flex; gap: .35rem; flex-wrap: wrap; }
+.compose-map-controls .button { min-height: 44px; padding-inline: .6rem; font-size: .85rem; }
+.compose-card { margin-bottom: .7rem; }
+.compose-card summary { padding: .76rem .85rem; }
+.compose-card[open] summary { border-bottom: 1px solid var(--line); }
+.compose-body { padding: .85rem; }
+.compose-body p { color: var(--muted); margin: .35rem 0 .75rem; font-size: .92rem; }
+.compose-body button { margin-block: .2rem; }
+.compose-form { display: grid; align-items: start; gap: .46rem; margin-bottom: .65rem; }
+.compose-form .field { max-width: none; min-width: 0; }
+.compose-form .button { justify-self: start; }
+#stage-list { list-style: none; padding: 0; margin: .65rem 0; }
+#stage-list li { display: grid; grid-template-columns: auto 1fr auto; gap: .45rem; align-items: start; border-top: 1px solid var(--line); padding-top: .55rem; margin: .45rem 0; }
+#stage-list small, #stage-list a { display: block; color: var(--muted); font-size: .85rem; }
+.stage-color { width: 12px; height: 12px; background: var(--stage); border: 1px solid #53675b; border-radius: 50%; margin-top: .43rem; }
+#import-gpx { max-width: 100%; margin: .3rem 0 .7rem; min-height: 44px; }
+#import-gpx::file-selector-button { cursor: pointer; margin-right: .5rem; min-height: 44px; padding: .35rem .55rem; border: 1px solid var(--line); border-radius: 9px; background: var(--soft); color: var(--green-dark); }
+@media (max-width: 850px) {
+  .compose-layout { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 560px) {
+  .planning-tools .route-picker { flex-basis: 14rem; }
+  .compose-terrain { height: 360px; }
+  .compose-layout .panel-header { align-items: flex-start; flex-direction: column; }
+  .regional-label { font-size: .66rem; padding: .28rem .34rem; }
+}
+
+.timeline { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: .7rem; margin-bottom: .72rem; }
+.timeline label { display: block; font-size: .86rem; font-weight: 700; }
+.timeline input { display: block; width: 100%; margin: 0; min-height: 35px; }
+.expedition-link { margin-block: .75rem .1rem; }
+.report-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: .65rem; }
+.report-grid .metrics { margin-block: .7rem; }
+.report-grid .profile-body { padding: .3rem 0; }
+@media (max-width: 680px) {
+  .report-grid { grid-template-columns: minmax(0, 1fr); }
+}
+@media print {
+  body { padding: 0; }
+  .bottom-nav, .site-header, .site-footer, .back-link, .report-grid .button, .report-weather fieldset, .report-weather .schedule-controls { display: none; }
+  .report-grid { display: block; }
+  .panel, .compare-scroll { break-inside: avoid; }
+}
+
+.reveal-map { position: relative; --reveal: 50%; overflow: hidden; }
+#mapa-ia { position: absolute; inset: 0; clip-path: inset(0 0 0 var(--reveal)); z-index: 1; pointer-events: none; }
+.reveal-divider { position: absolute; top: 0; bottom: 0; left: var(--reveal); width: 3px; background: #fff; z-index: 2; pointer-events: none; box-shadow: 0 0 4px #254337; }
+.reveal-map > span { position: absolute; top: .7rem; z-index: 3; background: var(--white); color: var(--ink); border-radius: 7px; padding: .3rem .52rem; font-size: .76rem; font-weight: 760; pointer-events: none; }
+.reveal-gfs { left: 3.9rem; }
+.reveal-ia { right: .7rem; }
+.reveal-control { padding: .58rem .85rem .15rem; color: var(--muted); font-size: .88rem; }
+.reveal-control input { width: 100%; min-height: 35px; display: block; margin: 0; }
+.compose-hint { position: absolute; z-index: 2; left: .5rem; right: .5rem; bottom: 2rem; padding: .45rem .55rem; border-radius: 8px; background: var(--white); color: var(--ink); font-size: .84rem; pointer-events: none; }

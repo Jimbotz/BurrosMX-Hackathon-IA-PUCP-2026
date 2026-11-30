@@ -1,5 +1,7 @@
 import { compareDepartures } from './plan.mjs'
 import { fetchForecast, heading, mountExplorer, mountRanking, optionsFor, sourceField } from './secciones.mjs'
+import { downloadGpx, roundTrip } from './trazado.mjs'
+import { composerMarkup, mountComposer } from './combinar.mjs'
 
 const main = document.querySelector('main')
 const announcement = document.querySelector('#anuncio')
@@ -18,6 +20,7 @@ const km = value => `${number.format(value)} km`
 const height = value => `${number.format(value)} m`
 const duration = mins => `${Math.floor(mins / 60)} h${mins % 60 ? ` ${mins % 60} min` : ''}`
 let map
+let comparisonMap
 let mark
 let terrain
 let mapMode = '3d'
@@ -102,11 +105,12 @@ function home() {
   </section>`
 }
 
-function detail(route, planning) {
+function detail(route, planning, regional) {
   const variants = variantsOf(route)
   main.innerHTML = `<div class="route-view">
-    ${planning ? `<p class="eyebrow planning-label">Planificador de rutas</p><div class="field route-picker">
-      <label for="plan-destino">Destino</label><select id="plan-destino">${optionsFor(destinations(), route.areaId)}</select></div>` : `<a class="back-link" href="#rutas">${icon('back')} Todas las rutas</a>`}
+    ${planning ? `<p class="eyebrow planning-label">Planificador de rutas</p><div class="planning-tools"><div class="field route-picker">
+      <label for="plan-destino">Destino</label><select id="plan-destino">${optionsFor(destinations(), route.areaId)}</select></div>
+      <a class="button secondary" href="#combinar/${route.id}">${icon('route')} Combinar rutas</a></div>` : `<a class="back-link" href="#rutas">${icon('back')} Todas las rutas</a>`}
     <header class="route-heading">
       <div><p class="eyebrow">${icon('pin')} ${route.area}</p><h1 id="page-title" tabindex="-1">${route.name}</h1></div>
       <button class="button secondary save-button" aria-pressed="${saved.has(route.id)}" data-action="save">
@@ -114,7 +118,7 @@ function detail(route, planning) {
       </button>
     </header>
     <div class="route-layout">
-      <section class="map-panel panel" aria-labelledby="map-title">
+      <section class="map-panel panel" aria-labelledby="map-title" data-regional="${regional}">
         <div class="panel-header">
           <div><p class="eyebrow">02 / Revisa el recorrido</p><h2 id="map-title">Mapa del sendero</h2></div>
           <div class="map-tools">
@@ -134,11 +138,12 @@ function detail(route, planning) {
               <button data-action="zoom-in" aria-label="Acercar relieve">+</button><button data-action="zoom-out" aria-label="Alejar relieve">−</button>
               <button data-action="rotate-map" aria-label="Girar relieve">↻</button>
             </div>
-            <p class="map-attribution"><a href="https://www.openstreetmap.org/copyright">© OpenStreetMap</a> · <a href="https://registry.opendata.aws/terrain-tiles/">Relieve Terrarium</a> · <a href="creditos.html#satelite">Copernicus Sentinel-2</a></p>
+            <p class="map-attribution"><a href="https://www.openstreetmap.org/copyright">© OpenStreetMap</a> · <a href="creditos.html#satelite">Copernicus Sentinel-2 y DEM</a></p>
           </div>
         </div>
-        <div class="map-legend"><span><b class="way-key">A</b> Inicio</span><span><b class="way-key">B</b> Retorno</span>
+        <div class="map-footer"><div class="map-legend"><span><b class="way-key">A</b> Inicio</span><span><b class="way-key">B</b> Retorno</span>
           <span><i></i> Trazado seleccionado</span>${variants.length > 1 ? '<span><i class="alt-line"></i> Otra variante</span>' : ''}</div>
+          <button class="button secondary" data-action="view-region" ${mapMode === '2d' ? 'hidden' : ''}>Ver toda la zona</button></div>
       </section>
       <section class="route-summary panel" aria-labelledby="summary-title">
         <div class="summary-top"><h2 id="summary-title">En esta ruta</h2><span class="difficulty">${route.difficulty}</span></div>
@@ -183,38 +188,45 @@ function detail(route, planning) {
         <div id="weather-result"></div>
       </div>
     </section>
-    <div class="route-end">
-      <button class="button secondary" data-action="gpx">${icon('download')} Descargar ruta GPX</button>
-      <span>Distancia, desnivel y tiempo aproximados.</span>
-    </div>
+    <details class="panel profile-section gps-help">
+      <summary><span>${icon('download')} Llevar la ruta en un GPS</span><span class="summary-end">Opcional ${icon('down')}</span></summary>
+      <div class="profile-body"><p>Un GPX guarda el trazado para abrirlo en otra app o en un reloj compatible. Puedes usar Senda directamente desde el mapa.</p>
+      <button class="button secondary" data-action="gpx">${icon('download')} Descargar recorrido en GPX</button></div>
+    </details>
   </div>`
   switchMap(mapMode)
 }
 
-function drawMap(route) {
+function drawMap(route, target = 'mapa', interactive = true) {
   const path = route.track.map(([lon, lat]) => [lat, lon])
   const extent = L.latLngBounds(route.bounds)
-  map = L.map('mapa', { zoomControl: false, scrollWheelZoom: false, zoomSnap: .25, maxZoom: 16 })
-  map.attributionControl.setPrefix(false)
-  map.attributionControl.addAttribution('<a href="https://www.openstreetmap.org/copyright">© OpenStreetMap</a> · <a href="https://registry.opendata.aws/terrain-tiles/">Terrarium</a>')
-  L.control.zoom({ position: 'topright', zoomInTitle: 'Acercar', zoomOutTitle: 'Alejar' }).addTo(map)
-  L.control.scale({ imperial: false, position: 'bottomleft' }).addTo(map)
-  L.imageOverlay(`mapas/${route.areaId}.webp`, extent, { alt: 'Relieve, curvas de nivel y caminos de la zona' }).addTo(map)
+  const surface = L.map(target, {
+    zoomControl: false, scrollWheelZoom: false, zoomSnap: .25, maxZoom: 16,
+    keyboard: interactive, attributionControl: interactive, dragging: interactive
+  })
+  if (interactive) {
+    surface.attributionControl.setPrefix(false)
+    surface.attributionControl.addAttribution('<a href="https://www.openstreetmap.org/copyright">© OpenStreetMap</a> · <a href="https://registry.opendata.aws/terrain-tiles/">Terrarium</a>')
+    L.control.zoom({ position: 'topleft', zoomInTitle: 'Acercar', zoomOutTitle: 'Alejar' }).addTo(surface)
+    L.control.scale({ imperial: false, position: 'bottomleft' }).addTo(surface)
+  }
+  L.imageOverlay(`mapas/${route.areaId}.webp`, extent, { alt: 'Relieve, curvas de nivel y caminos de la zona' }).addTo(surface)
   for (const alternative of variantsOf(route)) {
     if (alternative.id === route.id) continue
-    L.polyline(alternative.track.map(([lon, lat]) => [lat, lon]), { color: '#965018', weight: 4, opacity: .9, dashArray: '7 5', interactive: false }).addTo(map)
+    L.polyline(alternative.track.map(([lon, lat]) => [lat, lon]), { color: '#965018', weight: 4, opacity: .9, dashArray: '7 5', interactive: false }).addTo(surface)
   }
-  L.polyline(path, { color: '#fffefa', weight: 9, opacity: .94, interactive: false }).addTo(map)
-  L.polyline(path, { color: '#146448', weight: 5, opacity: 1, interactive: false }).addTo(map)
+  L.polyline(path, { color: '#fffefa', weight: 9, opacity: .94, interactive: false }).addTo(surface)
+  L.polyline(path, { color: '#146448', weight: 5, opacity: 1, interactive: false }).addTo(surface)
   const endpoints = [[path[0], 'A'], [path.at(-1), 'B']]
   endpoints.forEach(([position, label]) => {
     L.marker(position, { keyboard: false, interactive: false,
       icon: L.divIcon({ className: 'map-pin', html: label, iconSize: [28, 28], iconAnchor: [14, 14] })
-    }).addTo(map)
+    }).addTo(surface)
   })
-  map.fitBounds(path, { padding: [46, 44], animate: false })
-  map.setMaxBounds(extent.pad(.18))
-  map.setMinZoom(map.getBoundsZoom(extent, true) - 1)
+  surface.fitBounds(path, { padding: [46, 44], animate: false })
+  surface.setMaxBounds(extent.pad(.18))
+  surface.setMinZoom(surface.getBoundsZoom(extent, true) - 1)
+  return surface
 }
 
 function centerMap() {
@@ -230,20 +242,26 @@ async function switchMap(mode) {
   const route = selected
   panel.hidden = mode === '2d'
   mapElement.hidden = mode === '3d'
+  main.querySelector('[data-action=view-region]').hidden = mode === '2d'
   for (const view of ['3d', '2d']) {
     main.querySelector(`[data-action="map-${view}"]`).setAttribute('aria-pressed', String(mode === view))
   }
   if (mode === '2d') {
-    if (!map) drawMap(route)
+    if (!map) map = drawMap(route)
     map.invalidateSize()
     centerMap()
     return
   }
-  if (terrain || canvas.dataset.terrainLoading) return
+  if (terrain) {
+    terrain.resize()
+    return
+  }
+  if (canvas.dataset.terrainLoading) return
   canvas.dataset.terrainLoading = 'true'
   try {
     const { openTerrain } = await import('./terreno.mjs')
-    const instance = await openTerrain(canvas, route, variantsOf(route))
+    const instance = await openTerrain(canvas, route, [...routes.values()],
+      { region: main.querySelector('[data-regional]').dataset.regional === 'true' })
     if (!canvas.isConnected || selected !== route) {
       instance?.dispose()
       return
@@ -289,28 +307,22 @@ function profilePoint(input) {
     terrain?.inspect([lon, lat])
     return
   }
+  if (!map) return
   if (mark) mark.setLatLng([lat, lon])
   else mark = L.circleMarker([lat, lon], { radius: 7, color: '#fff', weight: 3, fillColor: '#8f4219', fillOpacity: 1 }).addTo(map)
   if (!map.getBounds().contains([lat, lon])) map.panTo([lat, lon], { animate: false })
 }
 
-function downloadTrack(route) {
-  const track = route.track.concat(route.track.slice(0, -1).reverse())
-  const content = `<?xml version="1.0" encoding="UTF-8"?>
-<gpx version="1.1" creator="Senda · BurrosMX" xmlns="http://www.topografix.com/GPX/1/1">
-<metadata><link href="https://www.openstreetmap.org/copyright"><text>© OpenStreetMap</text></link></metadata>
-<trk><name>${route.name} (ida y vuelta)</name><trkseg>
-${track.map(([lon, lat]) => `<trkpt lat="${lat}" lon="${lon}"/>`).join('\n')}
-</trkseg></trk></gpx>`
-  const url = URL.createObjectURL(new Blob([content], { type: 'application/gpx+xml' }))
-  const link = document.createElement('a')
-  link.href = url
-  link.download = `${route.id}.gpx`
-  link.click()
-  setTimeout(() => URL.revokeObjectURL(url), 1_000)
+function compose(routeId) {
+  const all = [...routes.values()]
+  main.innerHTML = `<a class="back-link" href="#planificador/${routeId}">${icon('back')} Planificador</a>
+    ${heading('Combinar rutas', 'Explora toda la zona, coloca varias caminatas en un plan o conecta puntos del mismo sendero.', 'Planificador de rutas')}
+    <div id="compose">${composerMarkup(all)}</div>`
+  const active = request = new AbortController()
+  mountComposer(main.querySelector('#compose'), all, routeId, active.signal)
 }
 
-async function loadWeather() {
+async function loadWeather(preset = {}) {
   request?.abort()
   const active = request = new AbortController()
   const status = document.querySelector('#weather-status')
@@ -318,7 +330,7 @@ async function loadWeather() {
   const mode = document.querySelector('input[name=mode]:checked').value
   const failure = 'No se pudo contactar al servicio de pronóstico. Vuelve a intentarlo.'
   forecast = null
-  schedule = {}
+  schedule = preset
   result.replaceChildren()
   status.classList.remove('weather-error')
   status.textContent = 'Consultando el modelo BurrosMX… La primera consulta puede tardar unos segundos.'
@@ -342,9 +354,11 @@ async function loadWeather() {
 
 function renderWeather() {
   const dateOptions = [...new Set(forecast.meta.horas.map(value => value.slice(0, 10)))]
-  schedule.pace ??= '1'
+  if (!['.85', '1', '1.3'].includes(schedule.pace)) schedule.pace = '1'
   const minutes = Math.round(selected.minutes * Number(schedule.pace) / 5) * 5
-  schedule.date ??= dateOptions.find(date => compareDepartures(forecast, minutes, date).length) ?? dateOptions[0]
+  if (!dateOptions.includes(schedule.date)) {
+    schedule.date = dateOptions.find(date => compareDepartures(forecast, minutes, date).length) ?? dateOptions[0]
+  }
   const options = compareDepartures(forecast, minutes, schedule.date)
   const best = options.reduce((winner, option) => !winner || option.exposure < winner.exposure ? option : winner, null)
   const current = options.find(option => option.hour === schedule.hour) ?? best
@@ -370,6 +384,8 @@ function renderWeather() {
 function report(current, best, minutes) {
   const compareRows = current.steps.filter((step, i, arr) => i % Math.max(1, Math.ceil(arr.length / 6)) === 0 || i === arr.length - 1)
   const notes = current === best ? 'Menor exposición estimada a frío y viento de las salidas disponibles.' : `Menor exposición estimada a las ${best.hour.slice(11, 16)}.`
+  const full = location.hash.startsWith('#informe/')
+  const params = new URLSearchParams({ modo: forecast.meta.modo, dia: schedule.date, ritmo: schedule.pace, salida: current.hour })
   return `<div class="forecast-card">
       <div><h3>${current.hour.slice(11, 16)}–${times.format(current.end)} <span>· ${duration(minutes)} ida y vuelta</span></h3><p>${notes}</p></div>
       <dl class="weather-metrics">
@@ -377,7 +393,8 @@ function report(current, best, minutes) {
         <div><dt>Viento máximo</dt><dd>${number.format(current.wind)} km/h</dd></div>
       </dl>
     </div>
-    <details id="comparison" class="comparison"><summary>Comparar IA y GFS por tramo</summary>
+    ${full ? '' : `<a class="button secondary expedition-link" href="#informe/${selected.id}?${params}">Abrir informe de la expedición ${icon('arrow')}</a>`}
+    <details id="comparison" class="comparison" ${full ? 'open' : ''}><summary>Comparar IA y GFS por tramo</summary>
       <p>Cada fila muestra condiciones estimadas a la hora de paso. Dentro de una misma celda de 3 km, la variación se debe a la hora.</p>
       <div class="compare-scroll" role="region" aria-label="Comparación meteorológica por tramo" tabindex="0">
         <table><caption>Valores a la hora de Perú. IA ≈ 3 km · GFS ≈ 27 km.</caption>
@@ -389,6 +406,28 @@ function report(current, best, minutes) {
         </table>
       </div>
     </details>`
+}
+
+function expedition(route, params) {
+  const historical = params.get('modo') === 'historico'
+  main.innerHTML = `<a class="back-link" href="#planificador/${route.id}">${icon('back')} Planificador</a>
+    ${heading('Informe de expedición', route.name, route.area)}
+    <div class="report-grid">
+      <section class="panel sectional-panel"><h2>Recorrido</h2>${metrics(route)}
+        <p>${route.origin} → ${route.destination}</p>
+        <button class="button secondary save-button" aria-pressed="${saved.has(route.id)}" data-action="save">
+          ${icon('bookmark')} Guardar ruta
+        </button>
+        <button class="button secondary" data-action="print-report">Imprimir informe</button>
+      </section>
+      <section class="panel sectional-panel"><h2>Perfil de elevación</h2><div class="profile-body">${elevation(route)}</div></section>
+    </div>
+    <section class="panel sectional-panel report-weather" aria-labelledby="weather-title">
+      <h2 id="weather-title" tabindex="-1">Pronóstico del recorrido</h2>${sourceField('mode')}
+      <div id="weather-status" role="status" class="weather-status"></div><div id="weather-result"></div>
+    </section>`
+  if (historical) document.querySelector('input[name=mode][value=historico]').checked = true
+  loadWeather({ date: params.get('dia'), pace: params.get('ritmo'), hour: params.get('salida') })
 }
 
 const sections = [
@@ -433,46 +472,64 @@ function explorer(route, compare) {
         'Revisa condiciones estimadas en puntos reales del sendero y selecciona la hora de paso.',
       'Pronóstico de montaña')}
     <div class="explorer-layout">
-      ${compare ? '' : `<section class="panel map-panel" aria-label="Mapa meteorológico">
+      <section class="panel map-panel" aria-label="Mapa meteorológico">
         <div class="panel-header"><h2>${route.name}</h2></div>
-        <div id="mapa" role="region" aria-label="Mapa interactivo de condiciones estimadas"></div>
-        <p class="map-legend">Los puntos muestran valores estimados por el modelo a 3 km.</p></section>`}
+        <div class="${compare ? 'reveal-map' : ''}">
+          <div id="mapa" role="region" aria-label="Mapa interactivo de condiciones estimadas"></div>
+          ${compare ? '<div id="mapa-ia" aria-hidden="true"></div><div class="reveal-divider" aria-hidden="true"></div><span class="reveal-gfs">GFS · 27 km</span><span class="reveal-ia">IA · 3 km</span>' : ''}
+        </div>
+        ${compare ? `<div class="reveal-control"><label for="model-reveal">Desliza para comparar GFS e IA</label><input id="model-reveal" type="range" min="12" max="88" value="50"></div>` : ''}
+        <p class="map-legend">${compare ? 'Misma escala de color para ambas estimaciones.' : 'Toca un punto para consultar sus condiciones.'}</p></section>
       <section id="explorer" class="panel sectional-panel" aria-label="Pronóstico del sendero">
         <div class="field"><label for="explorer-destino">Destino</label><select id="explorer-destino">${optionsFor(destinations(), route.areaId)}</select></div>
         ${sourceField('explorer-fuente')}<p role="status" class="weather-status"></p><div data-explorer></div>
       </section>
     </div>`
-  let updateMap
-  if (!compare) {
-    drawMap(route)
-    const layer = L.layerGroup().addTo(map)
-    updateMap = (points, active) => {
-      layer.clearLayers()
-      const values = points.map(point => point.value)
-      const low = Math.min(...values), range = Math.max(...values) - low || 1
-      points.forEach(({ lon, lat, value, unit }, index) => {
+  map = drawMap(route)
+  const layers = [{ overlay: L.layerGroup().addTo(map), key: compare ? 'coarse' : 'value' }]
+  if (compare) {
+    comparisonMap = drawMap(route, 'mapa-ia', false)
+    layers.push({ overlay: L.layerGroup().addTo(comparisonMap), key: 'value' })
+    const sync = () => comparisonMap?.setView(map.getCenter(), map.getZoom(), { animate: false })
+    map.on('moveend zoomend', sync)
+    sync()
+    const slider = main.querySelector('#model-reveal')
+    slider.addEventListener('input', () => main.querySelector('.reveal-map').style.setProperty('--reveal', `${slider.value}%`))
+  }
+  const updateMap = (points, active, select) => {
+    const values = compare ? points.flatMap(point => [point.value, point.coarse]) : points.map(point => point.value)
+    const low = Math.min(...values), range = Math.max(...values) - low || 1
+    for (const { overlay, key } of layers) {
+      overlay.clearLayers()
+      points.forEach((sample, index) => {
         const colors = ['#175646', '#655713', '#8e4318']
+        const value = sample[key]
         const color = colors[Math.min(2, Math.floor(3 * (value - low) / range))]
-        L.circleMarker([lat, lon], { radius: index === active ? 9 : 5, weight: 2,
-          color: '#fff', fillColor: color, fillOpacity: 1 }).bindTooltip(`${number.format(value)} ${unit}`).addTo(layer)
+        L.circleMarker([sample.lat, sample.lon], { radius: index === active ? 9 : 5, weight: 2,
+          color: '#fff', fillColor: color, fillOpacity: 1 }).bindTooltip(`${number.format(value)} ${sample.unit}`)
+          .on('click', () => select(index)).addTo(overlay)
       })
     }
   }
   request = new AbortController()
-  mountExplorer(main.querySelector('#explorer'), route, request.signal, updateMap)
+  mountExplorer(main.querySelector('#explorer'), route, request.signal, updateMap, compare)
 }
 
 function navigate(focus) {
   request?.abort()
   rankingRequest?.abort()
   terrain?.dispose()
+  comparisonMap?.remove()
+  comparisonMap = undefined
   map?.remove()
   map = mark = terrain = undefined
-  const [page = 'inicio', id] = location.hash.slice(1).split('/').filter(Boolean)
+  const [fragment, query] = location.hash.slice(1).split('?')
+  const [page = 'inicio', id] = fragment.split('/').filter(Boolean)
   selected = routes.get(id) || routes.get(lastRoute)
   if (page === 'ruta' || page === 'planificador') lastRoute = selected.id
   const area = routes.get(selected.areaId)
-  const navPage = page === 'ruta' ? 'rutas' : page === 'guardadas' ? 'expediciones' : page
+  const navPage = page === 'ruta' ? 'rutas' : page === 'guardadas' ? 'expediciones' :
+    ['combinar', 'informe'].includes(page) ? 'planificador' : page
   const subpages = sections.map(([key]) => key)
   document.querySelectorAll('[data-nav]').forEach(link => {
     if (link.dataset.nav === navPage) link.setAttribute('aria-current', 'page')
@@ -482,7 +539,13 @@ function navigate(focus) {
   switch (page) {
     case 'ruta':
     case 'planificador':
-      detail(selected, page === 'planificador')
+      detail(selected, page === 'planificador', page === 'planificador' && !id)
+      break
+    case 'combinar':
+      compose(selected.id)
+      break
+    case 'informe':
+      expedition(selected, new URLSearchParams(query))
       break
     case 'rutas':
       catalog(false)
@@ -533,6 +596,9 @@ main.addEventListener('click', event => {
     case 'center':
       centerMap()
       break
+    case 'view-region':
+      terrain?.showRegion()
+      break
     case 'save': {
       const active = !saved.has(selected.id)
       if (active) saved.add(selected.id)
@@ -576,8 +642,11 @@ main.addEventListener('click', event => {
       document.querySelector('#weather-title').focus()
       loadWeather()
       break
+    case 'print-report':
+      window.print()
+      break
     case 'gpx':
-      downloadTrack(selected)
+      downloadGpx(selected.id, `${selected.name} (ida y vuelta)`, [roundTrip(selected.track)])
       break
   }
 })

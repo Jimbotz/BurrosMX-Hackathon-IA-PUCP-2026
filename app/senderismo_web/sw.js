@@ -1,15 +1,25 @@
-const CACHE = 'senda-v2'
+const CACHE = 'senda-v4'
 const STATIC = [
-  './', 'index.html', 'estilos.css', 'app.js', 'plan.mjs', 'rutas.json', 'creditos.html',
+  './', 'index.html', 'estilos.css', 'app.js', 'plan.mjs', 'rutas.json', 'creditos.html', 'region.json',
   'manifest.json', 'icono.svg', 'icono-192.png', 'icono-512.png',
   'fonts/dm-sans.woff2', 'fonts/fraunces.woff2', 'vendor/leaflet.js', 'vendor/leaflet.css',
-  'vendor/three.mjs', 'terreno.mjs', 'secciones.mjs', 'satelite/fuentes.json',
+  'vendor/maplibre-gl.js', 'vendor/maplibre-gl.css', 'terreno.mjs', 'secciones.mjs', 'combinar.mjs', 'trazado.mjs',
   ...['laguna69', 'churup', 'paron', 'wilcacocha', 'pastoruri'].flatMap(id =>
-    [`fotos/${id}.webp`, `mapas/${id}.webp`, `satelite/${id}.webp`, `relieve/${id}.bin`])
+    [`fotos/${id}.webp`, `mapas/${id}.webp`])
 ]
 
 self.addEventListener('install', event => {
-  event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(STATIC)).then(() => self.skipWaiting()))
+  event.waitUntil((async () => {
+    const cache = await caches.open(CACHE)
+    await cache.addAll(STATIC)
+    try {
+      const { offline } = await (await cache.match('region.json')).json()
+      await cache.addAll(offline)
+    } catch {
+      // El catálogo y los mapas de cada sendero siguen disponibles.
+    }
+    await self.skipWaiting()
+  })())
 })
 self.addEventListener('activate', event => {
   event.waitUntil(caches.keys().then(keys => Promise.all(keys
@@ -19,6 +29,21 @@ self.addEventListener('activate', event => {
 self.addEventListener('fetch', event => {
   const url = new URL(event.request.url)
   if (event.request.method !== 'GET' || url.origin !== location.origin || url.pathname.startsWith('/api/')) return
+  if (url.pathname.startsWith('/teselas/')) {
+    event.respondWith((async () => {
+      const cache = await caches.open(CACHE)
+      const stored = await cache.match(event.request)
+      if (stored) return stored
+      try {
+        const response = await fetch(event.request)
+        if (response.ok) cache.put(event.request, response.clone()).catch(() => {})
+        return response
+      } catch {
+        return new Response(null, { status: 404 })
+      }
+    })())
+    return
+  }
   event.respondWith(fetch(event.request).catch(() =>
     caches.open(CACHE).then(async cache => await cache.match(event.request) ??
       (event.request.mode === 'navigate' ? await cache.match('./') : undefined) ?? Response.error())))
