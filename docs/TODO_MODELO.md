@@ -14,17 +14,18 @@ Ideas pendientes, para no perderlas. Contexto y números en [INVESTIGACION_R8_R9
 
 ## 1. Prioridad alta: barato y con evidencia
 
-- [ ] **2–3 semillas de los mejores modelos destilados**, promediadas.
+- [ ] **2–3 semillas de los mejores modelos destilados**, promediadas. *En curso para `r12_moe_unet_distill` (R13, semillas 1 y 2).*
   - Candidatos: `r11_moe_distill_a3`, `r11_dilated_distill`, `r11_pyramid_distill`, `r11_operator_distill` y lo que salga mejor en R12.
   - No es una hipótesis nueva. Sirve para separar la señal del ruido y tener miembros estables para el ensamble.
   - Promediar semillas reduce varianza y **no** sobreajusta, porque no elige nada.
 - [ ] **Destilar todas las familias con α = 0.3.**
   - En R11 solo el MoE probó α 0.3 (0.4835, el mejor individual). Las demás familias usaron α 0.5.
   - La curva fue monótona en el MoE (0.7 → 0.4782, 0.5 → 0.4812/0.4764, 0.3 → 0.4835). R12 prueba α 0.1.
-  - Usar el α que gane en F1 en R12, sin mirar F0.
+  - R12: α 0.1 ≈ α 0.3 (0.4834 contra 0.4835), así que la curva se aplana. Usar α 0.3.
+- [ ] **U-Net ConvNeXt + destilación en las otras familias.** En R12 fue el mejor modelo (0.4898). Probar si la U-Net como etapa fina también mejora operador, dilated y pyramid destilados: más diversidad y miembros fuertes para el ensamble con reemplazo.
 - [ ] **Maestro con los pesos del ensamble adaptativo**, en lugar del promedio simple.
   - Para el fold f, los pesos deben ajustarse **solo con datos anteriores a f** (validación anidada). Si no, hay fuga.
-  - Antes, comparar con `r12_moe_born2` (2.ª generación con promedio simple). Si born2 no mejora, esto tampoco promete mucho.
+  - R12: `r12_moe_born2` ≈ α 0.3 (0.4832), la 2.ª generación no sumó. **Prioridad baja.**
 
 - [ ] **Ensamble con reemplazo, no con suma.**
   - Agregar los destilados al pool no mejoró el ensamble: con 37 miembros F1 bajó −0.0002 (INVESTIGACION §5.5).

@@ -242,7 +242,7 @@ Se usa el mismo maestro por fold. Cada familia se compara contra su versión sin
   - Para el ensamble, la regla a probar es **reemplazar** cada familia por su versión destilada, sin agregar ambas: mismo número de miembros, fijado por regla. Queda en `TODO_MODELO.md`.
 - **Decisión para R12:** destilar con α = 0.3, elegido por F1, y probar α = 0.1 para cerrar la curva.
 
-### 5.6 R12: lo que no se había probado (`train/ronda12.py`, `modelo_r12.py`, en curso)
+### 5.6 R12: lo que no se había probado (`train/ronda12.py`, `modelo_r12.py`)
 
 | Configuración | Hipótesis |
 |---|---|
@@ -259,10 +259,38 @@ Se usa el mismo maestro por fold. Cada familia se compara contra su versión sin
 - Vorticidad, divergencia y advección dan con el signo físico.
 - `Corrida12` (producto) reproduce exacto las predicciones del entrenamiento.
 
+**Resultados** (mismo protocolo forward; control `r8_moe_ctrl` 0.4757; mejor destilado previo `r11_moe_distill_a3` 0.4835):
+
+| Configuración | F0 | F1 | F2 | **Media** | RMSE F0 (RH, T, U, V) | Contra su referencia |
+|---|---|---|---|---|---|---|
+| **`r12_moe_unet_distill`** | **0.4859** | **0.4810** | **0.5025** | **0.4898** | **8.63, 0.843, 1.590, 1.490** | **+0.0063 contra distill α 0.3, gana en los 3 folds; +0.0141 contra el control** |
+| `r12_moe_distill_a1` (α 0.1) | 0.4794 | 0.4709 | 0.4999 | 0.4834 | 8.88, 0.858, 1.609, 1.495 | ≈ α 0.3: la curva se aplana |
+| `r12_moe_born2` (2.ª generación) | 0.4806 | 0.4738 | 0.4952 | 0.4832 | 8.90, 0.858, 1.603, 1.488 | ≈ α 0.3: no suma |
+| `r12_moe_fis_distill` | 0.4759 | 0.4699 | 0.5014 | 0.4824 | 9.20, 0.861, 1.608, 1.496 | −0.001 |
+| `r12_moe_deep_distill` | 0.4801 | 0.4721 | 0.4951 | 0.4824 | 8.98, 0.854, 1.601, 1.491 | −0.001 |
+| `r12_moe_fis` | 0.4671 | 0.4612 | 0.4948 | 0.4744 | 9.28, 0.867, 1.647, 1.525 | −0.001 contra el control |
+| `r12_moe_deep` | 0.4694 | 0.4645 | 0.4873 | 0.4737 | 9.05, 0.869, 1.651, 1.520 | −0.002 |
+| `r12_moe_unet` | 0.4731 | 0.4623 | 0.4834 | 0.4729 | 8.78, 0.861, 1.635, 1.532 | −0.003 |
+| `r12_moe_emb` | 0.4685 | 0.4604 | 0.4834 | 0.4708 | 8.82, 0.872, 1.650, 1.544 | −0.005 |
+
+**Lectura:**
+- **La U-Net ConvNeXt sola no ayuda (−0.003). Con destilación es el mejor modelo de la línea (+0.0063 sobre la destilación sola).**
+  - Hipótesis: con el objetivo WRF crudo, la capacidad extra se gasta en memorizar el ruido de escala chica.
+  - Con el objetivo suavizado por el maestro, esa capacidad sirve para la estructura multiescala.
+  - Es una **interacción**: no se ve probando cada idea por separado.
+- **Mejora las 4 variables en F0.** RH 8.88 → 8.63 y T 0.858 → 0.843 contra α 0.3; U y V quedan en lo mejor de la línea.
+- **Cierra ~62% de la distancia** entre un modelo solo (F0 0.4727) y el ensamble (0.494), con el costo de inferencia de un modelo.
+- **Dosis:** α 0.1 ≈ α 0.3, así que la curva se aplana. **2.ª generación:** no suma, y el maestro con pesos del ensamble baja de prioridad.
+- **Descartado:**
+  - El embebido por celda (−0.005) sobreajusta: el sesgo por hora y píxel ya cubre lo estático.
+  - La profundidad plana no ayuda; la U-Net sí, porque su nivel grueso ve todo el dominio.
+  - Las variables compuestas `fis` quedan neutras, salvo F2.
+- **Cautela:** salió de 9 configuraciones y la semilla mueve ±0.0025. **R13** (`train/ronda13.py`) repite la configuración con las semillas 1 y 2 antes de promoverla.
+
 ### 5.7 Próximos pasos
 
 1. Ensamble adaptativo con R11 y R12 (§5.3). Se espera que las versiones destiladas de cada familia sean miembros más fuertes.
-2. **Para el producto:** el mejor modelo destilado (`r11_moe_distill_a3`, F0 0.4807) cierra ~40% de la distancia entre un modelo solo (0.4727) y el ensamble (0.494), con el costo de inferencia de uno. El ensamble sigue siendo mejor por ~0.013.
+2. **Para el producto:** el candidato es `r12_moe_unet_distill`, promediado en 3 semillas si R13 lo confirma. Da F0 0.4859 con el costo de inferencia de un modelo; el ensamble sigue arriba por ~0.008.
 3. **Integración (máquina del compañero):** evaluar el pool de 86 + R8–R12 con `adaptativo_r7.py`.
 4. Pausar Sx, orografía, relieve, régimen, `dstd` y la pérdida multiescala como **modelos individuales**.
 5. Lista completa de pendientes (semillas, α = 0.3 en todas las familias, maestro con pesos, P3, P4, GFS del test, datos externos): [TODO_MODELO.md](TODO_MODELO.md).
