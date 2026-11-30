@@ -43,7 +43,8 @@ LONS = np.round(np.arange(-79.0, -76.0 + 1e-9, 0.25), 2)    # 13, columna 0 = oe
 assert len(LATS) == 17 and len(LONS) == 13
 
 
-def _fetch_chunk(lats, lons, past_hours, forecast_hours, start_date=None, end_date=None, retries=5):
+def _fetch_chunk(lats, lons, past_hours, forecast_hours, start_date=None, end_date=None,
+                 retries=5, sin_ajuste_altitud=False):
     params = {
         "latitude": ",".join(str(a) for a in lats),
         "longitude": ",".join(str(b) for b in lons),
@@ -52,6 +53,8 @@ def _fetch_chunk(lats, lons, past_hours, forecast_hours, start_date=None, end_da
         "wind_speed_unit": "ms",
         "timezone": "GMT",
     }
+    if sin_ajuste_altitud:
+        params.update(elevation=",".join(["nan"] * len(lats)), cell_selection="nearest")
     if start_date:   # fechas pasadas: archivo histórico del mismo pronóstico GFS
         url = API_HIST
         params.update(start_date=start_date, end_date=end_date or start_date)
@@ -63,7 +66,7 @@ def _fetch_chunk(lats, lons, past_hours, forecast_hours, start_date=None, end_da
         if r.status_code == 200:
             js = r.json()
             return js if isinstance(js, list) else [js]
-        if r.status_code == 429:  # límite de la API: espera y reintenta
+        if r.status_code == 429 and intento + 1 < retries:
             time.sleep(30 * (intento + 1))
             continue
         r.raise_for_status()
@@ -71,7 +74,8 @@ def _fetch_chunk(lats, lons, past_hours, forecast_hours, start_date=None, end_da
 
 
 def get_gfs_forecast(forecast_hours=48, past_hours=2, start_date=None, end_date=None,
-                     chunk=50, cache_path=None, cache_max_age_h=1.0):
+                     chunk=50, cache_path=None, cache_max_age_h=1.0, *,
+                     retries=5, sin_ajuste_altitud=False):
     """
     Devuelve (X, times):
       X     : np.ndarray float32 (H, 17, 13, 4) con RH (%), T (K), U, V (m/s)
@@ -95,11 +99,13 @@ def get_gfs_forecast(forecast_hours=48, past_hours=2, start_date=None, end_date=
     for i in range(0, len(pts), chunk):
         sub = pts[i:i + chunk]
         js = _fetch_chunk([a for a, _ in sub], [b for _, b in sub], past_hours, forecast_hours,
-                          start_date, end_date)
+                          start_date, end_date, retries=retries, sin_ajuste_altitud=sin_ajuste_altitud)
         if start_date and i + chunk < len(pts):
             time.sleep(5)   # rangos largos pesan más en el límite de la API
         for (a, b), j in zip(sub, js):
             h = j["hourly"]
+            if times is not None and times != h["time"]:
+                raise RuntimeError("Los puntos del GFS no tienen las mismas horas.")
             times = h["time"]
             ws = np.array(h["wind_speed_10m"], dtype=float)
             wd = np.deg2rad(np.array(h["wind_direction_10m"], dtype=float))

@@ -1,4 +1,38 @@
-# Hackathon IA PUCP 2026 · Repositorio base
+# Senda · Senderismo en Áncash
+
+Aplicación web móvil de BurrosMX para elegir una caminata, revisar su mapa y comparar horarios con el pronóstico de montaña. Incluye Laguna 69, Laguna Churup, el mirador de Parón, Laguna Wilcacocha y el mirador Pastoruri.
+
+## Ejecutar Senda
+
+1. Crea un entorno con Python 3.11 o 3.12 e instala las dependencias.
+
+   ```bash
+   python -m venv .venv
+   source .venv/bin/activate
+   pip install -r requirements.txt
+   ```
+
+2. Coloca el archivo oficial `static.npz` en `data/`. Para reproducir el ejemplo del 15 de julio de 2024, coloca también `test.npz` en la misma carpeta. Ambos vienen en los [datos de la competencia](https://www.kaggle.com/competitions/hackathon-ia-pucp-2026/data). La rama incluye los siete checkpoints finales, su configuración y las estadísticas de inferencia bajo `models/senderismo/`.
+3. Ejecuta `python app/senderismo.py` y abre `http://localhost:8000`. Desde un teléfono conectado a la misma red, abre `http://IP-DE-TU-EQUIPO:8000`. Para instalarla como PWA y conservar el catálogo y los mapas sin conexión, sírvela por HTTPS y abre la app una vez en línea.
+
+En la app, elige una ruta, explora el mapa y despliega el perfil de elevación si lo necesitas. **Planear con el clima** ejecuta el modelo. Puedes cambiar el día, el ritmo y la hora de salida, y comparar los valores de IA y GFS en el recorrido. La primera inferencia en CPU tarda varios segundos. El servidor reutiliza los campos por hora entre rutas y conserva el GFS hasta dos horas. El mapa, los favoritos y el GPX funcionan aunque el servicio meteorológico esté caído.
+
+### Cartografía y pronóstico
+
+- Los trazados de ida se extrajeron de OpenStreetMap. La app usa el mismo trazado en sentido inverso para el regreso. El [catálogo geográfico](app/senderismo_web/rutas.json) conserva los identificadores de vías OSM y la URL de cada extracción. Se puede regenerar con `python app/extraer_mapas_senderismo.py --cache-dir /tmp/senda-datos`.
+- El relieve y los perfiles usan [Terrain Tiles de Mapzen](https://registry.opendata.aws/terrain-tiles/). La página [Fuentes y créditos](app/senderismo_web/creditos.html) incluye las licencias de cartografía y fotografías.
+- El ensamble usa siete redes de cinco familias. La entrada en vivo proviene de NOAA GFS vía Open-Meteo, muestreada en la grilla de 0,25° del reto y con el ajuste de altitud de Open-Meteo desactivado. La salida a 3 km se consulta en la celda más cercana a cada punto del sendero. El modo histórico ejecuta las mismas redes con la entrada GFS oficial de julio de 2024.
+- La comparación de horarios considera la temperatura y el viento del trayecto. La cobertura es de 72 horas en hora de Perú. Las estimaciones de duración y las condiciones de acceso se deben revisar antes de salir.
+
+### Comprobaciones
+
+```bash
+python app/test_riesgo.py
+node --test app/test_plan_senderismo.mjs
+curl -fsS 'http://localhost:8000/api/pronostico/laguna69?modo=historico'
+```
+
+## Hackathon IA PUCP 2026 · Repositorio base
 
 **DSC PUCP × Grupo de Inteligencia Artificial PUCP (IA-PUCP)**
 

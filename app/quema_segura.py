@@ -50,17 +50,18 @@ ST = dict(np.load(ROOT / 'data' / 'static.npz'))
 LIMA = pd.Timedelta(hours=-5)
 
 
-@lru_cache(maxsize=1)
-def redes():
+@lru_cache(maxsize=2)
+def redes(pesos=None):
     import torch
     from modelo_r12 import Corrida12
     torch.set_num_threads(os.cpu_count() or 4)
-    return {f: [Corrida12(ROOT / 'train' / 'runs' / c, st=ST, dev='cpu') for c in cs] for f, cs in FAMILIAS.items()}
+    pesos = pesos or ROOT / 'train' / 'runs'
+    return {f: [Corrida12(pesos / c, st=ST, dev='cpu') for c in cs] for f, cs in FAMILIAS.items()}
 
 
-def ensamble(X, t):
+def ensamble(X, t, *, pesos=None):
     """GFS (n,17,13,4) -> media y desviación de las 5 familias (n,70,35,4), y segundos de inferencia."""
-    fam = redes().values(); t0 = time.time()      # sin contar la carga de los pesos
+    fam = redes(pesos).values(); t0 = time.time()      # sin contar la carga de los pesos
     P = np.stack([np.mean([m.predecir(X, t) for m in ms], 0) for ms in fam])
     return P.mean(0), P.std(0), time.time() - t0
 

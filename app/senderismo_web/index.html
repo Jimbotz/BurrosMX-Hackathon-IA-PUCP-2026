@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="es-PE">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f8f7f1">
+  <meta name="description" content="Explora senderos de Áncash y compara horarios con el pronóstico de montaña de BurrosMX.">
+  <title>Senda · Senderismo en Áncash</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icono.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icono-192.png">
+  <link rel="stylesheet" href="vendor/leaflet.css">
+  <link rel="stylesheet" href="estilos.css">
+  <script defer src="vendor/leaflet.js"></script>
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <svg width="0" height="0" class="sprites" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="i-mountain" viewBox="0 0 24 24"><path d="m2 19 7-12 4 7 3-5 6 10H2zM7 11l2 2 2-2"/></symbol>
+    <symbol id="i-pin" viewBox="0 0 24 24"><path d="M20 10c0 5-8 10-8 10s-8-5-8-10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4 12h15m-6-6 6 6-6 6"/></symbol>
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="M20 12H5m6-6-6 6 6 6"/></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="i-route" viewBox="0 0 24 24"><circle cx="6" cy="17" r="2"/><circle cx="18" cy="7" r="2"/><path d="M8 17h9a3 3 0 0 0 0-6H7a2 2 0 0 1 0-4h9"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+    <symbol id="i-up" viewBox="0 0 24 24"><path d="M6 18 18 6m-8 0h8v8"/></symbol>
+    <symbol id="i-bookmark" viewBox="0 0 24 24"><path d="M6 4h12v16l-6-4-6 4V4Z"/></symbol>
+    <symbol id="i-map" viewBox="0 0 24 24"><path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3V6Zm6-3v15m6-12v15"/></symbol>
+    <symbol id="i-cloud" viewBox="0 0 24 24"><path d="M7 18h11a4 4 0 1 0-.8-7.9A5.5 5.5 0 0 0 6.4 11 3.5 3.5 0 0 0 7 18Z"/></symbol>
+    <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><path d="M12 2v5m0 10v5M2 12h5m10 0h5"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11m-4-4 4 4 4-4M5 16v4h14v-4"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/></symbol>
+  </svg>
+  <a class="skip" href="#contenido">Saltar al contenido</a>
+  <header class="site-header">
+    <div class="shell header-inner">
+      <a class="logo" href="#rutas" aria-label="Senda, inicio">
+        <span class="logo-mark"><svg aria-hidden="true"><use href="#i-mountain"/></svg></span> Senda
+      </a>
+      <nav class="nav" aria-label="Principal">
+        <a href="#rutas" data-nav="rutas"><svg aria-hidden="true"><use href="#i-map"/></svg>Rutas</a>
+        <a href="#guardadas" data-nav="guardadas"><svg aria-hidden="true"><use href="#i-bookmark"/></svg>Guardadas</a>
+      </nav>
+    </div>
+  </header>
+  <main id="contenido" class="shell" tabindex="-1">
+    <p role="status" class="catalog-status">Cargando rutas…</p>
+  </main>
+  <footer class="site-footer">
+    <div class="shell footer-inner">
+      <span>Senda · BurrosMX</span>
+      <a href="creditos.html">Fuentes y créditos</a>
+    </div>
+  </footer>
+  <div id="anuncio" class="sr-only" role="status"></div>
+  <noscript>Activa JavaScript para explorar los mapas y consultar el pronóstico.</noscript>
+</body>
+</html>
