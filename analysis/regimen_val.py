@@ -1,9 +1,10 @@
 # ¿La ventaja del promedio (pool) sobre un modelo solo crece en las horas parecidas al test (viento GFS fuerte del este)?
 import numpy as np
 from pathlib import Path
-R = Path.home() / 'burrosmx-r8/train/runs'; FIX = np.array([25.360, 2.0652, 2.6776, 2.0876])
+ROOT = Path(__file__).resolve().parents[1]   # raíz del repo
+R = ROOT / 'train/runs'; FIX = np.array([25.360, 2.0652, 2.6776, 2.0876])
 POOL = ['n_ridge', 'n_ridge_closer', 'n_climwind', 'r6_operator_long', 'r6_dilated', 'r6_warp_s9', 'r6_pyramid_s9', 'r6_warp', 'r6_day64', 'r6_moe_day', 'r6_operator64', 'r6_pyramid_day', 'r8_moe_ctrl']
-tr = np.load(Path.home() / 'burrosmx-r8/data/train.npz'); te = np.load(Path.home() / 'burrosmx-r8/data/test.npz'); t = tr['times'].astype(str); pos = {k: i for i, k in enumerate(t)}
+tr = np.load(ROOT / 'data/train.npz'); te = np.load(ROOT / 'data/test.npz'); t = tr['times'].astype(str); pos = {k: i for i, k in enumerate(t)}
 c = lambda X: (X[:, 6:11, 4:9, 2].mean((1, 2)), X[:, 6:11, 4:9, 3].mean((1, 2)))
 gu, gv = c(tr['X']); q = np.quantile(np.hypot(gu, gv), 2 / 3); tu, tv = c(te['X'])
 print(f"test: {np.mean((np.hypot(tu, tv) > q) & (tu < 0)):.0%} de horas 'tipo test' (fuerte > {q:.1f} m/s y del este) · train: {np.mean((np.hypot(gu, gv) > q) & (gu < 0)):.0%}")
