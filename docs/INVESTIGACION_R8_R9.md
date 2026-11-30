@@ -327,9 +327,30 @@ RMSE F0 del promedio: RH 8.55, T 0.834, U 1.573, V 1.480.
 
 - Ambas tienen 646,800 filas, sin NaN y con rangos físicos. La diferencia RMS entre ellas es RH 1.6, T 0.19, U 0.27 y V 0.27.
 
-### 5.8 Próximos pasos
+### 5.8 Kaggle: el ensamble R13 en el leaderboard público
 
-1. **Kaggle:** subir primero el ensamble elegido por F1. El de 3 semillas sirve para medir en el LB cuánto pierde el modelo de producto.
+| Envío | F0 | LB público | LB − F0 |
+|---|---|---|---|
+| R3 | 0.4885 | 0.50303 | 0.0145 |
+| R4 | 0.4905 | 0.50468 | 0.0142 |
+| R6 (campeón) | 0.4930 | 0.50721 | 0.0142 |
+| **R13 ensamble (`submission_ensamble_r13.zip`)** | **0.4954** | **0.50752** | **0.0121** |
+
+**Lectura:**
+- **Sube +0.0003** sobre el campeón. El F0 predecía +0.002.
+- La relación LB ≈ F0 + 0.014 fue casi exacta en R3, R4 y R6 (±0.0002). **Esta vez se desvía −0.002**: la mejora de F0 (16–30 jun) no se trasladó al test público.
+- **Hipótesis 1, cambio de régimen:** el test es julio, con 75% de horas de viento fuerte y 82% del este (el train, 33% fuerte). La ganancia de la destilación y la U-Net podría estar en el régimen de junio.
+- **Hipótesis 2, ensamble de 36 miembros:** con muchos pesos por variable × hora × altura, el ajuste capta patrones de F2/F1 que no se repiten en julio.
+- **Hipótesis 3, ruido del LB público:** solo es ~30% del test. ±0.002 cabe en ese ruido, y el privado (70%) puede ordenar distinto.
+- **Diagnóstico propuesto:** enviar el modelo único `submission_unet_distill_3semillas.csv` (F0 0.4907 → ~0.505 si la relación se mantiene).
+  - Si da ~0.505, la ganancia de la U-Net destilada sí se traslada y el problema está en el ensamble grande (hipótesis 2).
+  - Si da bastante menos, la ganancia no transfiere al régimen del test (hipótesis 1).
+  - Sirve para diagnosticar, **no para elegir por LB**.
+- **Selección final:** marcar el campeón R6 (0.50721) y el ensamble R13 (0.50752). Kaggle usa en el privado la mejor de las seleccionadas, así que es una cobertura sin costo frente a R4 (0.50468).
+
+### 5.9 Próximos pasos
+
+1. **Kaggle:** enviar el modelo único de 3 semillas como diagnóstico (§5.8).
 2. **Producto:** usar `r12_moe_unet_distill` + semillas 1 y 2 (`Corrida12`, paridad exacta probada) = 3 redes por hora.
 3. **Integración (máquina del compañero):** evaluar el pool de 86 + R8–R13 con `adaptativo_r7.py`.
 4. Lista completa de pendientes: [TODO_MODELO.md](TODO_MODELO.md).

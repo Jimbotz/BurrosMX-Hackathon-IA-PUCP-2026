@@ -33,9 +33,13 @@ Ideas pendientes, para no perderlas. Contexto y números en [INVESTIGACION_R8_R9
   - Regla fijada de antemano: cada miembro del pool R6aprox se cambia por su versión destilada si existe, y el número de miembros se mantiene. Menos pesos que ajustar es menos sobreajuste.
   - Alternativa: subir la regularización (`local_lam`) cuando hay más de ~25 miembros.
 
+- [ ] **¿Por qué F0 no predijo el LB del ensamble R13?** F0 0.4954 daba ~0.5096 y salió 0.50752 (INVESTIGACION §5.8).
+  - Enviar el modelo único de 3 semillas para separar las hipótesis "régimen" y "ensamble grande".
+  - Validar con un fold que se parezca al test: horas de viento fuerte del este dentro de F0/F1. Eso dice si las mejoras sobreviven en ese régimen sin tocar el test.
+
 ## 2. Pendiente de la lista de investigación
 
-- [ ] **P3, pesos del ensamble por régimen de viento.** El test es 75% viento fuerte y 82% del este; el train, 33% fuerte.
+- [ ] **P3, pesos del ensamble por régimen de viento.** *Sube de prioridad tras §5.8.* El test es 75% viento fuerte y 82% del este; el train, 33% fuerte.
   - Pesos distintos según sector × velocidad del GFS, que es conocido en el test.
   - Riesgo de sobreajuste: muchos pesos con pocas horas por régimen. Usar pocos regímenes y regularizar hacia los pesos globales.
 - [ ] **P4, latente del día (FiLM).** El WRF se reinicia a las 00 UTC: cada corrida diaria es una unidad. Un vector por día, calculado del GFS del día, modula la red.
