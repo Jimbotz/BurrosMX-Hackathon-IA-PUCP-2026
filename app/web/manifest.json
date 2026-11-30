@@ -1,0 +1,11 @@
+{
+  "name": "QuemaSegura · Callejón de Huaylas",
+  "short_name": "QuemaSegura",
+  "description": "Riesgo de incendio a 3 km y ventanas seguras para quemas agrícolas (BurrosMX, Hackathon IA PUCP 2026)",
+  "start_url": ".",
+  "display": "standalone",
+  "background_color": "#f4f1ea",
+  "theme_color": "#1d3b2f",
+  "lang": "es",
+  "icons": [{ "src": "icono.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}

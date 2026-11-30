@@ -94,6 +94,23 @@ Genera `app/salidas/alerta_heladas.png`. Luego reemplaza la función `predecir()
 
 **Regla de datos:** `gfs_forecast.py` es solo para el producto. Para entrenar y para la submission de Kaggle solo se puede usar la data oficial de la competencia.
 
+### Producto BurrosMX: QuemaSegura (app web móvil)
+
+Riesgo de incendio a 3 km y ventanas seguras para quemas agrícolas en el Callejón de Huaylas. Usa el GFS, un ensamble de 5 familias de redes (promedio simple) y el índice de Fosberg. La confianza sale del desacuerdo entre los modelos.
+
+1. `pip install -r requirements.txt` y `data/static.npz` + `data/test.npz` de Kaggle (sección 1).
+2. **Pesos:** descomprime `BurrosMX_R8_R13_pesos_resultados.zip` en la raíz. Deben quedar `train/runs/<miembro>/{model.pt,stats.npz,args.json}` para `full_r12_moe_unet_distill`, `full_r13_moe_unet_distill_s1`, `full_r13_moe_unet_distill_s2`, `full_r11_operator_distill`, `full_r11_dilated_distill`, `full_r11_pyramid_distill` y `full_r8_warp_oro`.
+3. Corre `python app/quema_segura.py` y abre `http://localhost:8000`. En el celular (misma wifi), abre la IP que imprime; se puede "agregar a la pantalla de inicio".
+
+| Comando | Qué hace |
+|---|---|
+| `python app/quema_segura.py --salidas 2024-07-15` | Solo las salidas: semáforo y ventanas por localidad en pantalla, y el JSON en `app/salidas/` |
+| `python app/quema_segura.py --salidas vivo` | Lo mismo con el GFS actual (cache de 3 h en `app/gfs_cache.npz`; sin internet usa el último guardado y lo avisa) |
+| `python app/quema_segura.py --calibrar` | Recalcula los terciles de confianza con julio de 2024 |
+| `python app/test_riesgo.py` | Tests: FFWI, ventanas (segura, viento fuerte 4 h después, confianza baja) y orientación de la grilla |
+
+Archivos: `app/riesgo.py` (índices y reglas, con umbrales **preliminares** en `CONFIG`), `app/quema_segura.py` (GFS → ensamble → salidas y servidor, solo stdlib) y `app/web/index.html` (la app, sin dependencias).
+
 ## 4. Lo que debe tener tu repositorio al entregar
 
 - [ ] `README.md` reescrito para tu producto: qué hace y para quién, cómo instalarlo y ejecutarlo en pocos pasos, el link al video pitch y los integrantes del equipo.
