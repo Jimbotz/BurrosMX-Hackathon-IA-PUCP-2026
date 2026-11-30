@@ -1,4 +1,4 @@
-# TODO del modelo (después de R12)
+# TODO del modelo (actualizado tras R13)
 
 Ideas pendientes, para no perderlas. Contexto y números en [INVESTIGACION_R8_R9.md](INVESTIGACION_R8_R9.md) §5.
 
@@ -14,7 +14,8 @@ Ideas pendientes, para no perderlas. Contexto y números en [INVESTIGACION_R8_R9
 
 ## 1. Prioridad alta: barato y con evidencia
 
-- [ ] **2–3 semillas de los mejores modelos destilados**, promediadas. *En curso para `r12_moe_unet_distill` (R13, semillas 1 y 2).*
+- [x] **3 semillas de `r12_moe_unet_distill`** (R13). Media de las corridas 0.4887 ± 0.0009. **El promedio de las 3 predicciones da 0.4956, +0.007 sobre una semilla.**
+- [ ] **Semillas de los demás miembros fuertes del ensamble.** Promediar semillas dio +0.007 en un modelo. Si cada miembro del ensamble entra como promedio de 2–3 semillas, cada uno es más fuerte y menos ruidoso, con el mismo número de pesos.
   - Candidatos: `r11_moe_distill_a3`, `r11_dilated_distill`, `r11_pyramid_distill`, `r11_operator_distill` y lo que salga mejor en R12.
   - No es una hipótesis nueva. Sirve para separar la señal del ruido y tener miembros estables para el ensamble.
   - Promediar semillas reduce varianza y **no** sobreajusta, porque no elige nada.

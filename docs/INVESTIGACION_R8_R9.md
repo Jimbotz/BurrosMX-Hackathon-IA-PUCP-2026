@@ -287,13 +287,52 @@ Se usa el mismo maestro por fold. Cada familia se compara contra su versión sin
   - Las variables compuestas `fis` quedan neutras, salvo F2.
 - **Cautela:** salió de 9 configuraciones y la semilla mueve ±0.0025. **R13** (`train/ronda13.py`) repite la configuración con las semillas 1 y 2 antes de promoverla.
 
-### 5.7 Próximos pasos
+### 5.7 R13: verificación con semillas y ensamble final del día (`train/ronda13.py`, `train/promedio.py`)
 
-1. Ensamble adaptativo con R11 y R12 (§5.3). Se espera que las versiones destiladas de cada familia sean miembros más fuertes.
-2. **Para el producto:** el candidato es `r12_moe_unet_distill`, promediado en 3 semillas si R13 lo confirma. Da F0 0.4859 con el costo de inferencia de un modelo; el ensamble sigue arriba por ~0.008.
-3. **Integración (máquina del compañero):** evaluar el pool de 86 + R8–R12 con `adaptativo_r7.py`.
-4. Pausar Sx, orografía, relieve, régimen, `dstd` y la pérdida multiescala como **modelos individuales**.
-5. Lista completa de pendientes (semillas, α = 0.3 en todas las familias, maestro con pesos, P3, P4, GFS del test, datos externos): [TODO_MODELO.md](TODO_MODELO.md).
+**`r12_moe_unet_distill` con 3 semillas** (misma configuración; promedio simple, sin pesos):
+
+| Semilla | F0 | F1 | F2 | Media |
+|---|---|---|---|---|
+| 0 (R12) | 0.4859 | 0.4810 | 0.5025 | 0.4898 |
+| 1 | 0.4839 | 0.4830 | 0.4992 | 0.4887 |
+| 2 | 0.4829 | 0.4820 | 0.4976 | 0.4875 |
+| Media de las 3 corridas | 0.4842 | 0.4820 | 0.4998 | 0.4887 ± 0.0009 |
+| **Promedio de las 3 predicciones** | **0.4907** | **0.4891** | **0.5071** | **0.4956** |
+
+RMSE F0 del promedio: RH 8.55, T 0.834, U 1.573, V 1.480.
+
+- **La ganancia es real.** La peor semilla (0.4875) supera al mejor individual anterior (`r11_moe_distill_a3`, 0.4835), y la variación entre semillas es de ±0.001.
+- **Promediar 3 semillas suma +0.007** sobre una semilla sola. Con eso un modelo de producto de 3 redes queda a ~0.005 del ensamble de 36 miembros (F1 0.4891 contra 0.4949).
+
+**Ensamble adaptativo final del día** (mismo método que §5.3; elegido por F1):
+
+| Grupo | Miembros | F1 (selección) | F0 | RH | T | U | V |
+|---|---|---|---|---|---|---|---|
+| R6aprox (campeón reproducido) | 13 | 0.49294 | 0.49243 | 8.459 | 0.829 | 1.565 | 1.485 |
+| R6aprox + R8/R9 | 25 | 0.49323 | 0.49410 | 8.469 | 0.825 | 1.560 | 1.477 |
+| **R6aprox + R10–R13 (elegido)** | 36 | **0.49490** | **0.49537** | 8.465 | 0.823 | 1.557 | 1.471 |
+| all | 48 | 0.49487 | 0.49575 | 8.467 | 0.822 | 1.555 | 1.471 |
+| Solo R8–R13 (+ control) | 36 | 0.49029 | 0.49652 | 8.442 | 0.823 | 1.560 | **1.461** |
+| *Campeón R6 original (86, otra máquina)* | *86* | *0.4928* | *0.4930* | *8.447* | *0.825* | *1.565* | *1.484* |
+
+- **Contra el campeón reproducido:** F1 +0.0020 y F0 +0.0029, con U −0.007 y V −0.013.
+- Con LB ≈ F0 + 0.014 (R3, R4 y R6), el estimado es **~0.509**, contra el 0.50721 actual del campeón.
+
+**Submissions candidatas exportadas, sin enviar** (en la PC, `~/burrosmx-r8/train/runs/`):
+
+| Archivo | Qué es | F1 | F0 | LB estimado |
+|---|---|---|---|---|
+| `submission_r8_final_plan_selected.csv` | Ensamble elegido por F1 (= `R6aprox_plus_R10aR12`) | 0.4949 | 0.4954 | ~0.509 |
+| `submission_unet_distill_3semillas.csv` | U-Net destilada, 3 semillas (modelo de producto) | 0.4891 | 0.4907 | ~0.505 |
+
+- Ambas tienen 646,800 filas, sin NaN y con rangos físicos. La diferencia RMS entre ellas es RH 1.6, T 0.19, U 0.27 y V 0.27.
+
+### 5.8 Próximos pasos
+
+1. **Kaggle:** subir primero el ensamble elegido por F1. El de 3 semillas sirve para medir en el LB cuánto pierde el modelo de producto.
+2. **Producto:** usar `r12_moe_unet_distill` + semillas 1 y 2 (`Corrida12`, paridad exacta probada) = 3 redes por hora.
+3. **Integración (máquina del compañero):** evaluar el pool de 86 + R8–R13 con `adaptativo_r7.py`.
+4. Lista completa de pendientes: [TODO_MODELO.md](TODO_MODELO.md).
 
 ## 6. Criterios
 
