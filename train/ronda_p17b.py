@@ -186,7 +186,7 @@ def report():
 
 def main():
     p = argparse.ArgumentParser()
-    p.add_argument("stage", choices=["pilot", "study", "report"])
+    p.add_argument("stage", choices=["pilot", "study", "followup", "report"])
     p.add_argument("--device", default="cuda", choices=["cuda", "cpu", "mps"])
     p.add_argument("--threads", type=int, default=3)
     p.add_argument("--batch", type=int, default=8)
@@ -205,7 +205,14 @@ def main():
              + [(family, variant, 0, 1) for family in ("operator", "unet") for variant in ("control", "pcgrad")])
     core = [(family, variant, seed, f) for f in (1, 2) for seed in (0, 1)
             for family in FAMILIES for variant in PRIMARY]
-    jobs = pilot if args.stage == "pilot" else list(dict.fromkeys(pilot + broad + core))
+    followup = (("moe", "distill"), ("warp", "uncertainty"))
+    if args.stage == "pilot":
+        jobs = pilot
+    elif args.stage == "followup":
+        jobs = [(family, variant, seed, fold) for family, variant in followup
+                for seed, fold in ((1, 1), (0, 2), (1, 2))]
+    else:
+        jobs = list(dict.fromkeys(pilot + broad + core))
     if args.dry_run:
         for job in jobs:
             print(job_name(*job))
@@ -230,6 +237,19 @@ def main():
                     for seed in (0, 1):
                         for variant in (*PRIMARY, "wide"):
                             run((family, variant, seed, 0), args, deadline)
+        if args.stage == "followup":
+            _, paired = report()
+            checks = []
+            for family, variant in followup:
+                match = paired[(paired.family == family) & (paired.variant == variant)]
+                f1, f2 = (match[match.fold == f].delta_score for f in (1, 2))
+                checks.append({"family": family, "variant": variant, "f1_deltas": f1.tolist(),
+                               "f2_deltas": f2.tolist(), "eligible": len(f1) == len(f2) == 2
+                               and bool((f1 > 0).all() and f2.mean() > 0)})
+            (RUNS / "p17b_reports" / "followup_selection.json").write_text(json.dumps(checks, indent=2))
+            for family, variant in followup:
+                for seed in (0, 1):
+                    run((family, variant, seed, 0), args, deadline)
     except TimeoutError as exc:
         print(exc, flush=True)
     finally:

@@ -11,6 +11,7 @@ python train/test_p17b.py
 python train/ronda_p17b.py study --dry-run
 python -u train/ronda_p17b.py pilot --hours 2
 python -u train/ronda_p17b.py study --hours 10
+python -u train/ronda_p17b.py followup --hours 1
 python train/ronda_p17b.py report
 ```
 
@@ -26,6 +27,8 @@ El piloto y el estudio comparten configuración y nombres. Repetir el mismo coma
 - Operator y Warp con U-Net convnext como pruebas de transferencia.
 - F2 y F1 como ventanas de evaluación exploratoria. Cada ajuste utiliza observaciones de antes de su fold con una separación de 24 horas. La cola fija la selección de las variantes primarias en F1 antes de ejecutar el diagnóstico F0.
 - Métrica Kaggle cada tres horas UTC y cortes por régimen usando el tercil superior de velocidad GFS calculado en el entrenamiento de F2. El criterio combinado usa viento fuerte con componente U negativa en la región central.
+
+El seguimiento vuelve a comparar MoE con destilación y Warp con incertidumbre con dos semillas. La comprobación exige deltas F1 positivos en ambas semillas y delta medio positivo en F2 antes de calcular el diagnóstico F0.
 
 ## Salida
 

@@ -3,6 +3,7 @@ set -Eeuo pipefail
 cd "$(dirname "$0")/.."
 p17_destination=${1:?S3 URI for the worker artifacts}
 p17_hours=${2:-10}
+p17_stage=${3:-study}
 p17_python=${P17B_PYTHON:-/opt/pytorch/bin/python}
 p17_runs=train/runs
 mkdir -p "$p17_runs/p17b_reports"
@@ -40,4 +41,4 @@ nvidia-smi
 "$p17_python" -c 'import torch; assert torch.cuda.is_available(); print(torch.__version__, torch.version.cuda)'
 "$p17_python" -m pip freeze > "$p17_runs/p17b_reports/environment.txt"
 "$p17_python" train/test_p17b.py
-"$p17_python" -u train/ronda_p17b.py study --hours "$p17_hours"
+"$p17_python" -u train/ronda_p17b.py "$p17_stage" --hours "$p17_hours"
