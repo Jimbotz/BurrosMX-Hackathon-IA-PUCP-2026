@@ -43,8 +43,8 @@ export function renderSarHome(container) {
 
       <article class="ag-stat">
         <span>Sectores de búsqueda</span>
-        <strong>0</strong>
-        <small>Sin sectores registrados</small>
+        <strong id="ag-sector-count">0</strong>
+        <small>Sectores guardados localmente</small>
       </article>
 
       <article class="ag-stat">
@@ -87,7 +87,7 @@ export function renderSarHome(container) {
             Explora el terreno y delimita las áreas
             de búsqueda y sus respectivos sectores.
           </p>
-          <small>Próxima implementación</small>
+          <a class="button secondary" href="#sar-mapa">Abrir mapa operativo →</a>
         </article>
 
         <article class="ag-action-card">

@@ -4,6 +4,8 @@ import { downloadGpx, roundTrip } from './trazado.mjs'
 import { composerMarkup, mountComposer } from './combinar.mjs'
 import { renderProfiles } from './perfiles.mjs'
 import { renderSarHome } from './sar/index.mjs'
+import { mountSearchMap } from './sar/search-map.mjs'
+let disposeSarMap
 
 const main = document.querySelector('main')
 const announcement = document.querySelector('#anuncio')
@@ -518,6 +520,8 @@ function explorer(route, compare) {
 }
 
 function navigate(focus) {
+  disposeSarMap?.()
+  disposeSarMap = undefined
   request?.abort()
   rankingRequest?.abort()
   terrain?.dispose()
@@ -528,7 +532,7 @@ function navigate(focus) {
   const [fragment, query] = location.hash.slice(1).split('?')
   const [page = 'perfiles', id] = fragment.split('/').filter(Boolean)
   const bottomNav = document.querySelector('.bottom-nav')
-  bottomNav.hidden = page === 'perfiles' || page === 'sar'
+  bottomNav.hidden = ['perfiles', 'sar', 'sar-mapa'].includes(page)
   selected = routes.get(id) || routes.get(lastRoute)
   if (page === 'ruta' || page === 'planificador') lastRoute = selected.id
   const area = routes.get(selected.areaId)
@@ -546,6 +550,9 @@ function navigate(focus) {
       break
     case 'sar':
       renderSarHome(main)
+      break
+    case 'sar-mapa':
+      disposeSarMap = mountSearchMap(main, id)
       break
     case 'ruta':
     case 'planificador':

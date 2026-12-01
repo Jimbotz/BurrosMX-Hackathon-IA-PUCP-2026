@@ -1,3 +1,5 @@
+import {buildSearchPlan, inRegion} from './search-geometry.mjs'
+
 export const MISSION_STATES = {
   planned: 'Planificada', active: 'En curso', closed: 'Cerrada'
 }
@@ -51,5 +53,19 @@ export function createMissionStore(storage = globalThis.localStorage, makeId = (
   function remove(id) {
     write(list().filter(m => m.id !== id))
   }
-  return {list, save, remove}
+  function saveSearchPlan(id, {latitude, longitude, vertices, grid = 3}) {
+    const missions = list()
+    const index = missions.findIndex(m => m.id === id)
+    if (index < 0) throw new Error('La misión ya no existe.')
+    const fields = normalizeMission({...missions[index], latitude, longitude})
+    if (fields.latitude !== null && !inRegion([fields.longitude, fields.latitude])) {
+      throw new Error('La posición debe estar dentro de la cobertura regional.')
+    }
+    const search_plan = vertices === null ? null : buildSearchPlan(vertices, grid)
+    const mission = {...missions[index], ...fields, search_plan, updated_at: new Date().toISOString()}
+    missions[index] = mission
+    write(missions)
+    return mission
+  }
+  return {list, save, remove, saveSearchPlan}
 }

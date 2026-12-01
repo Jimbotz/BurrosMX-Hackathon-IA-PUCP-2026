@@ -68,6 +68,8 @@ export function mountMissionManager(container) {
   function refresh() {
     const missions = store.list()
     counter.textContent = String(missions.filter(m => m.status === 'active').length)
+    const sectors = container.querySelector('#ag-sector-count')
+    if (sectors) sectors.textContent = String(missions.reduce((n,m)=>n+(m.search_plan?.sectors?.length ?? 0),0))
     list.replaceChildren()
     if (!missions.length) {
       list.append(textNode('p','Todavía no hay misiones. Crea una para comenzar.','ag-mission-empty'))
@@ -85,7 +87,7 @@ export function mountMissionManager(container) {
         : `Última ubicación: ${mission.latitude.toFixed(5)}, ${mission.longitude.toFixed(5)}`, 'ag-muted'))
       const actions = document.createElement('div')
       actions.className = 'ag-mission-buttons'
-      actions.append(button('Editar',()=>openForm(mission)),button('Eliminar',()=>{
+      actions.append(button('Mapa operativo',()=>{location.hash = `sar-mapa/${encodeURIComponent(mission.id)}`}),button('Editar',()=>openForm(mission)),button('Eliminar',()=>{
         if (!window.confirm('¿Eliminar esta misión local?')) return
         try {
           store.remove(mission.id)
