@@ -160,10 +160,15 @@ def main():
         e1, like = base_error(1, label)
         e2, _ = base_error(2, label)
         n1, n2, nlike = (len(x) * 2450 for x in (e1, e2, e1[like]))
-        s1 = score(np.square(e1, dtype=np.float64).sum((0, 1, 2)), n1)
-        s2 = score(np.square(e2, dtype=np.float64).sum((0, 1, 2)), n2)
+        sse1 = np.square(e1, dtype=np.float64).sum((0, 1, 2))
+        sse2 = np.square(e2, dtype=np.float64).sum((0, 1, 2))
+        s1 = score(sse1, n1)
+        s2 = score(sse2, n2)
         sl = score(np.square(e1[like], dtype=np.float64).sum((0, 1, 2)), nlike)
-        reference_rows.append({"reference": label, "F1": s1, "F2_tardio": s2, "F1_like": sl})
+        reference = {"reference": label, "F1": s1, "F2_tardio": s2, "F1_like": sl}
+        reference.update(zip((f"F1_{v}" for v in r14.VARS), np.sqrt(sse1 / n1)))
+        reference.update(zip((f"F2_tardio_{v}" for v in r14.VARS), np.sqrt(sse2 / n2)))
+        reference_rows.append(reference)
         by_reference = []
         _, keep1, _, y1 = fold_data(1)
         _, keep2, _, y2 = fold_data(2)
@@ -206,7 +211,9 @@ def main():
         label = row["reference"]
         base, _ = base_error(0, label)
         cells = len(base) * 2450
-        row["F0"] = score(np.square(base, dtype=np.float64).sum((0, 1, 2)), cells)
+        sse0 = np.square(base, dtype=np.float64).sum((0, 1, 2))
+        row["F0"] = score(sse0, cells)
+        row.update(zip((f"F0_{v}" for v in r14.VARS), np.sqrt(sse0 / cells)))
         selected = selections[label]
         stats = {}
         for trial in rows:
