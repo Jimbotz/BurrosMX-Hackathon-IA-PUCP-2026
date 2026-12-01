@@ -532,7 +532,7 @@ function navigate(focus) {
   const [fragment, query] = location.hash.slice(1).split('?')
   const [page = 'perfiles', id] = fragment.split('/').filter(Boolean)
   const bottomNav = document.querySelector('.bottom-nav')
-  bottomNav.hidden = ['perfiles', 'sar', 'sar-mapa'].includes(page)
+  bottomNav.hidden = ['perfiles', 'sar', 'sar-mapa', 'sar-meteo'].includes(page)
   selected = routes.get(id) || routes.get(lastRoute)
   if (page === 'ruta' || page === 'planificador') lastRoute = selected.id
   const area = routes.get(selected.areaId)
@@ -553,6 +553,9 @@ function navigate(focus) {
       break
     case 'sar-mapa':
       disposeSarMap = mountSearchMap(main, id)
+      break
+    case 'sar-meteo':
+      disposeSarMap = mountSearchMap(main, id, {weatherOnly: true})
       break
     case 'ruta':
     case 'planificador':

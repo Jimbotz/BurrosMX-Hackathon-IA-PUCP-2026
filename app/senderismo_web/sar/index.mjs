@@ -50,7 +50,7 @@ export function renderSarHome(container) {
       <article class="ag-stat">
         <span>Motor meteorológico</span>
         <strong>IA</strong>
-        <small>Integración SAR pendiente</small>
+        <small>Capas en mapa · API pendiente</small>
       </article>
 
     </section>
@@ -93,11 +93,8 @@ export function renderSarHome(container) {
         <article class="ag-action-card">
           <span class="ag-action-number">03</span>
           <h3>Análisis meteorológico</h3>
-          <p>
-            Evalúa temperatura, humedad y viento
-            durante la planificación de la misión.
-          </p>
-          <small>Integración pendiente</small>
+          <p>Consulta capas de temperatura, humedad y viento. El análisis por sector se integrará posteriormente.</p>
+          <a class="button secondary" href="#sar-meteo">Consultar capas →</a>
         </article>
 
         <article class="ag-action-card">
