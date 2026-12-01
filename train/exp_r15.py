@@ -14,7 +14,7 @@ from modelo import coarse_feats, windows, hour, hour_feats, grid, interp, static
 from modelo_r8 import normalized_context, oro_feats, terrain_plus  # noqa: E402
 from modelo_r9 import sx_feats  # noqa: E402
 from modelo_r14 import build, wind_extra  # noqa: E402
-from r15_objectives import distill_target, pretrain
+from r15_objectives import distill_target, pretrain, wind_band_operator, wind_band_rmse
 p = argparse.ArgumentParser()
 p.add_argument('--name', required=True)
 p.add_argument('--fold', type=int, default=0, help='0: 16–30 jun · 1: 1–15 jun · 2: 16–31 may')
@@ -80,7 +80,12 @@ p.add_argument('--teacher_wind_only',action='store_true')
 p.add_argument('--ssl_epochs',type=int,default=0)
 p.add_argument('--distill_band',choices=['all','low','high'],default='all')
 p.add_argument('--band_k',type=int,default=9)
+p.add_argument('--wind_band_weight', type=float, default=argparse.SUPPRESS,
+               help='ponderación adicional del RMSE de viento entre 20 y 60 km')
 a = p.parse_args()
+band_weight = getattr(a, 'wind_band_weight', 0.)
+assert np.isfinite(band_weight) and band_weight >= 0
+assert not band_weight or (a.vw == [0, 0, 1, 1] and a.loss == 'metric')
 assert a.ssl_epochs>=0 and a.band_k>0 and a.band_k%2==1
 assert a.distill_band=='all' or a.distill_r10
 assert not a.ssl_epochs or not a.day_r6, 'SSL actual presupone contexto sin flag diario'
@@ -244,6 +249,7 @@ REF = t32(np.sqrt(((clim_trn[htr[trn]] - Ytr[trn]) ** 2).mean((0, 1, 2))))  # RM
 
 if not a.ref_train: REF = t32(FIXED)
 VW = t32(np.array(a.vw) / np.mean(a.vw))
+wind_band = wind_band_operator(st['wrf_lats'], st['wrf_lons'], dev) if band_weight else None
 
 
 def loss_fn(pred, y, weight):
@@ -291,6 +297,9 @@ for ep in range(start_ep, a.epochs):
             ap = model.aux_pred() if a.aux_r9 > 0 else None
         ww=weights[b]; ww=(ww/ww.mean())[:,None,None,None]
         loss = loss_fn(pred.float(), y, ww)
+        if wind_band is not None:
+            uv_error = (pred[..., 2:].float() - y[..., 2:]) * (SC[2:] / REF[2:])
+            loss = loss + band_weight * wind_band_rmse(uv_error, ww, wind_band)
         if a.msloss_r10 > 0:   # mismas unidades normalizadas, en mapas promediados (3x3 ≈ 9 km, 9x9 ≈ 27 km)
             for k in (3, 9):
                 pool = lambda z: F.avg_pool2d(z.permute(0, 3, 1, 2), k, ceil_mode=True).permute(0, 2, 3, 1)

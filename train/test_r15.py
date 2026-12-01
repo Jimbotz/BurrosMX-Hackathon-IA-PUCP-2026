@@ -2,15 +2,34 @@
 import sys
 from pathlib import Path
 import numpy as np,torch
+from scipy.fft import dctn
 from torch import nn
-from r15_objectives import masked_loss,pretrain,distill_target
+from r15_objectives import masked_loss,pretrain,distill_target,wind_band_mask,wind_band_operator,wind_band_rmse
 from adaptativo_r15 import blend,diversity,metric,sse,weights,plus
 from ronda15 import NEW,META
 from modelo_r14 import build
 from modelo import static_feats
 
+def check_wind_band():
+    latitudes = np.linspace(-10.26, -8.4, 70)
+    longitudes = np.linspace(-78.03, -77.1, 35)
+    error = torch.randn(3, 70, 35, 2, requires_grad=True)
+    weight = torch.tensor([.5, 1., 1.5]).reshape(3, 1, 1, 1)
+    operator = wind_band_operator(latitudes, longitudes, 'cpu')
+    actual = wind_band_rmse(error, weight, operator)
+    mask = wind_band_mask(latitudes, longitudes)
+    transformed = dctn(error.detach().numpy(), axes=(1, 2), norm='ortho')
+    expected = np.sqrt((transformed[:, mask].astype(np.float64)**2 * weight.numpy()[:, 0]).sum((0, 1))
+                       / (3 * 70 * 35) + 1e-8).mean()
+    np.testing.assert_allclose(actual.item(), expected, rtol=1e-6)
+    actual.backward()
+    assert torch.isfinite(error.grad).all() and torch.count_nonzero(error.grad) > 0
+    assert wind_band_rmse(torch.ones_like(error), weight, operator).item() < .00011
+
+
 def main():
     torch.set_num_threads(2);rng=np.random.default_rng(15);torch.manual_seed(15)
+    check_wind_band()
     y=rng.normal(size=(3,70,35,4)).astype('f');t=y+rng.normal(size=y.shape).astype('f');alpha=.3
     lo=distill_target(y,t,alpha,'low');hi=distill_target(y,t,alpha,'high');all_=distill_target(y,t,alpha,'all');assert np.allclose(lo+hi-y,all_,atol=1e-6)
     assert np.allclose(distill_target(y,t,1,'high'),y)

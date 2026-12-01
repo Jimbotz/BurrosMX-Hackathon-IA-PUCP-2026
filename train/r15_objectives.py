@@ -6,6 +6,43 @@ from torch.nn import functional as F
 from scipy.ndimage import uniform_filter
 
 
+def wind_band_mask(latitudes, longitudes):
+    """Cosine modes with wavelengths from 20 to 60 km on the target grid."""
+    dy = 111.2 * abs(np.diff(latitudes).mean())
+    dx = 111.2 * np.cos(np.deg2rad(np.mean(latitudes))) * abs(np.diff(longitudes).mean())
+    height, width = len(latitudes), len(longitudes)
+    frequency = np.hypot(np.arange(height)[:, None] / (2 * height * dy),
+                         np.arange(width)[None, :] / (2 * width * dx))
+    return (frequency > 1 / 60) & (frequency <= 1 / 20)
+
+
+def wind_band_operator(latitudes, longitudes, device):
+    mask = wind_band_mask(latitudes, longitudes)
+    north, east = np.nonzero(mask)
+    if not len(north):
+        raise ValueError("La grilla no representa longitudes de onda de 20 a 60 km")
+    rows, columns = int(north.max()) + 1, int(east.max()) + 1
+
+    def basis(size, count):
+        modes = np.arange(count)[:, None]
+        pixels = np.arange(size)[None, :] + .5
+        values = np.sqrt(2 / size) * np.cos(np.pi / size * modes * pixels)
+        values[0] /= np.sqrt(2)
+        return torch.tensor(values, dtype=torch.float32, device=device)
+
+    return (basis(mask.shape[0], rows), basis(mask.shape[1], columns),
+            torch.tensor(mask[:rows, :columns], dtype=torch.float32, device=device))
+
+
+def wind_band_rmse(normalized_uv_error, sample_weight, operator):
+    north, east, mask = operator
+    residual = normalized_uv_error.permute(0, 3, 1, 2)
+    modes = north @ residual @ east.T
+    energy = (modes.square() * mask * sample_weight).sum((0, 2, 3))
+    pixels = residual.shape[0] * residual.shape[2] * residual.shape[3]
+    return (energy / pixels).add(1e-8).sqrt().mean()
+
+
 def distill_target(y, teacher, alpha, band='all', k=9):
     """All tensors NHWC, physical units, finite train rows only.
     low/high select a complementary part of the teacher minus label residual.
