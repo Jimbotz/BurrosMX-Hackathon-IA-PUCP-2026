@@ -2,6 +2,8 @@ import { compareDepartures } from './plan.mjs'
 import { fetchForecast, heading, mountExplorer, mountRanking, optionsFor, sourceField } from './secciones.mjs'
 import { downloadGpx, roundTrip } from './trazado.mjs'
 import { composerMarkup, mountComposer } from './combinar.mjs'
+import { renderProfiles } from './perfiles.mjs'
+import { renderSarHome } from './sar/index.mjs'
 
 const main = document.querySelector('main')
 const announcement = document.querySelector('#anuncio')
@@ -524,7 +526,9 @@ function navigate(focus) {
   map?.remove()
   map = mark = terrain = undefined
   const [fragment, query] = location.hash.slice(1).split('?')
-  const [page = 'inicio', id] = fragment.split('/').filter(Boolean)
+  const [page = 'perfiles', id] = fragment.split('/').filter(Boolean)
+  const bottomNav = document.querySelector('.bottom-nav')
+  bottomNav.hidden = page === 'perfiles' || page === 'sar'
   selected = routes.get(id) || routes.get(lastRoute)
   if (page === 'ruta' || page === 'planificador') lastRoute = selected.id
   const area = routes.get(selected.areaId)
@@ -537,6 +541,12 @@ function navigate(focus) {
     else link.removeAttribute('aria-current')
   })
   switch (page) {
+    case 'perfiles':
+      renderProfiles(main)
+      break
+    case 'sar':
+      renderSarHome(main)
+      break
     case 'ruta':
     case 'planificador':
       detail(selected, page === 'planificador', page === 'planificador' && !id)
@@ -571,7 +581,9 @@ function navigate(focus) {
       home()
   }
   const title = document.querySelector('#page-title')
-  document.title = page === 'inicio' ? 'Senda · Senderismo en Áncash' : `${title.textContent} · Senda`
+  document.title = page === 'perfiles'
+    ? 'AndesGuard AI · BurrosMX'
+    : `${title?.textContent || 'Inicio'} · AndesGuard AI`
   if (focus) {
     window.scrollTo(0, 0)
     title.focus({ preventScroll: true })

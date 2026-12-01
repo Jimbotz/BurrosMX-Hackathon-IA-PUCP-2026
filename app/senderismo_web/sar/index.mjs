@@ -1,0 +1,123 @@
+
+/**
+ * AndesSAR
+ * Módulo de búsqueda y rescate.
+ */
+
+export function renderSarHome(container) {
+  container.innerHTML = `
+    <section class="ag-sar-hero">
+      <div>
+        <p class="ag-eyebrow">
+          ANDESGUARD AI / ANDESSAR
+        </p>
+
+        <h1 id="page-title" tabindex="-1">
+          Centro de operaciones
+        </h1>
+
+        <p>
+          Planificación y apoyo meteorológico para
+          operaciones de búsqueda y rescate.
+        </p>
+
+        <span class="ag-model-tag">
+          Prototipo en desarrollo
+        </span>
+      </div>
+    </section>
+
+    <section class="ag-dashboard-stats">
+
+      <article class="ag-stat">
+        <span>Misiones activas</span>
+        <strong>0</strong>
+        <small>Sin misiones registradas</small>
+      </article>
+
+      <article class="ag-stat">
+        <span>Incidentes SOS</span>
+        <strong>—</strong>
+        <small>Servicio sin conectar</small>
+      </article>
+
+      <article class="ag-stat">
+        <span>Sectores de búsqueda</span>
+        <strong>0</strong>
+        <small>Sin sectores registrados</small>
+      </article>
+
+      <article class="ag-stat">
+        <span>Motor meteorológico</span>
+        <strong>IA</strong>
+        <small>Integración SAR pendiente</small>
+      </article>
+
+    </section>
+
+    <section class="ag-sar-actions">
+      <p class="eyebrow">HERRAMIENTAS OPERATIVAS</p>
+      <h2>Planifica tu operación</h2>
+
+      <div class="ag-action-grid">
+
+        <article class="ag-action-card">
+          <span class="ag-action-number">01</span>
+          <h3>Crear misión</h3>
+          <p>
+            Registra información sobre un incidente
+            y establece los objetivos de búsqueda.
+          </p>
+          <small>Próxima implementación</small>
+        </article>
+
+        <article class="ag-action-card">
+          <span class="ag-action-number">02</span>
+          <h3>Mapa operativo</h3>
+          <p>
+            Explora el terreno y delimita las áreas
+            de búsqueda y sus respectivos sectores.
+          </p>
+          <small>Próxima implementación</small>
+        </article>
+
+        <article class="ag-action-card">
+          <span class="ag-action-number">03</span>
+          <h3>Análisis meteorológico</h3>
+          <p>
+            Evalúa temperatura, humedad y viento
+            durante la planificación de la misión.
+          </p>
+          <small>Integración pendiente</small>
+        </article>
+
+        <article class="ag-action-card">
+          <span class="ag-action-number">04</span>
+          <h3>Ventanas operativas</h3>
+          <p>
+            Compara intervalos meteorológicos según
+            los límites definidos por cada equipo.
+          </p>
+          <small>Integración pendiente</small>
+        </article>
+
+      </div>
+    </section>
+
+    <aside class="ag-notice">
+      <strong>Alcance del prototipo</strong>
+      <p>
+        Esta interfaz no está conectada con servicios
+        oficiales de emergencia. Las estimaciones
+        meteorológicas serán herramientas de apoyo
+        y no garantías de seguridad operativa.
+      </p>
+    </aside>
+
+    <div class="ag-back">
+      <a href="#perfiles" class="button secondary">
+        ← Cambiar perfil
+      </a>
+    </div>
+  `;
+}

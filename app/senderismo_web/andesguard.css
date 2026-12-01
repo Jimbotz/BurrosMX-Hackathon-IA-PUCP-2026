@@ -1,0 +1,342 @@
+
+/* ===================================
+   ANDESGUARD AI - ESTILOS COMPARTIDOS
+   =================================== */
+
+.ag-welcome,
+.ag-sar-hero {
+  margin-top: 2rem;
+  border-radius: 26px;
+  overflow: hidden;
+  background: #153f36;
+  color: #ffffff;
+}
+
+.ag-welcome {
+  display: grid;
+  grid-template-columns: 1.1fr 1fr;
+  min-height: 360px;
+}
+
+.ag-welcome-content,
+.ag-sar-hero {
+  padding: clamp(1.5rem, 5vw, 3.5rem);
+}
+
+.ag-welcome-content {
+  align-self: center;
+}
+
+.ag-eyebrow {
+  font-size: .75rem;
+  font-weight: 800;
+  letter-spacing: .12em;
+  color: #b1d8c8;
+  margin-bottom: 1rem;
+}
+
+.ag-welcome h1,
+.ag-sar-hero h1 {
+  font-size: clamp(2.6rem, 5vw, 4.3rem);
+  line-height: 1.05;
+  margin-bottom: 1.2rem;
+}
+
+.ag-description,
+.ag-sar-hero p:not(.ag-eyebrow) {
+  color: #d8e9e1;
+  font-size: 1.05rem;
+  max-width: 48ch;
+}
+
+.ag-model-tag {
+  display: inline-block;
+  margin-top: 1.5rem;
+  padding: .5rem .8rem;
+  border: 1px solid #ffffff40;
+  border-radius: 8px;
+  color: #e0f4e9;
+  font-size: .8rem;
+}
+
+.ag-welcome-image {
+  position: relative;
+  min-height: 240px;
+}
+
+.ag-welcome-image img {
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  object-fit: cover;
+}
+
+.ag-welcome-image span {
+  position: absolute;
+  bottom: 1rem;
+  left: 1rem;
+  padding: .5rem .8rem;
+  background: #fffef9;
+  color: #172d24;
+  border-radius: 9px;
+  font-size: .8rem;
+  font-weight: 700;
+}
+
+/* SELECTOR DE PERFILES */
+
+.ag-profile-section,
+.ag-sar-actions {
+  margin-top: 3rem;
+}
+
+.ag-profile-section h2,
+.ag-sar-actions h2 {
+  margin: .5rem 0;
+}
+
+.ag-muted {
+  color: var(--muted);
+}
+
+.ag-profile-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.3rem;
+  margin-top: 1.5rem;
+}
+
+.ag-profile-card {
+  display: flex;
+  flex-direction: column;
+  background: var(--white);
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  overflow: hidden;
+  box-shadow: 0 6px 20px #172d2409;
+}
+
+.ag-profile-image {
+  width: 100%;
+  aspect-ratio: 2.4;
+  object-fit: cover;
+}
+
+.ag-profile-content {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  padding: 1.5rem;
+}
+
+.ag-profile-label {
+  color: #175343;
+  font-size: .75rem;
+  font-weight: 800;
+  letter-spacing: .1em;
+}
+
+.ag-sar-label {
+  color: #a66536;
+}
+
+.ag-profile-content h3 {
+  font-family: Fraunces, Georgia, serif;
+  font-size: 2rem;
+  margin: .6rem 0;
+}
+
+.ag-profile-content p {
+  color: var(--muted);
+}
+
+.ag-feature-list {
+  color: var(--muted);
+  padding-left: 1.2rem;
+  line-height: 1.9;
+  font-size: .92rem;
+  margin: 1.2rem 0;
+}
+
+.ag-profile-button {
+  margin-top: auto;
+  width: 100%;
+}
+
+.ag-sar-button {
+  background: #243e4b;
+  color: white;
+}
+
+.ag-sar-button:hover {
+  background: #162c37;
+}
+
+/* MODELO METEOROLÓGICO */
+
+.ag-model-info {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2rem;
+  padding: 2rem;
+  margin-top: 2rem;
+  border-radius: 20px;
+  border: 1px solid var(--line);
+  background: var(--soft);
+}
+
+.ag-model-info h2 {
+  margin: .5rem 0;
+}
+
+.ag-resolution {
+  display: flex;
+  align-items: center;
+  gap: 1.3rem;
+  white-space: nowrap;
+}
+
+.ag-resolution div {
+  display: flex;
+  flex-direction: column;
+}
+
+.ag-resolution strong {
+  font-family: Fraunces, Georgia, serif;
+  font-size: 2.5rem;
+  color: var(--green);
+}
+
+.ag-resolution span {
+  font-size: .85rem;
+  color: var(--muted);
+}
+
+/* CENTRO DE OPERACIONES SAR */
+
+.ag-sar-hero {
+  background: linear-gradient(125deg, #182d38, #275963);
+}
+
+.ag-dashboard-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1rem;
+  margin-top: 1.5rem;
+}
+
+.ag-stat,
+.ag-action-card {
+  padding: 1.4rem;
+  background: var(--white);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+}
+
+.ag-stat {
+  display: flex;
+  flex-direction: column;
+  gap: .4rem;
+}
+
+.ag-stat span,
+.ag-stat small {
+  color: var(--muted);
+}
+
+.ag-stat span {
+  font-size: .9rem;
+  font-weight: 700;
+}
+
+.ag-stat strong {
+  font-size: 2.4rem;
+  color: #243e4b;
+}
+
+.ag-action-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+  margin-top: 1.5rem;
+}
+
+.ag-action-card {
+  display: flex;
+  flex-direction: column;
+  gap: .8rem;
+}
+
+.ag-action-number {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  background: #e6efec;
+  color: #175343;
+  font-weight: 800;
+}
+
+.ag-action-card p,
+.ag-action-card small {
+  color: var(--muted);
+}
+
+.ag-action-card small {
+  margin-top: auto;
+  font-weight: 700;
+}
+
+.ag-notice {
+  background: #f7e8cf;
+  color: #67451b;
+  border-radius: 14px;
+  padding: 1.2rem;
+  margin-top: 2rem;
+}
+
+.ag-notice p {
+  margin-top: .4rem;
+  font-size: .9rem;
+}
+
+.ag-back {
+  margin-top: 1.5rem;
+}
+
+/* DISEÑO ADAPTABLE A CELULARES */
+
+@media (max-width: 760px) {
+  .ag-welcome {
+    grid-template-columns: 1fr;
+  }
+
+  .ag-welcome-image {
+    min-height: 200px;
+  }
+
+  .ag-profile-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .ag-dashboard-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .ag-action-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .ag-model-info {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+
+@media (max-width: 380px) {
+  .ag-dashboard-stats {
+    grid-template-columns: 1fr;
+  }
+}

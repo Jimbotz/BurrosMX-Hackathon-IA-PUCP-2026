@@ -1,8 +1,8 @@
-const CACHE = 'senda-v4'
+const CACHE = 'senda-andesguard-v1'
 const STATIC = [
   './', 'index.html', 'estilos.css', 'app.js', 'plan.mjs', 'rutas.json', 'creditos.html', 'region.json',
   'manifest.json', 'icono.svg', 'icono-192.png', 'icono-512.png',
-  'fonts/dm-sans.woff2', 'fonts/fraunces.woff2', 'vendor/leaflet.js', 'vendor/leaflet.css',
+  'fonts/dm-sans.woff2', 'fonts/fraunces.woff2', 'vendor/leaflet.js','perfiles.mjs','andesguard.css','sar/index.mjs', 'vendor/leaflet.css',
   'vendor/maplibre-gl.js', 'vendor/maplibre-gl.css', 'terreno.mjs', 'secciones.mjs', 'combinar.mjs', 'trazado.mjs',
   ...['laguna69', 'churup', 'paron', 'wilcacocha', 'pastoruri'].flatMap(id =>
     [`fotos/${id}.webp`, `mapas/${id}.webp`])

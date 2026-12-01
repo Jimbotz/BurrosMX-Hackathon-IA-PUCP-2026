@@ -1,16 +1,26 @@
 {
   "id": "./",
-  "name": "Senda · Senderismo en Áncash",
-  "short_name": "Senda",
+  "name": "AndesGuard AI",
+  "short_name": "AndesGuard",
   "lang": "es-PE",
-  "description": "Rutas de Áncash y pronóstico de montaña de BurrosMX",
-  "start_url": "./",
+  "description": "Inteligencia meteorológica para senderismo y búsqueda y rescate en los Andes.",
+  "start_url": "./#perfiles",
   "scope": "./",
   "display": "standalone",
   "background_color": "#f8f7f1",
-  "theme_color": "#f8f7f1",
+  "theme_color": "#175343",
   "icons": [
-    {"src": "icono-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
-    {"src": "icono-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"}
+    {
+      "src": "icono-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icono-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
   ]
 }
