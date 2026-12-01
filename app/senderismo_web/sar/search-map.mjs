@@ -1,6 +1,7 @@
 import {createMissionStore} from './mission-store.mjs'
 import {REGION,inRegion,buildSearchPlan} from './search-geometry.mjs'
 import {mountWeatherLayer} from './weather-map.mjs'
+import {mountSectorAnalysis} from './sector-weather-ui.mjs'
 const areaLabel=a=>a<.001?`${Math.round(a*1e6)} m²`:`${a.toFixed(3)} km²`
 
 export function mountSearchMap(container, missionId, {weatherOnly = false} = {}) {
@@ -28,9 +29,11 @@ export function mountSearchMap(container, missionId, {weatherOnly = false} = {})
       <p class="ag-muted">${weatherOnly ? 'Vista de consulta. Solo se muestran geometrías guardadas.' : 'Guarda antes de salir: los cambios no guardados se descartan.'} El zoom superior a 13 amplía digitalmente la imagen, sin añadir detalle satelital.</p>
     </aside></div>
     <section class="panel ag-sector-panel"><h2>Sectores de búsqueda</h2><p id="ag-area-summary"></p><div id="ag-sector-list"></div></section>
+    <section id="ag-sector-weather" class="panel ag-sector-weather" ${weatherOnly ? '' : 'hidden'}></section>
   </section>`
   const $=id=>container.querySelector('#'+id), msg=t=>{$('ag-map-message').textContent=t}
   const select=$('ag-map-mission'), grid=$('ag-grid-size'), L=globalThis.L
+  let analysis
   let store, map, layers, mission, point=null, vertices=[], plan=null, mode='idle', dirty=false, outside=false
   const buttons=['ag-mark-position','ag-draw-area','ag-undo-vertex','ag-finish-area','ag-clear-area','ag-save-plan','ag-export-plan']
   const disable=()=>{for(const id of buttons) $(id).disabled=true;grid.disabled=true;select.disabled=true}
@@ -68,6 +71,7 @@ export function mountSearchMap(container, missionId, {weatherOnly = false} = {})
     point=mission.latitude==null||mission.longitude==null?null:[mission.longitude,mission.latitude];outside=!!point&&!inRegion(point)
     plan=mission.search_plan??null;vertices=[];mode='idle';dirty=false;grid.value=String(plan?.grid??3)
     render()
+    analysis?.refresh()
     if(plan)map.fitBounds(L.geoJSON(plan.geometry).getBounds(),{padding:[25,25],maxZoom:16})
     else if(point&&!outside)map.setView([point[1],point[0]],12)
     else map.fitBounds([[south,west],[north,east]])
@@ -87,5 +91,8 @@ export function mountSearchMap(container, missionId, {weatherOnly = false} = {})
   act('ag-export-plan',()=>{const data={type:'FeatureCollection',features:plan.sectors.map(s=>({type:'Feature',geometry:s.geometry,properties:{id:s.id,mission_id:mission.id,area_km2:s.area_km2}}))};const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/geo+json'}));const a=document.createElement('a');a.href=url;a.download='sectores-sar.geojson';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)})
   let disposeWeather
   try{if(weatherOnly)disposeWeather=mountWeatherLayer(container,map,L,REGION)}catch(e){$('ag-weather-panel').textContent='No se pudo iniciar la capa meteorológica: '+e.message}
-  return ()=>{disposeWeather?.();map?.remove()}
+  if(weatherOnly && disposeWeather){
+    try{analysis=mountSectorAnalysis(container,{getMission:()=>mission,getQuery:disposeWeather.getQuery,getTimes:disposeWeather.getTimes,region:REGION})}catch(e){$('ag-sector-weather').textContent='No se pudo iniciar el análisis: '+e.message}
+  }
+  return ()=>{analysis?.dispose();disposeWeather?.();map?.remove()}
 }

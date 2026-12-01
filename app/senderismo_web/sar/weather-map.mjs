@@ -36,5 +36,8 @@ export function mountWeatherLayer(container,map,L,region){
   }
   $('ag-w-load').addEventListener('click',load);$('ag-w-clear').addEventListener('click',()=>{enabled=false;clear()});toggle.addEventListener('click',()=>{if(active){source.value=active.source==='ia'?'gfs':'ia';load()}})
   opacity.addEventListener('input',()=>{$('ag-w-opacity-value').textContent=`${opacity.value}%`;group.eachLayer(layer=>layer.setStyle({fillOpacity:Number(opacity.value)/100}))})
-  return ()=>{disposed=true;enabled=false;clear();group.remove();renderer.remove()}
+  const dispose=()=>{disposed=true;enabled=false;clear();group.remove();renderer.remove()}
+  dispose.getQuery=query
+  dispose.getTimes=()=>[0,4,8,12,16,20,23].map(h=>new Date(+base+h*3600000).toISOString())
+  return dispose
 }

@@ -93,8 +93,8 @@ export function renderSarHome(container) {
         <article class="ag-action-card">
           <span class="ag-action-number">03</span>
           <h3>Análisis meteorológico</h3>
-          <p>Consulta capas de temperatura, humedad y viento. El análisis por sector se integrará posteriormente.</p>
-          <a class="button secondary" href="#sar-meteo">Consultar capas →</a>
+          <p>Consulta capas y estadísticas de temperatura, humedad y viento por sector.</p>
+          <a class="button secondary" href="#sar-meteo">Consultar meteorología →</a>
         </article>
 
         <article class="ag-action-card">

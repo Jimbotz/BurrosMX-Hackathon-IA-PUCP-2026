@@ -1,4 +1,4 @@
-const CACHE = 'senda-andesguard-v4-1'
+const CACHE = 'senda-andesguard-v5'
 
 const STATIC = [
   './',
@@ -25,6 +25,9 @@ const STATIC = [
   'sar/weather-grid.mjs',
   'sar/weather-map.mjs',
   'sar/weather-map.css',
+  'sar/sector-weather.mjs',
+  'sar/sector-weather-ui.mjs',
+  'sar/sector-weather.css',
 
   // PWA
   'manifest.json',
