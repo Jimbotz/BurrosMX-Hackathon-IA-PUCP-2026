@@ -1,11 +1,57 @@
-const CACHE = 'senda-andesguard-v1'
+const CACHE = 'senda-andesguard-v2'
+
 const STATIC = [
-  './', 'index.html', 'estilos.css', 'app.js', 'plan.mjs', 'rutas.json', 'creditos.html', 'region.json',
-  'manifest.json', 'icono.svg', 'icono-192.png', 'icono-512.png',
-  'fonts/dm-sans.woff2', 'fonts/fraunces.woff2', 'vendor/leaflet.js','perfiles.mjs','andesguard.css','sar/index.mjs', 'vendor/leaflet.css',
-  'vendor/maplibre-gl.js', 'vendor/maplibre-gl.css', 'terreno.mjs', 'secciones.mjs', 'combinar.mjs', 'trazado.mjs',
-  ...['laguna69', 'churup', 'paron', 'wilcacocha', 'pastoruri'].flatMap(id =>
-    [`fotos/${id}.webp`, `mapas/${id}.webp`])
+  './',
+  'index.html',
+  'estilos.css',
+  'app.js',
+  'plan.mjs',
+  'rutas.json',
+  'creditos.html',
+  'region.json',
+
+  // AndesGuard AI
+  'perfiles.mjs',
+  'andesguard.css',
+
+  // AndesSAR
+  'sar/index.mjs',
+  'sar/mission-store.mjs',
+  'sar/mission-ui.mjs',
+  'sar/missions.css',
+
+  // PWA
+  'manifest.json',
+  'icono.svg',
+  'icono-192.png',
+  'icono-512.png',
+
+  // Fuentes
+  'fonts/dm-sans.woff2',
+  'fonts/fraunces.woff2',
+
+  // Mapas
+  'vendor/leaflet.js',
+  'vendor/leaflet.css',
+  'vendor/maplibre-gl.js',
+  'vendor/maplibre-gl.css',
+
+  // Módulos existentes
+  'terreno.mjs',
+  'secciones.mjs',
+  'combinar.mjs',
+  'trazado.mjs',
+
+  ...[
+    'laguna69',
+    'churup',
+    'paron',
+    'pastoruri',
+    'wilcacocha'
+  ].flatMap(id => [
+    `fotos/${id}.webp`,
+    `mapas/${id}.webp`
+  ])
 ]
 
 self.addEventListener('install', event => {

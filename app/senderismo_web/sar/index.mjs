@@ -1,4 +1,4 @@
-
+import { mountMissionManager } from './mission-ui.mjs'
 /**
  * AndesSAR
  * Módulo de búsqueda y rescate.
@@ -31,8 +31,8 @@ export function renderSarHome(container) {
 
       <article class="ag-stat">
         <span>Misiones activas</span>
-        <strong>0</strong>
-        <small>Sin misiones registradas</small>
+        <strong id="ag-active-missions">0</strong>
+        <small>Misiones actualmente en curso</small>
       </article>
 
       <article class="ag-stat">
@@ -63,12 +63,21 @@ export function renderSarHome(container) {
 
         <article class="ag-action-card">
           <span class="ag-action-number">01</span>
+
           <h3>Crear misión</h3>
+
           <p>
             Registra información sobre un incidente
             y establece los objetivos de búsqueda.
           </p>
-          <small>Próxima implementación</small>
+
+          <button
+            type="button"
+            class="button primary"
+            id="ag-create-mission"
+          >
+            + Nueva misión
+          </button>
         </article>
 
         <article class="ag-action-card">
@@ -104,6 +113,12 @@ export function renderSarHome(container) {
       </div>
     </section>
 
+    <section
+      id="ag-missions"
+      class="ag-missions"
+      aria-label="Gestión de misiones"
+    ></section>
+
     <aside class="ag-notice">
       <strong>Alcance del prototipo</strong>
       <p>
@@ -120,4 +135,5 @@ export function renderSarHome(container) {
       </a>
     </div>
   `;
+  mountMissionManager(container);
 }
