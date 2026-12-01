@@ -247,7 +247,34 @@ def main():
                                    score=float(1-(rmse/r14.REF).mean()) if not any(covers_wind_only(n) for n in ns)
                                    else float("nan"),
                                    wind=float(1-(rmse[2:]/r14.REF[2:]).mean()), **dict(zip(r14.VARS, rmse))))
-    pd.DataFrame(standalone).to_csv(out / "individuales.csv", index=False)
+    individual = pd.DataFrame(standalone)
+    individual.to_csv(out / "individuales.csv", index=False)
+    direct = []
+    for row in standalone:
+        name, f = row["name"], row["fold"]
+        control = R15_META.get(name, {}).get("control")
+        if name.startswith("r14_"):
+            if "_matrix_s" in name or "_rotation_s" in name:
+                control = name.replace("_matrix_s", "_addctrl_s").replace("_rotation_s", "_addctrl_s")
+            elif name == "r14_warp_windteacher":
+                control = "r14_warp_addctrl_s0"
+            elif name == "r14_moe_matrix_distill":
+                control = "r12_moe_unet_distill"
+            elif "_unet_distill_" in name:
+                control = name.replace("_unet_distill_", "_a3_")
+        if not control or control not in names_by_fold[f]:
+            continue
+        _, keep, _, y = fold_data(f, use_late=False)
+        error = prediction((control,), f, keep) - y[keep]
+        rmse = np.sqrt(np.square(error, dtype=np.float64).mean((0, 1, 2)))
+        wind_only = covers_wind_only(name)
+        base = float(1 - (rmse[2:] / r14.REF[2:]).mean()) if wind_only else float(1 - (rmse / r14.REF).mean())
+        value = row["wind"] if wind_only else row["score"]
+        direct.append(dict(variant=name, control=control, fold=f, metric="viento" if wind_only else "global",
+                           score=value, control_score=base, delta=value - base))
+    pd.DataFrame(direct, columns=["variant", "control", "fold", "metric", "score", "control_score", "delta"]).to_csv(
+        out / "controles_emparejados.csv", index=False,
+    )
     print(json.dumps(selections, indent=2, ensure_ascii=False), flush=True)
 
 
