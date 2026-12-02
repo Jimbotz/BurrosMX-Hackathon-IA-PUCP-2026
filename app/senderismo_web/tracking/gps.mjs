@@ -8,6 +8,14 @@ export const DEFAULTS = {
   maxAccuracyM: 30,         // lecturas menos precisas se descartan y marcan la señal como débil
   maxSpeedMps: 30,          // saltos más rápidos que esto (descontando la precisión) son inválidos
   signalTimeoutMs: 30_000,  // sin lecturas durante este tiempo, la señal se considera perdida
+  // Ahorro de batería: tras `stillAfterMs` sin alejarse más de `stillRadiusM`, apaga el GPS y lo
+  // vuelve a encender cada `idleIntervalMs` para comprobar si hubo movimiento.
+  powerSave: true,
+  stillRadiusM: 15,
+  stillAfterMs: 120_000,
+  idleIntervalMs: 60_000,
+  lowBatteryPercent: 20,         // con batería igual o menor, registra como máximo cada `lowBatteryIntervalMs`
+  lowBatteryIntervalMs: 15_000,
 }
 
 let batteryManager = null
@@ -28,12 +36,13 @@ export const webProvider = {
 }
 
 const ERRORS = { 0: 'unsupported', 1: 'permission_denied', 2: 'unavailable', 3: 'timeout' }
-const blank = () => ({ status: 'idle', signal: null, error: null, lastPosition: null })
+const blank = () => ({ status: 'idle', signal: null, error: null, lastPosition: null, power: 'normal' })
 
 let state = blank()
 let options = DEFAULTS
 let provider = webProvider
 let stopWatch = null, watchdog = null, lastAccepted = null, lastFixAt = 0
+let idleTimer = null, anchor = null, stillSince = 0
 const positionSubscribers = new Set()
 const stateSubscribers = new Set()
 
@@ -47,6 +56,8 @@ function release() {
   stopWatch = null
   clearInterval(watchdog)
   watchdog = null
+  clearTimeout(idleTimer)
+  idleTimer = null
 }
 
 function watch() {
@@ -80,9 +91,26 @@ function toPosition({ coords: c, timestamp }) {
   }
 }
 
-function isJump(a, b, seconds) {
-  const distance = metres([a.longitude, a.latitude], [b.longitude, b.latitude])
-  return distance - a.accuracy_m - b.accuracy_m > options.maxSpeedMps * seconds
+const distance = (a, b) => metres([a.longitude, a.latitude], [b.longitude, b.latitude])
+const isJump = (a, b, seconds) => distance(a, b) - a.accuracy_m - b.accuracy_m > options.maxSpeedMps * seconds
+
+function goIdle() {
+  release()
+  if (state.power !== 'idle') setState({ power: 'idle' })
+  idleTimer = setTimeout(() => {
+    idleTimer = null
+    if (state.status === 'tracking') watch()
+  }, options.idleIntervalMs)
+}
+
+function checkStillness(position) {
+  if (!anchor || distance(anchor, position) > Math.max(options.stillRadiusM, position.accuracy_m)) {
+    anchor = position
+    stillSince = Date.parse(position.recorded_at)
+    if (state.power === 'idle') setState({ power: 'normal' })  // se movió: vuelve al registro continuo
+  } else if (state.power === 'idle' || Date.parse(position.recorded_at) - stillSince >= options.stillAfterMs) {
+    goIdle()
+  }
 }
 
 function onFix(raw) {
@@ -96,19 +124,22 @@ function onFix(raw) {
   }
   if (lastAccepted) {
     const seconds = (Date.parse(position.recorded_at) - Date.parse(lastAccepted.recorded_at)) / 1000
+    const lowBattery = position.battery_percent !== null && position.battery_percent <= options.lowBatteryPercent
+    const interval = lowBattery ? Math.max(options.minIntervalMs, options.lowBatteryIntervalMs) : options.minIntervalMs
     // Descarta duplicados, lecturas fuera de orden y las que llegan antes del intervalo.
-    if (seconds * 1000 < options.minIntervalMs || isJump(lastAccepted, position, seconds)) return
+    if (seconds * 1000 < interval || isJump(lastAccepted, position, seconds)) return
   }
   lastAccepted = position
   setState({ signal: 'ok', error: null, lastPosition: position })
   for (const callback of positionSubscribers) callback(position)
+  if (options.powerSave && state.status === 'tracking') checkStillness(position)
 }
 
 function onError(error) {
   const code = ERRORS[error.code] ?? 'unavailable'
   if (code === 'permission_denied' || code === 'unsupported') {
     release()
-    setState({ status: 'idle', signal: null, error: code })
+    setState({ status: 'idle', signal: null, error: code, power: 'normal' })
   } else setState({ signal: 'lost', error: code })
 }
 
@@ -117,6 +148,7 @@ export function startTracking(opts = {}) {
   options = { ...DEFAULTS, ...opts }
   provider = opts.provider ?? webProvider
   lastAccepted = null
+  anchor = null
   setState({ ...blank(), status: 'tracking' })
   watch()
 }
@@ -124,18 +156,19 @@ export function startTracking(opts = {}) {
 export function pauseTracking() {
   if (state.status !== 'tracking') return
   release()
-  setState({ status: 'paused', signal: null })
+  setState({ status: 'paused', signal: null, power: 'normal' })
 }
 
 export function resumeTracking() {
   if (state.status !== 'paused') return
+  anchor = null
   setState({ status: 'tracking' })
   watch()
 }
 
 export function stopTracking() {
   release()
-  if (state.status !== 'idle') setState({ status: 'idle', signal: null, error: null })
+  if (state.status !== 'idle') setState({ status: 'idle', signal: null, error: null, power: 'normal' })
 }
 
 export const getTrackingState = () => state
