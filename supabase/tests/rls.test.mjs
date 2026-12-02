@@ -56,8 +56,9 @@ assert.equal((await as('A', `update profiles set display_name = 'X' where id = $
 
 // Excursión: el dueño queda como integrante que comparte.
 await as('A', `insert into expeditions (id, route_id) values ($1, 'laguna69')`, [E])
-await as('B', `insert into expedition_members (expedition_id, sharing_enabled) values ($1, true)`, [E])
-await as('C', `insert into expedition_members (expedition_id) values ($1)`, [E])
+// Supabase (PostgREST) inserta con RETURNING: la fila nueva debe ser visible para quien se une.
+await as('B', `insert into expedition_members (expedition_id, sharing_enabled) values ($1, true) on conflict do nothing returning *`, [E])
+await as('C', `insert into expedition_members (expedition_id) values ($1) returning *`, [E])
 assert.deepEqual((await as('A', 'select user_id, sharing_enabled from expedition_members order by user_id')).map(r => r.sharing_enabled), [true, true, false])
 await fails('A', `update expeditions set owner_id = $1 where id = $2`, [ids.B, E], /permission denied/)
 
