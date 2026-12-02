@@ -56,7 +56,7 @@ No implementar de nuevo el GPS/SOS, el backend ni el modelo. No fusionar las otr
 | Controles junto al mapa, centrado, ampliación, selección y tarjetas móviles | Fase 8.8; usuario reporta funcionamiento correcto; publicar antes del relevo |
 | APK debug y mapas empaquetados | Compilación e instalación en emulador comprobadas; ~89 MiB |
 | Informes SAR | Vista previa, informe JSON y sectores GeoJSON |
-| Exportación nativa fiable | Pendiente; GeoJSON web no implica que la descarga Blob funcione en Android |
+| Exportación nativa | Selector de destino y menú de compartir de Android para JSON y GeoJSON |
 | GPS, Supabase, SOS, pronóstico real, ventanas Senda | Pendiente de integración con responsables respectivos |
 | Identidad gráfica final, release, pruebas en dispositivo físico | Pendiente |
 
@@ -144,7 +144,7 @@ La vista previa identifica el modo sintético, histórico o actual. Las evaluaci
 
 ### B. Exportación Android
 
-Verificar descarga web de GeoJSON/JSON y resolver Android de forma explícita (p. ej. plugin Capacitor Filesystem y Share compatible con v8, tras revisar sus versiones y permisos). Mantener fallback web; usar archivos temporales/caché para compartir, no almacenamiento amplio ni datos sensibles. Probar que otro visor realmente abre el archivo, cancelar diálogo, errores y no duplicación de archivos. No introducir plugins sin necesidad ni implementar GPS.
+En Android, **Exportar** abre el selector del sistema para elegir dónde guardar el archivo. **Compartir** abre el menú de Android con una copia en caché y acceso de lectura para la aplicación elegida. Cerrar cualquiera de los diálogos permite seguir usando la vista previa. En web se mantiene la descarga y se muestra **Compartir** cuando el navegador admite compartir ese tipo de archivo.
 
 ### C. Cierre de presentación y regresión
 

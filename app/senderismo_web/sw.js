@@ -1,4 +1,4 @@
-const CACHE = 'senda-andesguard-v8-9-sar-report'
+const CACHE = 'senda-andesguard-v8-10-sar-files'
 
 const STATIC = [
   './',

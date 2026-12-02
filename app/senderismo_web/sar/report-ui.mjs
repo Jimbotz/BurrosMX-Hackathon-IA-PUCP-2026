@@ -3,7 +3,7 @@ import {createEquipmentStore, TYPES} from './equipment-store.mjs'
 import {rememberMission, resolveMission} from './navigation.mjs'
 import {SOURCES} from './operational-windows.mjs'
 import {createReport, reportEvaluationSelection, REPORT_NOTICE, WEATHER_LABELS} from './report.mjs'
-import {exportSarFile} from './export-file.mjs'
+import {canShareSarFile, exportMessages, exportSarFile} from './export-file.mjs'
 
 const peru = new Intl.DateTimeFormat('es-PE', {timeZone: 'America/Lima', dateStyle: 'short', timeStyle: 'short'})
 const date = iso => peru.format(new Date(iso))
@@ -86,6 +86,8 @@ export function mountSarReport(container, missionId) {
       <div class="ag-ops-actions">
         <button class="button primary" type="button" id="ag-report-json">Exportar informe JSON</button>
         <button class="button secondary" type="button" id="ag-report-geojson">Exportar sectores GeoJSON</button>
+        <button class="button secondary" type="button" id="ag-report-share-json" hidden>Compartir informe JSON</button>
+        <button class="button secondary" type="button" id="ag-report-share-geojson" hidden>Compartir sectores GeoJSON</button>
       </div>
       <p role="status" id="ag-report-status"></p>
     </section>
@@ -95,15 +97,23 @@ export function mountSarReport(container, missionId) {
   const selector = id => container.querySelector(`#ag-report-${id}`)
   const mission = selector('mission'), sector = selector('sector'), gear = selector('equipment')
   const preview = selector('preview'), status = selector('status'), json = selector('json'), geo = selector('geojson')
+  const shareJson = selector('share-json'), shareGeo = selector('share-geojson')
+  const jsonFile = ['informe-sar.json', 'application/json']
+  const geoFile = ['sectores-sar.geojson', 'application/geo+json']
+  shareJson.hidden = !canShareSarFile(...jsonFile)
+  shareGeo.hidden = !canShareSarFile(...geoFile)
   let missions = [], profiles = [], report = null, exporting = false
 
   const selected = () => missions.find(item => item.id === mission.value)
+  const updateActions = () => {
+    json.disabled = shareJson.disabled = exporting || !report
+    geo.disabled = shareGeo.disabled = exporting || !report?.sectors.features.length
+  }
   const render = (value, message = '') => {
     report = value
     preview.hidden = !report
     status.textContent = message
-    json.disabled = exporting || !report
-    geo.disabled = exporting || !report?.sectors.features.length
+    updateActions()
     if (report) renderPreview(preview, report)
   }
   const build = () => createReport({
@@ -128,7 +138,7 @@ export function mountSarReport(container, missionId) {
     const {generated_at, ...content} = value
     return JSON.stringify(content)
   }
-  async function exportFile(geojson) {
+  async function exportFile(geojson, action) {
     if (!report || exporting) return
     try {
       const fresh = build()
@@ -137,16 +147,15 @@ export function mountSarReport(container, missionId) {
         return
       }
       exporting = true
-      json.disabled = geo.disabled = true
-      const file = geojson ? ['sectores-sar.geojson', 'application/geo+json', report.sectors]
-        : ['informe-sar.json', 'application/json', report]
-      await exportSarFile(...file)
+      updateActions()
+      status.textContent = ''
+      const result = await exportSarFile(...(geojson ? geoFile : jsonFile), geojson ? report.sectors : report, action)
+      status.textContent = exportMessages[result] ?? ''
     } catch (error) {
       status.textContent = error.message
     } finally {
       exporting = false
-      json.disabled = !report
-      geo.disabled = !report?.sectors.features.length
+      updateActions()
     }
   }
   try {
@@ -161,6 +170,8 @@ export function mountSarReport(container, missionId) {
   }
   mission.onchange = changeMission
   sector.onchange = gear.onchange = update
-  json.onclick = () => exportFile(false)
-  geo.onclick = () => exportFile(true)
+  json.onclick = () => exportFile(false, 'save')
+  geo.onclick = () => exportFile(true, 'save')
+  shareJson.onclick = () => exportFile(false, 'share')
+  shareGeo.onclick = () => exportFile(true, 'share')
 }

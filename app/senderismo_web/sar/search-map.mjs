@@ -1,9 +1,10 @@
 import {createMissionStore} from './mission-store.mjs'
-import {REGION,inRegion,buildSearchPlan} from './search-geometry.mjs'
+import {REGION,inRegion,buildSearchPlan,sectorGeoJSON} from './search-geometry.mjs'
 import {mountWeatherLayer} from './weather-map.mjs'
 import {mountSectorAnalysis} from './sector-weather-ui.mjs'
 import {resolveMission,rememberMission} from './navigation.mjs'
 import {resolveSector,sectorStyle,mapControls} from './map-interaction.mjs'
+import {canShareSarFile, exportMessages, exportSarFile} from './export-file.mjs'
 const areaLabel=a=>a<.001?`${Math.round(a*1e6)} m²`:`${a.toFixed(3)} km²`
 
 export function mountSearchMap(container, missionId, {weatherOnly = false} = {}) {
@@ -35,6 +36,7 @@ export function mountSearchMap(container, missionId, {weatherOnly = false} = {})
       <label>Divisiones por eje<select id="ag-grid-size"><option value="2">2 × 2</option><option value="3" selected>3 × 3</option><option value="4">4 × 4</option><option value="5">5 × 5</option></select></label>
       <button type="button" class="button primary" id="ag-save-plan">Guardar cambios</button>
       <button type="button" class="button secondary" id="ag-export-plan">Exportar sectores GeoJSON</button>
+      <button type="button" class="button secondary" id="ag-share-plan" hidden>Compartir sectores GeoJSON</button>
       </div>
       <button type="button" id="ag-switch-map" class="button secondary">${weatherOnly ? 'Editar área en mapa operativo' : 'Consultar meteorología →'}</button>
       <p class="ag-muted">${weatherOnly ? 'Vista de consulta. Solo se muestran geometrías guardadas.' : 'Guarda antes de salir: los cambios no guardados se descartan.'} El zoom superior a 13 amplía digitalmente la imagen, sin añadir detalle satelital.</p>
@@ -44,10 +46,14 @@ export function mountSearchMap(container, missionId, {weatherOnly = false} = {})
   </section>`
   const $=id=>container.querySelector('#'+id), msg=t=>{$('ag-map-message').textContent=t}
   const select=$('ag-map-mission'), grid=$('ag-grid-size'), L=globalThis.L
+  const geoFile = ['sectores-sar.geojson', 'application/geo+json']
+  const exportButton = $('ag-export-plan'), shareButton = $('ag-share-plan'), message = $('ag-map-message')
+  shareButton.hidden = !canShareSarFile(...geoFile)
+  let exporting = false
   let analysis, selectedSector=null, expanded=false, frame=0
   const sectorLayers=new Map(), sectorButtons=new Map()
   let store, map, layers, mission, point=null, vertices=[], plan=null, mode='idle', dirty=false, outside=false
-  const buttons=['ag-mark-position','ag-draw-area','ag-undo-vertex','ag-finish-area','ag-clear-area','ag-save-plan','ag-export-plan']
+  const buttons=['ag-mark-position','ag-draw-area','ag-undo-vertex','ag-finish-area','ag-clear-area','ag-save-plan','ag-export-plan','ag-share-plan']
   const disable=()=>{for(const id of buttons) $(id).disabled=true;grid.disabled=true;select.disabled=true}
   const disableView=()=>{disable();for(const id of ['ag-map-center','ag-map-expand','ag-switch-map']) $(id).disabled=true}
   const [west,south,east,north]=REGION
@@ -76,8 +82,9 @@ export function mountSearchMap(container, missionId, {weatherOnly = false} = {})
     const list=$('ag-sector-list');list.replaceChildren()
     for(const s of plan?.sectors??[]){const item=document.createElement('button');item.type='button';item.className='button secondary';item.textContent=`${s.id} · ${areaLabel(s.area_km2)}`;item.addEventListener('click',()=>{if(mode==='idle')chooseSector(s.id,true)});sectorButtons.set(s.id,item);list.append(item)}
     const controls=mapControls({hasMission:!!mission,mode,vertexCount:vertices.length,hasPlan:!!plan,dirty,outside,weatherOnly})
-    const controlIds={mark:'ag-mark-position',draw:'ag-draw-area',undo:'ag-undo-vertex',finish:'ag-finish-area',clear:'ag-clear-area',save:'ag-save-plan',export:'ag-export-plan'}
+    const controlIds={mark:'ag-mark-position',draw:'ag-draw-area',undo:'ag-undo-vertex',finish:'ag-finish-area',clear:'ag-clear-area',save:'ag-save-plan'}
     for(const [key,id] of Object.entries(controlIds)) $(id).disabled=!controls[key]
+    exportButton.disabled = shareButton.disabled = exporting || !controls.export
     grid.disabled=!controls.grid
     $('ag-mark-position').setAttribute('aria-pressed',String(mode==='point'))
     $('ag-draw-area').setAttribute('aria-pressed',String(mode==='draw'))
@@ -124,7 +131,22 @@ export function mountSearchMap(container, missionId, {weatherOnly = false} = {})
   grid.addEventListener('change',()=>{try{if(plan){plan=buildSearchPlan(plan.geometry.coordinates[0],Number(grid.value));dirty=true;render()}}catch(e){msg(e.message)}})
   map.on('click',e=>{if(weatherOnly||!mission||mode==='idle')return;const p=[e.latlng.lng,e.latlng.lat];if(!inRegion(p)){msg('Punto fuera de cobertura.');return}if(mode==='point'){point=p;outside=false;dirty=true;mode='idle';msg('Posición marcada. Guarda para conservarla.')}else{if(vertices.length>=64){msg('Máximo 64 vértices.');return}vertices.push(p);msg(`${vertices.length} vértices marcados.`)}render()})
   act('ag-save-plan',()=>{mission=store.saveSearchPlan(mission.id,{latitude:point?.[1]??null,longitude:point?.[0]??null,vertices:plan?.geometry.coordinates[0]??null,grid:Number(grid.value)});plan=mission.search_plan;dirty=false;render();msg('Cambios guardados localmente.')})
-  act('ag-export-plan',()=>{const data={type:'FeatureCollection',features:plan.sectors.map(s=>({type:'Feature',geometry:s.geometry,properties:{id:s.id,mission_id:mission.id,area_km2:s.area_km2}}))};const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/geo+json'}));const a=document.createElement('a');a.href=url;a.download='sectores-sar.geojson';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)})
+  async function exportPlan(action) {
+    if (exportButton.disabled) return
+    exporting = exportButton.disabled = shareButton.disabled = true
+    try {
+      const result = await exportSarFile(...geoFile, sectorGeoJSON(mission.id, plan.sectors), action)
+      message.textContent = exportMessages[result] ?? ''
+    } catch (error) {
+      message.textContent = error.message
+    } finally {
+      exporting = false
+      const enabled = mapControls({hasMission: !!mission, mode, hasPlan: !!plan, dirty, weatherOnly}).export
+      exportButton.disabled = shareButton.disabled = !enabled
+    }
+  }
+  exportButton.onclick = () => exportPlan('save')
+  shareButton.onclick = () => exportPlan('share')
   let disposeWeather
   try{if(weatherOnly)disposeWeather=mountWeatherLayer(container,map,L,REGION)}catch(e){$('ag-weather-panel').textContent='No se pudo iniciar la capa meteorológica: '+e.message}
   if(weatherOnly && disposeWeather){
