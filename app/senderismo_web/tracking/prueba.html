@@ -6,20 +6,24 @@
 <title>Prueba de seguimiento GPS · Senda</title>
 <link rel="stylesheet" href="../vendor/leaflet.css">
 <script src="../vendor/leaflet.js"></script>
+<script src="../vendor/supabase.js"></script>
 <!-- Página de prueba del módulo de seguimiento, independiente de index.html.
-     El GPS exige HTTPS o localhost. Agrega ?simular a la URL para recorrer la ruta sin moverte. -->
+     El GPS exige HTTPS o localhost. Agrega ?simular a la URL para recorrer la ruta sin moverte.
+     Las funciones en línea necesitan services/config.mjs; sin él la página funciona solo en el dispositivo. -->
 <style>
   body { font: 15px/1.4 system-ui, sans-serif; margin: 0; padding: 12px; max-width: 640px; margin-inline: auto; }
   h1 { font-size: 1.2rem; margin: 0 0 8px; }
   #mapa { height: 45vh; min-height: 240px; border-radius: 8px; background: #e8e4da; }
-  .controles { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
-  button, select { font: inherit; padding: 10px 14px; border-radius: 8px; border: 1px solid #888; background: #fff; }
+  .controles, .cuenta { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; align-items: center; }
+  button, select, input { font: inherit; padding: 10px 14px; border-radius: 8px; border: 1px solid #888; background: #fff; }
   button:disabled { opacity: .4; }
   button.principal { background: #1f5f3f; color: #fff; border-color: #1f5f3f; }
+  button.sos { background: #b3261e; color: #fff; border-color: #b3261e; font-weight: 700; min-width: 96px; }
   dl { display: grid; grid-template-columns: max-content 1fr; gap: 4px 12px; margin: 0; }
   dt { color: #555; }
   dd { margin: 0; font-variant-numeric: tabular-nums; }
-  #aviso:not(:empty) { padding: 8px 10px; border-radius: 8px; background: #fff4d6; margin-bottom: 8px; }
+  code { word-break: break-all; }
+  #aviso:not(:empty), .error-cuenta:not(:empty) { padding: 8px 10px; border-radius: 8px; background: #fff4d6; margin-bottom: 8px; }
   .warning { color: #8a5a00; font-weight: 600; }
   .alert { color: #b3261e; font-weight: 700; }
 </style>
@@ -27,6 +31,7 @@
 <body>
 <h1>Prueba de seguimiento GPS</h1>
 <p id="aviso" role="status"></p>
+<section id="cuenta" aria-label="Cuenta" hidden></section>
 <div id="mapa"></div>
 <div class="controles">
   <label>Ruta planeada <select id="ruta"><option value="">Sin ruta</option></select></label>
@@ -40,6 +45,20 @@
   <button id="gpx">Descargar GPX</button>
   <button id="geojson">Descargar GeoJSON</button>
 </div>
+<div class="controles" id="grupo" hidden>
+  <span>Id de la excursión: <code id="exp-id">—</code></span>
+  <button id="copiar">Copiar id</button>
+  <label>Unirse a <input id="unirse-id" placeholder="id que te compartieron" size="16"></label>
+  <button id="unirse">Unirse</button>
+  <label><input type="checkbox" id="compartir" checked> Compartir mi ubicación con el grupo</label>
+</div>
+<div class="controles" id="sos-panel" hidden>
+  <select id="motivo" aria-label="Motivo de la emergencia">
+    <option>Lesión</option><option>Me perdí</option><option>Mal tiempo</option><option>Otro</option>
+  </select>
+  <button id="sos" class="sos">SOS</button>
+  <span id="sos-estado" role="status"></span>
+</div>
 <dl id="datos" aria-live="polite"></dl>
 
 <script type="module">
@@ -47,7 +66,11 @@ import {
   startTracking, pauseTracking, resumeTracking, stopTracking, getTrackingState, subscribePosition, subscribeState,
 } from './gps.mjs'
 import { createNavigation } from './navigation.mjs'
-import { saveExpedition, getActiveExpedition, savePosition, listPositions, pendingPositions, watchConnectivity } from './offline.mjs'
+import {
+  saveExpedition, getActiveExpedition, savePosition, listPositions, pendingPositions, watchConnectivity,
+  saveIncident, listLocalIncidents,
+} from './offline.mjs'
+import { mountAccount } from './tracking-ui.mjs'
 import { downloadGpx } from '../trazado.mjs'
 
 const $ = id => document.getElementById(id)
@@ -58,15 +81,32 @@ const LABELS = {
   unavailable: 'posición no disponible', timeout: 'tiempo de espera agotado',
   none: 'en el sendero', warning: 'advertencia: posible desvío', alert: 'alerta: fuera del sendero',
 }
+const SOS_LABELS = {
+  pending: 'Pendiente: guardado en el teléfono, sin confirmación del servidor',
+  sent: 'Enviado: el servidor lo recibió',
+  acknowledged: 'Atendido: un rescatista lo confirmó',
+  closed: 'Cerrado',
+}
 const label = value => LABELS[value] ?? value ?? '—'
 const clock = seconds => new Date(seconds * 1000).toISOString().slice(11, 19)
 const fixed = (value, digits, unit) => value === null || value === undefined ? '—' : `${value.toFixed(digits)} ${unit}`
 const simulate = new URLSearchParams(location.search).has('simular')
 
+// Servicios en línea: opcionales, para que la página siga funcionando sin config.mjs o sin servidor.
+let services = null
+try {
+  const modules = await Promise.all(['auth', 'expeditions', 'incidents', 'sync'].map(name => import(`../services/${name}.mjs`)))
+  services = Object.assign({}, ...modules)
+} catch (error) {
+  console.warn('Funciones en línea desactivadas:', error)
+}
+
 const routes = await (await fetch('../rutas.json')).json()
 for (const r of routes) $('ruta').add(new Option(r.name, r.id))
 
 let route = null, expedition = null, nav = createNavigation(), online = navigator.onLine, pending = 0, wakeLock = null
+let me = null, sos = null, lastSync = null, stopGroup = null, stopIncidents = null
+const groupMarkers = new Map()
 
 const map = L.map('mapa').setView([-9.3, -77.5], 9)
 let overlay = null
@@ -118,6 +158,8 @@ document.addEventListener('visibilitychange', () => {
 async function setExpedition(patch) {
   expedition = { ...expedition, ...patch }
   await saveExpedition(expedition)
+  // Copia el estado al servidor si se puede; si no, lo hará la sincronización.
+  if (me) services?.createExpedition(expedition).catch(() => {})
   render()
 }
 
@@ -126,13 +168,17 @@ function track() {
   keepAwake()
 }
 
-$('iniciar').onclick = async () => {
+async function begin(id, routeId) {
+  showRoute(routeId)
   nav = createNavigation({ route: route?.track })
   walked.setLatLngs([])
-  await setExpedition({ id: crypto.randomUUID(), route_id: route?.id ?? null, status: 'active',
-    started_at: new Date().toISOString(), ended_at: null })
+  sos = null
+  await setExpedition({ id, route_id: routeId || null, status: 'active', started_at: new Date().toISOString(), ended_at: null })
   track()
+  followGroup()
 }
+
+$('iniciar').onclick = () => begin(crypto.randomUUID(), $('ruta').value)
 $('pausar').onclick = async () => {
   pauseTracking()
   letSleep()
@@ -151,6 +197,7 @@ $('finalizar').onclick = async () => {
   stopTracking()
   letSleep()
   await setExpedition({ status: 'finished', ended_at: new Date().toISOString() })
+  followGroup()
 }
 
 const stamp = () => new Date().toISOString().slice(0, 16).replace(':', '')
@@ -161,6 +208,80 @@ $('geojson').onclick = () => {
   link.click()
   setTimeout(() => URL.revokeObjectURL(url), 1_000)
 }
+
+// Grupo ---------------------------------------------------------------------------------------------
+
+$('copiar').onclick = () => navigator.clipboard.writeText(expedition.id)
+$('unirse').onclick = async () => {
+  try {
+    const shared = await services.joinExpedition({ expeditionId: $('unirse-id').value.trim(), sharing: $('compartir').checked })
+    await begin(shared.id, shared.route_id)
+    $('aviso').textContent = ''
+  } catch (error) {
+    $('aviso').textContent = `No se pudo unir a la excursión: ${error.message}`
+  }
+}
+$('compartir').onchange = () => expedition && services.setSharing(expedition.id, $('compartir').checked)
+  .catch(error => { $('aviso').textContent = `No se pudo cambiar: ${error.message}` })
+
+async function followGroup() {
+  stopGroup?.()
+  stopGroup = null
+  for (const marker of groupMarkers.values()) marker.remove()
+  groupMarkers.clear()
+  render()
+  if (!services || !me || !expedition || expedition.status === 'finished') return
+  const names = new Map()
+  const loadNames = async () => {
+    for (const m of await services.listMembers(expedition.id)) names.set(m.user_id, m.profile?.display_name ?? 'Integrante')
+  }
+  const show = position => {
+    if (position.user_id === me.id) return
+    if (!names.has(position.user_id)) {
+      names.set(position.user_id, 'Integrante')
+      loadNames().then(() => show(position), () => {})
+    }
+    const marker = groupMarkers.get(position.user_id) ?? L.circleMarker([0, 0], { radius: 8, color: '#7a1fa2' }).addTo(map)
+    marker.setLatLng([position.latitude, position.longitude])
+      .bindTooltip(`${names.get(position.user_id)} · ${new Date(position.recorded_at).toLocaleTimeString()}`)
+    groupMarkers.set(position.user_id, marker)
+    render()
+  }
+  try {
+    await loadNames()
+    stopGroup = services.subscribeGroupPositions(expedition.id, show)
+    for (const position of await services.listGroupPositions(expedition.id)) show(position)
+  } catch (error) {
+    console.warn('Seguimiento del grupo:', error)
+  }
+}
+
+// SOS -----------------------------------------------------------------------------------------------
+
+$('sos').onclick = async () => {
+  if (!confirm('¿Enviar una solicitud de ayuda al equipo de rescate?')) return
+  const position = getTrackingState().lastPosition ?? nav.positions().at(-1) ?? null
+  sos = { status: 'pending' }
+  render()
+  sos = await services.createIncident({ expeditionId: expedition.id, reason: $('motivo').value, position })
+  render()
+}
+
+async function refreshSos() {
+  if (expedition) sos = (await listLocalIncidents()).filter(i => i.expedition_id === expedition.id).at(-1) ?? null
+  render()
+}
+
+function listenIncidents() {
+  stopIncidents?.()
+  stopIncidents = me && services.subscribeIncidents(async row => {
+    const local = (await listLocalIncidents()).find(i => i.id === row.id)
+    if (local) await saveIncident({ ...local, status: row.status })
+    refreshSos()
+  })
+}
+
+// Estado --------------------------------------------------------------------------------------------
 
 subscribePosition(async position => {
   nav.update(position)
@@ -177,6 +298,14 @@ subscribePosition(async position => {
 })
 subscribeState(render)
 watchConnectivity(value => { online = value; render() })
+
+function syncText() {
+  if (!services) return 'sin servidor configurado'
+  if (!me) return 'inicia sesión para enviar'
+  if (!lastSync) return '—'
+  if (lastSync.error) return `falló: ${lastSync.error.message ?? lastSync.error}`
+  return `enviadas ${lastSync.sent} a las ${lastSync.at.toLocaleTimeString()}`
+}
 
 function render() {
   const gps = getTrackingState()
@@ -197,7 +326,9 @@ function render() {
     ['Recorrido', `${(status.distanceM / 1000).toFixed(2)} km en ${clock(status.elapsedS)}`],
     ['Distancia a la ruta', route ? fixed(status.offRouteM, 0, 'm') : 'sin ruta'],
     ['Estado en la ruta', route ? label(status.deviation) : '—'],
-    ['Pendientes de enviar', `${pending} posiciones (aún sin servidor)`],
+    ['Pendientes de enviar', `${pending} posiciones`],
+    ['Último envío', syncText()],
+    ['Grupo', services ? `${groupMarkers.size} integrantes visibles en el mapa` : '—'],
   ]
   $('datos').replaceChildren(...rows.flatMap(([term, value]) => {
     const dd = Object.assign(document.createElement('dd'), { textContent: value })
@@ -211,10 +342,33 @@ function render() {
   $('reanudar').disabled = !open || gps.status === 'tracking'
   $('finalizar').disabled = !open
   $('gpx').disabled = $('geojson').disabled = !nav.tracks().length
+  $('exp-id').textContent = expedition?.id ?? '—'
+  $('copiar').disabled = !expedition
+  $('unirse').disabled = open || !me
+  $('sos').disabled = !open
+  $('sos-estado').textContent = sos
+    ? `${SOS_LABELS[sos.status]}${sos.status === 'pending' && sos.last_error ? ` (${sos.last_error})` : ''}`
+    : ''
 }
 setInterval(render, 1_000)
 
 if (!isSecureContext) $('aviso').textContent = 'El GPS solo funciona con HTTPS o en localhost. Abre esta página de forma segura.'
+
+if (services) {
+  for (const id of ['cuenta', 'grupo', 'sos-panel']) $(id).hidden = false
+  mountAccount($('cuenta'), services, user => {
+    me = user
+    followGroup()
+    listenIncidents()
+  })
+  services.startSync({
+    onResult: async result => {
+      lastSync = { ...result, at: new Date() }
+      pending = (await pendingPositions(10_000)).length
+      refreshSos()
+    },
+  })
+}
 
 // Retoma la excursión que quedó abierta al cerrar la app. El GPS no siguió registrando mientras estuvo cerrada.
 const saved = await getActiveExpedition()
@@ -226,6 +380,8 @@ if (saved) {
   walked.setLatLngs(nav.tracks().map(latLngs))
   pending = (await pendingPositions(10_000)).length
   await setExpedition({ ...saved, status: 'paused' })
+  await refreshSos()
+  followGroup()
   $('aviso').textContent = `Excursión recuperada con ${positions.length} posiciones. Pulsa Reanudar para seguir.`
 }
 render()

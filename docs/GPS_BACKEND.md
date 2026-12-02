@@ -9,11 +9,9 @@ Rama: `feature/gps-backend`. PR previsto hacia `propuesta_andesguard`.
 | Seguimiento GPS en primer plano | Hecho | `app/senderismo_web/tracking/gps.mjs` |
 | Navegación: distancia a la ruta, desvíos, exportación | Hecho | `app/senderismo_web/tracking/navigation.mjs` |
 | Almacenamiento local y cola de envío | Hecho | `app/senderismo_web/tracking/offline.mjs` |
-| Página de prueba | Hecho | `app/senderismo_web/tracking/prueba.html` |
-| Esquema de base de datos y RLS | Hecho, sin aplicar en un proyecto real | `supabase/migrations/` |
-| Cliente Supabase, autenticación, sincronización | Pendiente | `app/senderismo_web/services/` |
-| SOS y recepción en el perfil SAR | Pendiente (la tabla y los permisos ya existen) | |
-| Seguimiento remoto de grupos | Pendiente (la tabla y los permisos ya existen) | |
+| Páginas de prueba | Hecho | `tracking/prueba.html` (senderista), `tracking/sar-prueba.html` (recepción de SOS) |
+| Esquema de base de datos y RLS | Hecho y aplicado en el proyecto de prueba | `supabase/migrations/` |
+| Cuentas, sincronización, grupos y SOS | Hecho | `app/senderismo_web/services/` |
 | Grabar ruta nueva en el servidor | Pendiente (`toRoute()` ya genera la ruta) | |
 
 ## Contrato de datos
@@ -129,9 +127,53 @@ Detalles de la sincronización:
 
 `navigator.onLine` solo indica que hay red. El envío exitoso es la única prueba de que el servidor la recibió.
 
-### `services/` (pendiente)
+### `services/` (Supabase)
 
-Funciones previstas: `createExpedition`, `joinExpedition`, `syncPositions`, `createIncident`, `listIncidents`, `subscribeIncidents` y `acknowledgeIncident`. `syncPositions` será el `send` que se pasa a `autoSync`.
+Requisitos:
+
+- La página debe cargar `<script src="…/vendor/supabase.js">` antes de los módulos.
+- Debe existir `services/config.mjs`, una copia de `config.example.mjs` con los datos del proyecto. Está en `.gitignore`.
+- Todas las funciones rechazan con el error de Supabase. Sin sesión, las escrituras fallan por RLS.
+
+`auth.mjs`:
+
+| Función | Qué hace |
+|---|---|
+| `signUp(correo, contraseña, nombre)` | Crea la cuenta como senderista. Con *Confirm email* desactivado queda con la sesión iniciada. |
+| `signIn(correo, contraseña)` | Inicia sesión. |
+| `signOut()` | Cierra la sesión. |
+| `currentUser()` | Devuelve el usuario de la sesión guardada, o `null`. Funciona sin conexión. |
+| `getProfile()` | Devuelve `{ id, display_name, role, created_at }`, o `null` sin sesión. |
+| `onAuthChange(callback)` | Llama a `callback(usuario o null)` en cada cambio de sesión. Devuelve la función para cancelar. |
+
+`expeditions.mjs`:
+
+| Función | Qué hace |
+|---|---|
+| `createExpedition(excursión)` | Crea la excursión en el servidor si no existe y le copia `status` y `ended_at`. Se puede repetir sin duplicar. |
+| `joinExpedition({ expeditionId, sharing = true })` | Une al usuario a la excursión y la devuelve. Falla si el id no existe. |
+| `setSharing(expeditionId, activado)` | Activa o desactiva compartir la propia ubicación con el grupo. |
+| `listMembers(expeditionId)` | `[{ user_id, sharing_enabled, joined_at, profile: { display_name } }]` |
+| `listGroupPositions(expeditionId)` | Última posición visible de cada integrante. |
+| `subscribeGroupPositions(expeditionId, callback)` | Llama a `callback(posición)` con cada posición nueva del grupo, en tiempo real. Devuelve la función para cancelar. |
+
+`incidents.mjs` (SOS):
+
+| Función | Qué hace |
+|---|---|
+| `createIncident({ expeditionId, reason, position })` | Guarda el SOS en el dispositivo como `pending` y lo envía. Devuelve el SOS con `status: 'sent'` si el servidor lo confirmó, o `'pending'` con `last_error` si no. Nunca marca `sent` sin confirmación. |
+| `retryPendingIncidents()` | Reintenta los SOS pendientes. `startSync` lo llama solo. |
+| `listIncidents({ openOnly })` | Incidentes visibles del más reciente al más antiguo, con `reporter.display_name`. Un rescatista ve todos. |
+| `subscribeIncidents(callback)` | Llama a `callback(incidente, 'INSERT' o 'UPDATE')` en tiempo real. Devuelve la función para cancelar. |
+| `acknowledgeIncident(id)` | Rescatista: pasa de `sent` a `acknowledged` y se asigna el incidente. Falla si no es rescatista o si el estado ya cambió. |
+| `closeIncident(id)` | Rescatista: pasa a `closed`. |
+
+`sync.mjs`:
+
+| Función | Qué hace |
+|---|---|
+| `syncPositions(posiciones)` | El `send` de `syncPending` y `autoSync`. Crea antes la excursión en el servidor si hace falta. Las posiciones sin `expedition_id` no se envían y salen de la cola. |
+| `startSync({ onResult, intervalMs = 15000 })` | Envía posiciones y SOS pendientes al recuperar la conexión y cada 15 s. Devuelve la función para detener. |
 
 ## Supabase
 
@@ -141,7 +183,7 @@ Funciones previstas: `createExpedition`, `joinExpedition`, `syncPositions`, `cre
 2. Crea una organización (plan Free) y un proyecto:
    - Región **South America (São Paulo)**, la más cercana a Perú.
    - Guarda la contraseña de la base de datos en un gestor de contraseñas. No la subas al repo.
-3. Aplica el esquema: **SQL Editor** → **New query**, pega `supabase/migrations/20261202000000_gps_backend.sql` y pulsa **Run**.
+3. Aplica el esquema: **SQL Editor** → **New query**. Pega y ejecuta (**Run**) cada archivo de `supabase/migrations/` en orden de nombre, uno por consulta.
    - Con la CLI de Supabase: `supabase link --project-ref <ref>` y luego `supabase db push`.
 4. **Authentication → Sign In / Providers**: deja activo **Email**. Para pruebas puedes desactivar **Confirm email**.
 5. Las claves que usa la app están en **Project Settings → API Keys**: la **Project URL** y la clave pública (*anon* o *publishable*). Esa clave puede ir en el navegador, porque los permisos los imponen las políticas RLS.
@@ -196,6 +238,13 @@ En Windows, `python -m http.server` entrega los `.mjs` como `text/plain` y el na
 
 **Página de prueba:** `app/senderismo_web/tracking/prueba.html`. El GPS del navegador solo funciona con HTTPS o en `localhost`.
 
+**Comunicación entre dispositivos:** sirven dos navegadores distintos, o una ventana normal y otra InPrivate o de incógnito, porque cada una guarda su propia sesión.
+
+1. En la primera ventana crea una cuenta en `prueba.html`, pulsa Iniciar y copia el id de la excursión.
+2. En la segunda ventana crea otra cuenta y pega el id en **Unirse**. En unos 15 s cada una ve a la otra en el mapa (punto morado).
+3. Pulsa **SOS** en la primera. Debe decir *Enviado*.
+4. En `sar-prueba.html`, con una cuenta rescatista, el SOS aparece sin recargar. Pulsa **Atender** y la primera ventana pasa a *Atendido*.
+
 - **Sin celular:**
   - abre `prueba.html?simular`: la página recorre la ruta sola, y una casilla simula un desvío;
   - o en Chrome/Edge abre DevTools → ⋮ → More tools → **Sensors** → Location y escribe coordenadas.
@@ -210,8 +259,10 @@ En Windows, `python -m http.server` entrega los `.mjs` como `text/plain` y el na
 
 No modifiqué estos archivos; estos son los cambios que hacen falta:
 
-- **`sw.js`:** agregar `tracking/gps.mjs`, `tracking/navigation.mjs` y `tracking/offline.mjs` a `STATIC`; si no, el seguimiento no carga sin conexión. Cuando exista, agregar también el cliente de Supabase.
-- **`vendor/`:** copiar `supabase.js`, la build UMD de `@supabase/supabase-js`, para no depender de un CDN sin conexión.
+- **`sw.js`:** agregar a `STATIC` estos archivos; si no, el seguimiento no carga sin conexión:
+  - `tracking/gps.mjs`, `tracking/navigation.mjs`, `tracking/offline.mjs` y `tracking/tracking-ui.mjs`;
+  - `services/*.mjs`, incluido `config.mjs`;
+  - `vendor/supabase.js`, que ya está copiado: supabase-js 2.120.0, licencia en `vendor/SUPABASE-LICENSE`.
 - **`index.html` / `app.js`:** un botón o vista que abra el seguimiento. `prueba.html` muestra cómo conectar los módulos.
 
 ## Limitaciones conocidas
@@ -223,3 +274,5 @@ No modifiqué estos archivos; estos son los cambios que hacen falta:
 - **Batería:** no disponible en Safari ni en Firefox.
 - **Invitaciones:** unirse a una excursión solo requiere su id. No hay códigos de invitación con caducidad.
 - **SOS:** comunicación interna del prototipo. No es una integración con los servicios de emergencia de Perú.
+- **Cancelar un SOS:** quien lo envía no puede cancelarlo; solo un rescatista lo cierra.
+- **Sin `config.mjs`:** `prueba.html` funciona solo en el dispositivo y oculta las funciones en línea.
