@@ -1,0 +1,63 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Pruebas offline.mjs</title>
+<!-- IndexedDB solo existe en el navegador. Servir la raíz del repo con .mjs como text/javascript
+     (en Windows, python -m http.server lo entrega como text/plain) y abrir esta página: debe decir PASS. -->
+<pre id="out">ejecutando…</pre>
+<script type="module">
+const out = document.getElementById('out')
+const assert = (condition, message) => {
+  if (!condition) throw new Error(message)
+  out.textContent += `\nok ${message}`
+}
+const eq = (actual, expected, message) =>
+  assert(JSON.stringify(actual) === JSON.stringify(expected), `${message}: ${JSON.stringify(actual)}`)
+
+try {
+  await new Promise((resolve, reject) => {
+    const request = indexedDB.deleteDatabase('senda-tracking')
+    request.onsuccess = resolve
+    request.onerror = () => reject(request.error)
+  })
+  const off = await import('../../senderismo_web/tracking/offline.mjs')
+
+  const at = (id, minute, expedition = 'exp-1') =>
+    ({ id, expedition_id: expedition, latitude: -9, longitude: -77.6, recorded_at: `2026-12-01T19:0${minute}:00.000Z` })
+
+  // Guardadas fuera de orden y con un duplicado.
+  eq(await off.savePosition(at('b', 2)), true, 'guarda b')
+  eq(await off.savePosition(at('a', 1)), true, 'guarda a')
+  eq(await off.savePosition(at('a', 1)), false, 'duplicado')
+  await off.savePosition(at('c', 3))
+  await off.savePosition(at('x', 0, 'exp-2'))
+  eq((await off.listPositions('exp-1')).map(p => p.id), ['a', 'b', 'c'], 'orden cronológico por excursión')
+  eq('synced' in (await off.listPositions('exp-1'))[0], false, 'sin campo interno')
+
+  // Un envío fallido conserva las pendientes.
+  let failed = false
+  try { await off.syncPending(async () => { throw new Error('sin red') }) } catch { failed = true }
+  assert(failed, 'propaga el error de envío')
+  eq((await off.pendingPositions()).length, 4, 'siguen pendientes')
+
+  // Llamadas simultáneas comparten el mismo envío; lotes de 2 en orden.
+  const batches = []
+  const send = async batch => { batches.push(batch.map(p => p.id)) }
+  const [first, second] = await Promise.all([off.syncPending(send, 2), off.syncPending(send, 2)])
+  eq([first, second], [4, 4], 'una sola sincronización')
+  eq(batches, [['x', 'a'], ['b', 'c']], 'lotes cronológicos')
+  eq((await off.pendingPositions()).length, 0, 'nada pendiente')
+  await off.savePosition(at('a', 1))
+  eq((await off.pendingPositions()).length, 0, 'un duplicado no vuelve a quedar pendiente')
+
+  // Recuperar la excursión activa.
+  await off.saveExpedition({ id: 'old', status: 'finished', started_at: '2026-12-01T10:00:00Z' })
+  await off.saveExpedition({ id: 'exp-1', status: 'paused', started_at: '2026-12-01T19:00:00Z' })
+  eq((await off.getActiveExpedition()).id, 'exp-1', 'excursión activa')
+  await off.saveExpedition({ id: 'exp-1', status: 'finished', started_at: '2026-12-01T19:00:00Z' })
+  eq(await off.getActiveExpedition(), null, 'sin excursión activa')
+
+  out.textContent = 'PASS'
+} catch (error) {
+  out.textContent = `FAIL ${error.message}`
+}
+</script>
