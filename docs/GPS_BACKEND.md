@@ -1,0 +1,225 @@
+# Módulo GPS, navegación y backend
+
+Rama: `feature/gps-backend`. PR previsto hacia `propuesta_andesguard`.
+
+## Estado
+
+| Parte | Estado | Archivos |
+|---|---|---|
+| Seguimiento GPS en primer plano | Hecho | `app/senderismo_web/tracking/gps.mjs` |
+| Navegación: distancia a la ruta, desvíos, exportación | Hecho | `app/senderismo_web/tracking/navigation.mjs` |
+| Almacenamiento local y cola de envío | Hecho | `app/senderismo_web/tracking/offline.mjs` |
+| Página de prueba | Hecho | `app/senderismo_web/tracking/prueba.html` |
+| Esquema de base de datos y RLS | Hecho, sin aplicar en un proyecto real | `supabase/migrations/` |
+| Cliente Supabase, autenticación, sincronización | Pendiente | `app/senderismo_web/services/` |
+| SOS y recepción en el perfil SAR | Pendiente (la tabla y los permisos ya existen) | |
+| Seguimiento remoto de grupos | Pendiente (la tabla y los permisos ya existen) | |
+| Grabar ruta nueva en el servidor | Pendiente (`toRoute()` ya genera la ruta) | |
+
+## Contrato de datos
+
+Coordenadas WGS84; los objetos usan `latitude` y `longitude`; GeoJSON usa `[longitud, latitud]`.
+Altitud y precisión en metros, velocidad en m/s, fechas ISO 8601 en UTC. Lo que no está disponible es `null`.
+
+Posición (la emite `gps.mjs` y se guarda en `gps_positions`):
+
+```json
+{
+  "id": "uuid generado en el dispositivo",
+  "expedition_id": "uuid",
+  "latitude": -9.0,
+  "longitude": -77.6,
+  "altitude_m": 4200,
+  "accuracy_m": 12,
+  "speed_mps": 1.2,
+  "heading_deg": 90,
+  "battery_percent": 70,
+  "recorded_at": "2026-12-01T19:00:00.000Z"
+}
+```
+
+`user_id` y `received_at` los pone el servidor.
+
+Cambios respecto a la propuesta original (por confirmar con el equipo):
+
+- `heading_deg` en posiciones: dirección del desplazamiento (0–360, 0 = norte), pedida en la tarea A.
+- `battery_percent` en incidentes, pedido en la tarea E.
+- `incidents.acknowledged_at` y `incidents.closed_at`: hora de atención y cierre, las pone el servidor.
+- `expeditions.route_id` es texto, no uuid: puede ser un id de `rutas.json` (`laguna69`) o el uuid de una ruta de `routes`.
+- `expeditions.status`: `active`, `paused` o `finished`.
+- El estado `pending` de un SOS solo existe en el dispositivo. En la base de datos un incidente es `sent`, `acknowledged` o `closed`.
+
+## API de los módulos
+
+### `tracking/gps.mjs`
+
+| Función | Qué hace |
+|---|---|
+| `startTracking(options)` | Pide permiso de ubicación y empieza a registrar. Ignorada si ya hay seguimiento. |
+| `pauseTracking()` | Libera el GPS. Solo actúa si está registrando. |
+| `resumeTracking()` | Vuelve a pedir lecturas. Solo actúa si está en pausa. |
+| `stopTracking()` | Libera el GPS y vuelve a `idle`. |
+| `getTrackingState()` | `{ status, signal, error, lastPosition }` |
+| `subscribePosition(callback)` | Llama a `callback(posición)` con cada posición aceptada. Devuelve la función para cancelar. |
+| `subscribeState(callback)` | Llama a `callback(estado)` con cada cambio de estado. Devuelve la función para cancelar. |
+
+Opciones de `startTracking` (todas opcionales):
+
+| Opción | Por defecto | |
+|---|---|---|
+| `expeditionId` | `null` | Se copia en cada posición. |
+| `minIntervalMs` | `5000` | Como máximo una posición cada 5 s. |
+| `maxAccuracyM` | `30` | Lecturas menos precisas no se registran y la señal pasa a `weak`. |
+| `maxSpeedMps` | `30` | Saltos más rápidos que esto, descontando la precisión, se descartan. |
+| `signalTimeoutMs` | `30000` | Sin lecturas durante este tiempo, la señal pasa a `lost`. |
+| `provider` | `webProvider` | Fuente de ubicación. Para Capacitor basta otro objeto con `watch(onFix, onError) → stop` y `battery() → número o null`. |
+
+Estados: `status` es `idle`, `tracking` o `paused`. `signal` es `ok`, `weak`, `lost` o `null`.
+
+Errores (`error`):
+
+- `permission_denied` y `unsupported` detienen el seguimiento (`status` vuelve a `idle`).
+- `unavailable` y `timeout` solo marcan la señal como perdida; el seguimiento sigue.
+
+Se descartan sin avisar: duplicados, lecturas fuera de orden, coordenadas inválidas o `0,0` y saltos imposibles.
+
+Sin Internet: funciona igual, porque el GPS no necesita conexión.
+
+### `tracking/navigation.mjs`
+
+`createNavigation({ route, warnM = 50, alertM = 100, confirmReadings = 3 })` devuelve un objeto con:
+
+| Método | Qué hace |
+|---|---|
+| `update(posición)` | Añade la posición y devuelve `{ distanceM, elapsedS, offRouteM, deviation }`. Ignora posiciones repetidas o fuera de orden. |
+| `startSegment()` | Llamar al reanudar: la pausa no suma distancia ni tiempo. |
+| `getStatus()` | El último resultado de `update`. |
+| `positions()` | Todas las posiciones registradas. |
+| `tracks()` | Tramos `[lon, lat][][]`, listos para `downloadGpx` de `trazado.mjs`. |
+| `toGeoJSON(nombre)` | Feature con un MultiLineString y propiedades de distancia y tiempo. |
+| `toRoute(nombre)` | Ruta nueva `{ id, name, track, distance (km), minutes }`, con los campos que usa `rutas.json`. |
+
+Sobre los resultados:
+
+- `route` es una lista `[lon, lat]`, como `ruta.track`. Sin ruta, `offRouteM` es `null`.
+- `deviation` puede ser `none`, `warning` o `alert`. Solo cambia tras `confirmReadings` lecturas seguidas, y descuenta la precisión: a 70 m de la ruta con ±40 m no se considera desvío.
+
+Los umbrales son preliminares y no están validados como umbrales de seguridad.
+
+También exporta `distanceToTrack([lon, lat], track)`: la distancia en metros al segmento más cercano.
+
+### `tracking/offline.mjs` (IndexedDB `senda-tracking`)
+
+| Función | Qué hace |
+|---|---|
+| `saveExpedition(excursión)` | Guarda o reemplaza la excursión. |
+| `getActiveExpedition()` | Devuelve la excursión no finalizada más reciente, o `null`. Sirve para retomarla al reabrir la app. |
+| `savePosition(posición)` | Guarda la posición como pendiente de envío. Devuelve `false` si ese `id` ya existía, sin tocar su estado. |
+| `listPositions(expeditionId)` | Posiciones de una excursión en orden cronológico. |
+| `pendingPositions(límite = 100)` | Pendientes de envío en orden cronológico. |
+| `syncPending(send, lote = 100)` | Llama a `await send(lote)` por lotes y marca como enviadas las que el servidor confirmó. Devuelve cuántas envió. |
+| `watchConnectivity(callback)` | Llama a `callback(enLínea)` al inicio y en cada cambio. Devuelve la función para cancelar. |
+| `autoSync(send, { intervalMs, onResult })` | Sincroniza al recuperar la conexión y cada 30 s mientras haya red. Devuelve la función para detener. |
+
+Detalles de la sincronización:
+
+- Si `send` rechaza, las posiciones siguen pendientes y la promesa de `syncPending` rechaza con ese error.
+- Si se llama a `syncPending` mientras otra sincronización está en curso, devuelve esa misma promesa.
+- El servidor debe ignorar ids repetidos (`on conflict do nothing`), porque si la app se cierra a mitad de un envío, el lote se reenvía.
+
+`navigator.onLine` solo indica que hay red. El envío exitoso es la única prueba de que el servidor la recibió.
+
+### `services/` (pendiente)
+
+Funciones previstas: `createExpedition`, `joinExpedition`, `syncPositions`, `createIncident`, `listIncidents`, `subscribeIncidents` y `acknowledgeIncident`. `syncPositions` será el `send` que se pasa a `autoSync`.
+
+## Supabase
+
+### Crear el proyecto
+
+1. Entra en [supabase.com](https://supabase.com) → **Start your project** e inicia sesión con GitHub.
+2. Crea una organización (plan Free) y un proyecto:
+   - Región **South America (São Paulo)**, la más cercana a Perú.
+   - Guarda la contraseña de la base de datos en un gestor de contraseñas. No la subas al repo.
+3. Aplica el esquema: **SQL Editor** → **New query**, pega `supabase/migrations/20261202000000_gps_backend.sql` y pulsa **Run**.
+   - Con la CLI de Supabase: `supabase link --project-ref <ref>` y luego `supabase db push`.
+4. **Authentication → Sign In / Providers**: deja activo **Email**. Para pruebas puedes desactivar **Confirm email**.
+5. Las claves que usa la app están en **Project Settings → API Keys**: la **Project URL** y la clave pública (*anon* o *publishable*). Esa clave puede ir en el navegador, porque los permisos los imponen las políticas RLS.
+
+Nunca pongas la clave `service_role` (o *secret*) en la app ni en el repo.
+
+### Asignar el rol rescatista
+
+Los usuarios nuevos son senderistas. Un usuario no puede cambiar su propio rol: la columna `role` no tiene permiso de escritura para la app.
+
+Para asignar un rescatista, ejecuta en el **SQL Editor**:
+
+```sql
+update public.profiles set role = 'rescuer'
+where id = (select id from auth.users where email = 'rescatista@ejemplo.pe');
+```
+
+### Permisos (RLS)
+
+| Quién | Puede ver | Puede escribir |
+|---|---|---|
+| Cualquier usuario | Su perfil, sus rutas, sus excursiones, sus posiciones y sus SOS. | Su nombre, sus rutas, sus excursiones, sus posiciones y SOS en excursiones donde participa. |
+| Integrante de una excursión | Los integrantes, los SOS del grupo y las posiciones de quienes activaron `sharing_enabled`. | Su `sharing_enabled`; puede salir del grupo. |
+| Dueño de la excursión | Lo mismo que un integrante. | Estado y fin de la excursión; puede expulsar integrantes. |
+| Rescatista | Todos los SOS, incluido el historial. Mientras un SOS está abierto (`sent` o `acknowledged`): su excursión, los integrantes, las posiciones de quienes comparten y las de quien pidió ayuda. | `status` y `assigned_operator_id` de los incidentes. |
+| Sin sesión | Nada. | Nada. |
+
+Otras reglas que impone la base de datos:
+
+- **Sin falsificaciones:**
+  - El servidor pone `received_at`, `acknowledged_at` y `closed_at`.
+  - Nadie registra posiciones ni SOS a nombre de otro usuario.
+  - Un SOS siempre se crea como `sent`.
+- **Unirse a una excursión** requiere conocer su `id`. El id funciona como invitación: compártelo solo con el grupo.
+- **Tiempo real:** `incidents` y `gps_positions` están en la publicación `supabase_realtime`, y Realtime aplica las mismas políticas.
+
+Por confirmar con el equipo: si el rescatista debe ver todos los SOS o solo los asignados, y si el acceso a las posiciones debe terminar al cerrar el SOS (así está implementado).
+
+## Cómo probar
+
+**Lógica del GPS y de navegación (Node 22):**
+
+```sh
+node --test "app/tests/tracking/*.test.mjs"
+```
+
+**Almacenamiento local:** abre `app/tests/tracking/offline.test.html` servido por HTTP. Debe mostrar `PASS`.
+
+En Windows, `python -m http.server` entrega los `.mjs` como `text/plain` y el navegador no los carga. Usa un servidor que los entregue como `text/javascript`.
+
+**Base de datos y permisos:** `supabase/tests/rls.test.mjs` corre la migración en PGlite, un Postgres embebido, sin Supabase ni Docker. Las instrucciones están al inicio del archivo.
+
+**Página de prueba:** `app/senderismo_web/tracking/prueba.html`. El GPS del navegador solo funciona con HTTPS o en `localhost`.
+
+- **Sin celular:**
+  - abre `prueba.html?simular`: la página recorre la ruta sola, y una casilla simula un desvío;
+  - o en Chrome/Edge abre DevTools → ⋮ → More tools → **Sensors** → Location y escribe coordenadas.
+- **Android:** conéctalo por USB. En Chrome de la PC abre `chrome://inspect/#devices` → **Port forwarding** → `8000 → localhost:8000`. En el celular abre `http://localhost:8000/tracking/prueba.html`.
+- **iPhone (o Android sin cable):** necesitas una dirección HTTPS:
+  - el reenvío de puertos de VS Code (panel **Ports** → Forward a Port → visibilidad Public);
+  - o `cloudflared tunnel --url http://localhost:8000`.
+
+  Safari no da el nivel de batería.
+
+## Cambios que necesito que integre el frontend
+
+No modifiqué estos archivos; estos son los cambios que hacen falta:
+
+- **`sw.js`:** agregar `tracking/gps.mjs`, `tracking/navigation.mjs` y `tracking/offline.mjs` a `STATIC`; si no, el seguimiento no carga sin conexión. Cuando exista, agregar también el cliente de Supabase.
+- **`vendor/`:** copiar `supabase.js`, la build UMD de `@supabase/supabase-js`, para no depender de un CDN sin conexión.
+- **`index.html` / `app.js`:** un botón o vista que abra el seguimiento. `prueba.html` muestra cómo conectar los módulos.
+
+## Limitaciones conocidas
+
+- **Pantalla apagada:** el GPS web no registra con la pantalla apagada ni en segundo plano. La página pide mantener la pantalla encendida (Wake Lock), pero el seguimiento continuo necesita la integración nativa (Capacitor).
+- **Excursión recuperada:** al reabrir la app, el recorrido se reconstruye como un solo tramo; las pausas anteriores al cierre se cuentan como tiempo caminado.
+- **GPX exportado:** reutiliza `exportGpx` de `trazado.mjs`, así que no incluye hora ni altitud.
+- **Almacenamiento local:** las posiciones ya enviadas no se borran del dispositivo.
+- **Batería:** no disponible en Safari ni en Firefox.
+- **Invitaciones:** unirse a una excursión solo requiere su id. No hay códigos de invitación con caducidad.
+- **SOS:** comunicación interna del prototipo. No es una integración con los servicios de emergencia de Perú.
