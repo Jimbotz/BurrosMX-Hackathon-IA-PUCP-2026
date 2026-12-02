@@ -13,7 +13,22 @@ test('ventanas: dato faltante prevalece sobre incumplimiento conocido',()=>{cons
 test('ventanas: intervalos no cruzan huecos ni estados desconocidos',()=>{const rows=[0,1,2,3,5,6].map((i,j)=>({time:times[i],state:j===2?'unknown':'compatible'}));assert.deepEqual(intervals(rows).map(r=>r.samples),[2,1,2])})
 test('ventanas: 24 horas y comienzo histórico Perú',()=>{assert.equal(times.length,24);assert.equal(times[0],'2024-07-15T05:00:00.000Z');assert.equal(horizon('vivo',new Date('2026-12-02T08:16:00Z'))[0],'2026-12-02T08:00:00.000Z')})
 test('ventanas: demo 24 horas, ambas fuentes, sin red',async()=>{let progress;const r=await analyzeWindows({sector,profile:p,mode:'demo',times,region,fetcher:()=>assert.fail('no debe acceder a red'),onProgress:(n,t)=>progress=[n,t]});assert.equal(r.rows.ia.length,24);assert.equal(r.rows.gfs.length,24);assert.deepEqual(progress,[144,144]);assert.ok(r.rows.ia.every(x=>x.state!=='unknown'))})
-test('ventanas: 404 inicial no se sustituye por demo',async()=>{let calls=0;const r=await analyzeWindows({sector,profile:p,mode:'vivo',times:times.slice(0,2),region,fetcher:async()=>{calls++;return {ok:false,status:404,json:async()=>({error:'No disponible'})}}});assert.equal(calls,2);assert.ok(r.unavailable);assert.ok(r.rows.ia.every(x=>x.state==='unknown'));assert.equal(r.intervals.ia.length,0)})
+for (const status of [404, 503]) {
+  test(`ventanas: HTTP ${status} inicial detiene el lote sin sustituir los datos`, async () => {
+    let calls = 0
+    const result = await analyzeWindows({
+      sector, profile:p, mode:'vivo', times:times.slice(0, 2), region,
+      fetcher: async () => {
+        calls++
+        return {ok:false, status, json:async()=>({error:'No disponible'})}
+      }
+    })
+    assert.equal(calls, 2)
+    assert.ok(result.unavailable)
+    assert.ok(result.rows.ia.every(row=>row.state==='unknown'))
+    assert.equal(result.intervals.ia.length, 0)
+  })
+}
 test('ventanas: HTML del WebView no se interpreta como pronóstico',async()=>{let calls=0;const r=await analyzeWindows({sector,profile:p,mode:'vivo',times:times.slice(0,2),region,fetcher:async()=>{calls++;return {ok:true,headers:{get:()=> 'text/html'}}}});assert.equal(calls,2);assert.ok(r.unavailable);assert.equal(r.intervals.gfs.length,0)})
 test('ventanas: cancelación detiene el lote',async()=>{const controller=new AbortController();await assert.rejects(analyzeWindows({sector,profile:p,mode:'demo',times,region,signal:controller.signal,onProgress:()=>controller.abort()}),{name:'AbortError'})})
 

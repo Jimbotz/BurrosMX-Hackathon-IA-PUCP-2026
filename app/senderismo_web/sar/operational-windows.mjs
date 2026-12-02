@@ -44,10 +44,22 @@ export async function analyzeWindows({sector,profile,mode,times,region,signal,fe
     for(const variable of VARS){
       await Promise.all(SOURCES.map(async source=>{
         if(unavailable){fields[source][variable]={error:'Servicio no disponible; consulta detenida'};return}
-        try{const grid=await getField({source,mode,variable,time},region,signal,checkedFetch);check();fields[source][variable]={stats:summarizeSector(sector,grid,region),stale:grid.meta.stale,interpolated:grid.meta.interpolated,resolution:grid.meta.resolution_km,model:grid.meta.model_version}}
+        try {
+          const grid = await getField({source,mode,variable,time},region,signal,checkedFetch)
+          check()
+          fields[source][variable] = {
+            stats: summarizeSector(sector,grid,region),
+            stale: grid.meta.stale,
+            interpolated: grid.meta.interpolated,
+            resolution: grid.meta.resolution_km,
+            model: grid.meta.model_version,
+            gfs_source: grid.meta.gfs_source,
+            notice: grid.meta.notice
+          }
+        }
         catch(e){check();fields[source][variable]={error:e.message??String(e)}}
       }));check()
-      if(done===0&&SOURCES.every(s=>/HTTP 404|respuesta no JSON/.test(fields[s][variable].error??'')))unavailable=true
+      if(done===0&&SOURCES.every(s=>/HTTP (404|503)|respuesta no JSON/.test(fields[s][variable].error??'')))unavailable=true
       done+=2;onProgress(done,times.length*6)
     }
     for(const source of SOURCES)rows[source].push({time,fields:fields[source],...evaluateHour(fields[source],p)})

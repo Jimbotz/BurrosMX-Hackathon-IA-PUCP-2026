@@ -12,7 +12,7 @@ export function renderSarHome(container) {
     <article class="ag-stat"><span>Misiones activas</span><strong id="ag-active-missions">—</strong><small>Actualmente en curso</small></article>
     <article class="ag-stat"><span>Sectores guardados</span><strong id="ag-sector-count">—</strong><small>En todas las misiones locales</small></article>
     <article class="ag-stat"><span>Incidentes SOS</span><strong>—</strong><small>Servicio sin conectar</small></article>
-    <article class="ag-stat"><span>Motor meteorológico</span><strong>IA</strong><small>Capas en mapa · API pendiente</small></article>
+    <article class="ag-stat"><span>Motor meteorológico</span><strong>IA / GFS</strong><small>Capas y ventanas por sector</small></article>
   </section>
   <section class="panel ag-selected-mission"><p class="eyebrow">MISIÓN SELECCIONADA</p><h2 id="ag-current-title">Sin misión</h2><p class="ag-muted" id="ag-current-detail">Crea una misión ficticia para comenzar.</p><a id="ag-current-link" href="#sar-misiones" class="button primary">Gestionar misiones</a></section>
   <section class="ag-sar-actions ag-sar-compact"><p class="eyebrow">HERRAMIENTAS OPERATIVAS</p><h2>Accesos rápidos</h2><div class="ag-sar-links">
