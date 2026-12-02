@@ -55,6 +55,14 @@ try {
   eq((await off.getActiveExpedition()).id, 'exp-1', 'excursión activa')
   await off.saveExpedition({ id: 'exp-1', status: 'finished', started_at: '2026-12-01T19:00:00Z' })
   eq(await off.getActiveExpedition(), null, 'sin excursión activa')
+  eq((await off.getExpedition('exp-1')).status, 'finished', 'leer excursión por id')
+  eq(await off.getExpedition('no-existe'), null, 'excursión inexistente')
+
+  // SOS locales en orden cronológico; guardar de nuevo actualiza el estado.
+  await off.saveIncident({ id: 's2', status: 'pending', recorded_at: '2026-12-01T19:05:00.000Z' })
+  await off.saveIncident({ id: 's1', status: 'pending', recorded_at: '2026-12-01T19:04:00.000Z' })
+  await off.saveIncident({ id: 's2', status: 'sent', recorded_at: '2026-12-01T19:05:00.000Z' })
+  eq((await off.listLocalIncidents()).map(i => `${i.id}:${i.status}`), ['s1:pending', 's2:sent'], 'SOS locales')
 
   out.textContent = 'PASS'
 } catch (error) {

@@ -6,14 +6,17 @@ let dbPromise = null
 
 function open() {
   dbPromise ??= new Promise((resolve, reject) => {
-    const request = indexedDB.open(DB_NAME, 1)
-    request.onupgradeneeded = () => {
+    const request = indexedDB.open(DB_NAME, 2)
+    request.onupgradeneeded = event => {
       const db = request.result
-      db.createObjectStore('expeditions', { keyPath: 'id' })
-      const positions = db.createObjectStore('positions', { keyPath: 'id' })
-      // recorded_at es ISO 8601 en UTC, así que el orden de texto es el cronológico.
-      positions.createIndex('by_expedition', ['expedition_id', 'recorded_at'])
-      positions.createIndex('pending', ['synced', 'recorded_at'])
+      if (event.oldVersion < 1) {
+        db.createObjectStore('expeditions', { keyPath: 'id' })
+        const positions = db.createObjectStore('positions', { keyPath: 'id' })
+        // recorded_at es ISO 8601 en UTC, así que el orden de texto es el cronológico.
+        positions.createIndex('by_expedition', ['expedition_id', 'recorded_at'])
+        positions.createIndex('pending', ['synced', 'recorded_at'])
+      }
+      if (event.oldVersion < 2) db.createObjectStore('incidents', { keyPath: 'id' })
     }
     request.onsuccess = () => resolve(request.result)
     request.onerror = () => reject(request.error)
@@ -37,6 +40,8 @@ const strip = ({ synced, ...position }) => position
 
 // Excursiones: { id, route_id, status: 'active' | 'paused' | 'finished', started_at, ended_at }.
 export const saveExpedition = expedition => run('expeditions', 'readwrite', store => store.put(expedition))
+
+export const getExpedition = id => run('expeditions', 'readonly', store => store.get(id)).then(e => e ?? null)
 
 // La excursión sin terminar más reciente, para retomarla al volver a abrir la app.
 export async function getActiveExpedition() {
@@ -72,6 +77,15 @@ function markSynced(ids) {
       request.onsuccess = () => request.result && store.put({ ...request.result, synced: 1 })
     }
   })
+}
+
+// SOS: { id, expedition_id, reason, latitude, longitude, accuracy_m, battery_percent, recorded_at,
+// status: 'pending' (solo local) | 'sent' | 'acknowledged' | 'closed' }.
+export const saveIncident = incident => run('incidents', 'readwrite', store => store.put(incident))
+
+export async function listLocalIncidents() {
+  const all = await run('incidents', 'readonly', store => store.getAll())
+  return all.sort((a, b) => a.recorded_at.localeCompare(b.recorded_at))
 }
 
 let syncing = null
