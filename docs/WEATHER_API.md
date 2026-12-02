@@ -1,11 +1,21 @@
 # API meteorológica de AndesGuard AI (`/api/meteo/*`)
 
-Estado: **fase 3**. Están disponibles `GET /api/meteo/status` y `POST /api/meteo/puntos`.
-`/api/meteo/grid` y `/api/meteo/sectores` corresponden a la fase 4 y hoy responden `404 not_found`.
+Estado: **fase 4**. Están disponibles `GET /api/meteo/status`, `POST /api/meteo/puntos` (fase 3),
+`GET /api/meteo/grid` y `POST /api/meteo/sectores` (fase 4).
 
 - Servidor: el mismo de Senda (`python app/senderismo.py`, puerto `PORT` o 8000). Mismo origen que la web, sin CORS.
 - Implementación: `app/weather/api.py`, sobre el servicio compartido `app/weather/` (ver `docs/INFERENCE.md`).
 - Los endpoints existentes (`GET /api/pronostico/{ruta}?modo=vivo|historico`, estáticos y `/teselas/...`) no cambian.
+
+| Endpoint | Para qué sirve |
+|---|---|
+| `GET /api/meteo/status` | Estado del modelo, del GFS guardado, de la caché y del proveedor (sin descargas ni inferencias). |
+| `POST /api/meteo/puntos` | Series horarias en coordenadas concretas (celda más cercana). |
+| `GET /api/meteo/grid` | Un campo completo (una variable, una hora) para dibujar mapas: 70 × 35 (IA) o 17 × 13 (GFS). |
+| `POST /api/meteo/sectores` | Estadísticas horarias por polígono GeoJSON (zonas de búsqueda, sectores de trabajo). |
+
+Los cuatro leen el **mismo** bloque de predicción en caché (también el de Senda y QuemaSegura): ninguno ejecuta una
+inferencia por punto, variable o sector.
 
 > **Cómo leer los ejemplos.** Los bloques marcados **«Resultado real»** se obtuvieron el 2 de diciembre de 2026 con el
 > ensamble R13 y el servidor real en el entorno remoto. Los marcados **«Ilustrativo»** muestran la forma del JSON con
@@ -17,7 +27,7 @@ Estado: **fase 3**. Están disponibles `GET /api/meteo/status` y `POST /api/mete
 
 | Aspecto | Convención |
 |---|---|
-| Coordenadas | WGS84, grados decimales. En el cuerpo: `latitude` y `longitude` (no GeoJSON). Sur y oeste son negativos. |
+| Coordenadas | WGS84, grados decimales. Sur y oeste son negativos. En `/puntos`: `latitude` y `longitude`. En `/sectores`: GeoJSON, cada posición es **`[longitud, latitud]`**. En `/grid`: ejes `latitudes` y `longitudes`. |
 | Tiempo | ISO 8601 en UTC con sufijo `Z`, en punto: `2026-12-02T21:00:00Z`. Perú es UTC−5. |
 | Temperatura | `temperature_c` en °C (el modelo trabaja en K; se convierte con −273,15). |
 | Humedad | `humidity_pct`, humedad relativa en % (0–100). |
@@ -75,7 +85,7 @@ Campos:
 | `cache` | Carpeta, archivos y tamaño en disco, bloques de predicción en memoria, `live_gfs_saved` y `live_prediction` (`"memoria"`, `"disco"` o `null`: si la predicción del GFS vivo ya está calculada). |
 | `provider` | Estado de Open-Meteo **visto por este proceso**: `state` (`ok`, `cooldown`, `error` o `unknown` si aún no se le consultó), `cooldown_remaining_s`, `last_error`, `requests`, `http_429`, `retries`, `full_downloads`. |
 | `historical` | Modo histórico: `available`, fuente (`data/test.npz` oficial), `first_time`, `last_time`, `valid_ranges` (inicios permitidos), `default_start`. |
-| `limits` | `max_points`, `max_forecast_hours`, `max_body_bytes`. |
+| `limits` | `max_points`, `max_forecast_hours`, `max_body_bytes`, `max_sectors`, `max_vertices_per_sector`, `max_vertices_total`, `max_sectors_body_bytes`. |
 | `warnings` | `model_unavailable`, `no_live_gfs`, `stale_gfs`, `incomplete_gfs`, `provider_cooldown`, `provider_error`, `historical_unavailable`. |
 
 **Resultado real** (extracto, 2 dic 2026 21:59 UTC, caché del entorno remoto):
@@ -285,6 +295,233 @@ curl -s -X POST http://localhost:8000/api/meteo/puntos \
 
 ---
 
+## `GET /api/meteo/grid`
+
+Un campo completo de una variable en una hora, para dibujar mapas. Es el contrato que consume
+`app/senderismo_web/sar/weather-grid.mjs` (`requestGrid` / `validateGrid`) en las ramas SAR.
+
+```bash
+curl -s 'http://localhost:8000/api/meteo/grid?variable=temperature_c&source=ia&mode=vivo&time=2026-12-02T22:00:00Z'
+```
+
+| Parámetro | Obligatorio | Valores | Por defecto |
+|---|---|---|---|
+| `variable` | **sí** | `temperature_c`, `humidity_pct`, `u_mps`, `v_mps`, `wind_speed_mps` | — |
+| `source` | no | `ia` (modelo, 70 × 35, ~3 km) o `gfs` (entrada GFS nativa, 17 × 13, 0,25°) | `ia` |
+| `mode` | no | `vivo` o `historico` | `vivo` |
+| `time` | no | Hora ISO 8601 con zona y en punto (`2026-12-03T12:00:00Z`) | vivo: hora UTC actual; histórico: `2024-07-15T05:00:00Z` |
+
+Horas admitidas:
+- `source=ia`: horas del bloque con contexto GFS completo. En vivo incluye horas pasadas del GFS vigente (con
+  advertencia `past_time`: es el valor del modelo, no una observación) y futuras hasta ~80 h.
+- `source=gfs`: cualquier hora presente en el GFS (no necesita contexto, porque no pasa por el modelo).
+- Fuera de rango: 400 `time_out_of_range` con `details[0].valid_ranges`.
+
+### Respuesta 200
+
+```json
+{"meta": {...}, "latitudes": [...], "longitudes": [...], "values": [[...], ...]}
+```
+
+- `values[fila][columna]`: `fila` indexa `latitudes` y `columna` indexa `longitudes`. Cada valor está asociado a las
+  coordenadas de **su** fila y columna; no hay que invertir nada.
+- **IA:** 70 filas × 35 columnas. `latitudes` crecientes (**fila 0 = sur**), `longitudes` crecientes (**columna 0 = oeste**),
+  exactamente las coordenadas de la grilla WRF/DEM del modelo (redondeadas a 4 decimales).
+- **GFS:** 17 × 13 en su orientación nativa: `latitudes` **decrecientes (fila 0 = norte)**, columna 0 = oeste. Ambos ejes
+  son monótonos, como exige `validateGrid`. El GFS **no** se interpola: `interpolated: false` y `resolution_km: 27`.
+- Valores no finitos: `null` más advertencia `missing_values` (no ocurre con el modelo actual).
+
+`meta`:
+
+| Campo | Contenido |
+|---|---|
+| `source`, `mode`, `variable`, `time` | Eco de la consulta (`time` normalizado a `YYYY-MM-DDTHH:00:00Z`). |
+| `resolution_km` | 3 (IA) o 27 (GFS, aproximado). |
+| `interpolated` | Siempre `false`: ningún campo se remuestrea. |
+| `stale` | `true` si el GFS vivo no pudo actualizarse y se usó el guardado. |
+| `model_version` | Versión del modelo (IA); `null` para `source=gfs`, que no es salida del modelo. |
+| `data_kind` | `pronostico_vivo`, `pronostico_guardado` o `historico`. |
+| `data_source` | Origen del GFS: `NOAA GFS vía Open-Meteo` o `GFS oficial de la competencia`. |
+| `unit` | Unidad de la variable. |
+| `generated_at` | Cuándo se calculó la predicción (IA); `null` en GFS. |
+| `gfs_downloaded_at`, `gfs_run_initialisation` | Descarga y corrida GFS (vivo). |
+| `age_hours` | Antigüedad del GFS vivo; `valid_until`: último inicio que aún permite 72 h completas (IA vivo). |
+| `lead_hours` | Horas entre `time` y la hora actual (vivo); negativo = hora pasada. |
+| `dimensions` | `{rows, cols}`. |
+| `orientation` | `{row0: "sur"|"norte", col0: "oeste", values: "..."}`. |
+| `native_resolution_deg` | 0,25 para GFS; `null` para IA. |
+| `cell_size_deg` | Paso medio de la grilla `{lat, lon}` (IA: 0,02697° × 0,02734°). |
+| `bounds` | Bordes exteriores de la grilla (centros extremos ± media celda): `{west, south, east, north}`. |
+| `spatial_method` | Descripción (salida directa del modelo o GFS nativo, sin remuestreo). |
+| `value_range` | `{min, max}` de los valores no nulos, útil para la escala de colores. |
+| `notice`, `warnings` | Aviso legible y advertencias (`stale_data`, `past_time`, `missing_values`, `unknown_fields`). |
+
+**Resultado real** (vivo, 2 dic 2026; ejes y valores abreviados, `meta.orientation.values` omitido):
+
+```json
+{
+ "meta": {"source": "ia", "mode": "vivo", "variable": "temperature_c", "time": "2026-12-02T22:00:00Z", "resolution_km": 3,
+          "interpolated": false, "stale": false, "model_version": "r13-2a08b3eb4286", "data_kind": "pronostico_vivo",
+          "data_source": "NOAA GFS vía Open-Meteo", "unit": "°C", "generated_at": "2026-12-02T20:14:13Z",
+          "gfs_downloaded_at": "2026-12-02T20:14:04Z",
+          "gfs_run_initialisation": {"ncep_gfs025": "2026-12-02T12:00:00Z", "ncep_gfs013": "2026-12-02T12:00:00Z"},
+          "age_hours": 2.14, "valid_until": "2026-12-03T05:00:00Z", "lead_hours": 0, "dimensions": {"rows": 70, "cols": 35},
+          "orientation": {"row0": "sur", "col0": "oeste"}, "native_resolution_deg": null,
+          "cell_size_deg": {"lat": 0.02697, "lon": 0.02734},
+          "bounds": {"west": -78.04667, "south": -10.27769, "east": -77.08993, "north": -8.38961},
+          "spatial_method": "Salida directa del modelo en su grilla 70×35 de ~3 km, sin remuestreo.",
+          "value_range": {"min": -1.37, "max": 25.39}, "notice": null, "warnings": []},
+ "latitudes": [-10.2642, -10.2372, -10.2103, "… 70 valores …", -8.4031],
+ "longitudes": [-78.033, -78.0057, -77.9783, "… 35 valores …", -77.1036],
+ "values": [[24.66, 24.88, 24.78, 24.58, 24.15, "… 35 por fila …"], "… 70 filas …"]
+}
+```
+
+En esa respuesta, `values[27][18]` = 15.91 °C: el mismo valor que devolvió `/puntos` para Huaraz (celda 27, 18) a las
+22:00 UTC. Las pruebas verifican que `/grid` y `/puntos` coinciden **exactamente** en las cinco variables.
+
+---
+
+## `POST /api/meteo/sectores`
+
+Estadísticas horarias del campo de 3 km dentro de polígonos GeoJSON. Todos los sectores de una solicitud se calculan sobre
+el mismo campo: una sola consulta al bloque en caché y extracción vectorizada de todas las celdas y horas.
+
+### Solicitud
+
+```json
+{
+  "mode": "vivo",
+  "forecast_hours": 24,
+  "sectors": [
+    {"id": "sector-1",
+     "geometry": {"type": "Polygon",
+                  "coordinates": [[[-77.60, -9.60], [-77.45, -9.60], [-77.45, -9.45], [-77.60, -9.45], [-77.60, -9.60]]]}}
+  ]
+}
+```
+
+| Campo | Obligatorio | Regla |
+|---|---|---|
+| `mode`, `forecast_hours`, `start_time` | no | Igual que en `/puntos` (por defecto `vivo`, 24 h; `start_time` solo en histórico). |
+| `sectors` | **sí** | 1…`max_sectors` (50) objetos `{id, geometry}`. |
+| `sectors[].id` | **sí** | Texto no vacío (≤ 64) o entero, único. |
+| `sectors[].geometry` | **sí** | GeoJSON `Polygon`: `coordinates` = lista de anillos; el primero es el exterior y los siguientes, huecos. Posiciones **`[longitud, latitud]`** (se admite una tercera coordenada de altura, que se ignora). Cada anillo debe tener ≥ 4 posiciones y repetir el primer vértice al final (si no, se cierra y se avisa con `ring_not_closed`). |
+| `include_cells` | no | `true` (por defecto) incluye la lista de celdas de cada sector; `false` la omite para respuestas más ligeras. |
+
+Validación (400 `invalid_request`; cada error indica `field` y `reason`):
+
+| `reason` | Caso |
+|---|---|
+| `unsupported_geometry` | Tipo distinto de `Polygon` (`Point`, `MultiPolygon`, …). |
+| `invalid_ring` | Anillo que no es una lista o tiene menos de 4 posiciones. |
+| `invalid_position` | Posición no numérica, no finita o fuera de −180…180 / −90…90. |
+| `degenerate_polygon` | Menos de 3 vértices distintos o área nula (vértices repetidos o colineales). |
+| `self_intersection` | Dos aristas no contiguas se cruzan (por ejemplo, un «moño»). |
+| `hole_outside` | Un hueco con vértices fuera del anillo exterior. |
+| `too_many_vertices` | Más de 1000 vértices en un sector o 10 000 en la solicitud. |
+
+### Método de pertenencia y estadísticas
+
+- **Pertenencia por intersección geométrica.** Cada celda es el rectángulo cuyos bordes están a mitad de camino entre
+  centros vecinos (media celda hacia afuera en los extremos). Una celda pertenece al sector si su rectángulo se superpone
+  con el polígono, **aunque su centro quede fuera**. El recorte es Sutherland–Hodgman por franjas de latitud y luego por
+  columnas, válido para polígonos cóncavos; los huecos restan su área. Es el mismo criterio que
+  `sar/sector-weather.mjs` (`summarizeSector`): con el mismo grid, frontend y backend dan el mismo mínimo, media, máximo y
+  número de celdas. Se verificó con dos sectores reales: un cuadrado de 36 celdas y un polígono cóncavo de 608 celdas
+  (−0,07 / 10,47 / 24,5 °C en ambos).
+- **Ponderación.** Las medias se ponderan por el área de intersección celda–polígono en km² (aproximación
+  equirectangular local: 1° = 111,32 km, longitud × cos(latitud); en el dominio el factor varía menos de 0,5 %).
+- **min / max:** sobre todas las celdas que intersecan el sector, sin ponderar. Con una celda tocada en un 1 %, su valor
+  cuenta para el mínimo y el máximo, pero solo con ese 1 % de peso en la media.
+- **Viento:** dos magnitudes distintas:
+  - `wind_speed_mps.mean`: media ponderada de la velocidad de cada celda (√(U² + V²) celda a celda).
+  - `mean_wind_vector`: media ponderada de U y de V, y la magnitud de ese vector medio.
+  - La magnitud del vector medio es siempre ≤ la media de las velocidades. Por ejemplo, 3 m/s del este y 3 m/s del oeste
+    dan `wind_speed_mps.mean = 3` y `mean_wind_vector.speed_mps = 0`.
+- **Resumen del periodo (`summary`):** mínimo de los mínimos horarios, máximo de los máximos, media de las medias horarias y
+  vector medio del periodo.
+- **Cobertura y datos faltantes** (definiciones exactas):
+  - `coverage_pct` = área del polígono dentro de la grilla de 3 km ÷ área total del polígono (calculado en grados², ver
+    limitaciones). No depende de los valores. Fuera de la grilla **no** se extrapola.
+  - Una celda es *válida en una hora* si sus cuatro variables (RH, T, U, V) son finitas en esa hora. Las estadísticas de
+    cada hora usan solo las celdas válidas en esa hora; si ninguna lo es, esa hora devuelve `null` (no cero).
+  - `valid_pct` = `coverage_pct` × (área de las celdas válidas en **todas** las horas ÷ área cubierta). Es la parte del
+    polígono con datos completos en todo el periodo. `valid_pct < coverage_pct` va acompañado de la advertencia
+    `missing_values`.
+  - `cell_count` cuenta todas las celdas que intersecan el sector, tengan o no valores finitos.
+  - `area_km2` usa el coseno de la latitud media del polígono y `covered_area_km2` suma el área de cada celda con su propia
+    latitud, así que pueden diferir unas centésimas de porcentaje aunque `coverage_pct` sea 100 (por ejemplo, 5133,32 frente
+    a 5131,96 km² en un sector real de 608 celdas).
+  - Con el modelo R13 actual todos los valores son finitos, así que `valid_pct = coverage_pct`. Las ramas de datos
+    faltantes se verifican con pruebas sintéticas.
+
+### Respuesta 200
+
+| Campo | Contenido |
+|---|---|
+| `meta` | `mode`, `source`, `model_version`, `resolution_km` (3), `generated_at`, `stale`, `data_kind`, `start_time`, `end_time`, `forecast_hours`, `sectors`, `cells_used`, `grid` (70 × 35, fila 0 = sur, área de celda ~9 km², bordes), `method` (textos de pertenencia, ponderación, min/max, viento y cobertura), `units`, `gfs`, `disclaimer`, `notice`, `warnings`. |
+| `sectors[].id` | El enviado. |
+| `sectors[].status` | `ok` (cobertura ≥ 99,99 %), `partial` (cobertura parcial: las estadísticas describen solo la parte cubierta) o `outside_domain` (sin celdas: `summary: null`). |
+| `sectors[].coverage` | `coverage_pct`, `valid_pct`, `cell_count`, `area_km2` (área del polígono), `covered_area_km2`. |
+| `sectors[].warnings` | `partial_coverage`, `outside_model_domain`, `possible_swapped_coordinates` (si invertir [lat, lon] lo haría caer en el dominio), `sector_smaller_than_cell`, `ring_not_closed`, `missing_values`. |
+| `sectors[].summary` | `temperature_c`, `humidity_pct`, `wind_speed_mps` con `{min, mean, max}` y `mean_wind_vector` `{u_mps, v_mps, speed_mps}`; `null` fuera del dominio. |
+| `sectors[].series` | Una entrada por hora: `time` más las mismas estadísticas. Fuera del dominio, las mismas horas con valores `null`. |
+| `sectors[].cells` | (si `include_cells`) `[{row, col, latitude, longitude, overlap_km2, cell_fraction}]`: celdas usadas, sus centros, área de intersección y fracción de la celda cubierta. |
+
+**Polígono menor que una celda:** con intersección geométrica siempre toca al menos una celda; se devuelve esa celda con
+la advertencia `sector_smaller_than_cell` (el valor describe la celda de ~9 km², no el polígono). Un sector solo queda
+sin celdas cuando está fuera de la grilla, y entonces no se inventan valores.
+
+```bash
+curl -s -X POST http://localhost:8000/api/meteo/sectores -H 'Content-Type: application/json' -d '{
+  "mode": "vivo", "forecast_hours": 24, "include_cells": false,
+  "sectors": [{"id": "sector-1", "geometry": {"type": "Polygon",
+    "coordinates": [[[-77.6,-9.6],[-77.45,-9.6],[-77.45,-9.45],[-77.6,-9.45],[-77.6,-9.6]]]}}]}'
+```
+
+**Resultado real** (vivo, 2 dic 2026; sector `q0` de la medición de 10 sectores, primera hora y 2 celdas de 30):
+
+```json
+{
+ "meta": {"mode": "vivo", "source": "NOAA GFS vía Open-Meteo", "model_version": "r13-2a08b3eb4286", "resolution_km": 3,
+          "generated_at": "2026-12-02T20:14:13Z", "stale": false, "data_kind": "pronostico_vivo",
+          "start_time": "2026-12-02T22:00:00Z", "end_time": "2026-12-03T21:00:00Z", "forecast_hours": 24,
+          "sectors": 10, "cells_used": 286, "...": "grid, method, units, gfs, disclaimer, notice, warnings"},
+ "sectors": [{
+  "id": "q0", "status": "ok",
+  "coverage": {"coverage_pct": 100.0, "valid_pct": 100.0, "cell_count": 30, "area_km2": 175.714, "covered_area_km2": 175.714},
+  "warnings": [],
+  "summary": {"temperature_c": {"min": 19.64, "mean": 22.63, "max": 27.15},
+              "humidity_pct": {"min": 70.97, "mean": 87.08, "max": 98.94},
+              "wind_speed_mps": {"min": 0.1, "mean": 2.87, "max": 6.77},
+              "mean_wind_vector": {"u_mps": 2.17, "v_mps": 0.19, "speed_mps": 2.18}},
+  "series": [{"time": "2026-12-02T22:00:00Z",
+              "temperature_c": {"min": 21.6, "mean": 23.28, "max": 24.99},
+              "humidity_pct": {"min": 81.52, "mean": 86.07, "max": 92.58},
+              "wind_speed_mps": {"min": 3.48, "mean": 4.73, "max": 6.16},
+              "mean_wind_vector": {"u_mps": 3.83, "v_mps": 2.65, "speed_mps": 4.65}}, "… 24 horas …"],
+  "cells": [{"row": 6, "col": 3, "latitude": -10.1024, "longitude": -77.951, "overlap_km2": 1.7192, "cell_fraction": 0.1911},
+            {"row": 6, "col": 4, "latitude": -10.1024, "longitude": -77.9237, "overlap_km2": 3.7088, "cell_fraction": 0.4123}, "…"]
+ }]
+}
+```
+
+**Resultado real** (histórico, 15 jul 2024 05:00 UTC, 3 h; resumen de cuatro casos):
+
+| Sector | `status` | Cobertura | Celdas | Advertencias |
+|---|---|---|---|---|
+| Huaraz (0,15° × 0,15°) | `ok` | 100 % | 36 | — |
+| Borde oeste (−78,2…−77,9) | `partial` | 48,89 % | 48 | `partial_coverage` |
+| Lima | `outside_domain` | 0 % | 0 | `outside_model_domain` (`summary: null`) |
+| Polígono de 0,006 km² | `ok` | 100 % | 1 | `sector_smaller_than_cell` |
+
+> **Aviso (`meta.disclaimer`).** Estos valores resumen un campo modelado a 3 km. **No certifican que una zona sea segura**
+> para búsqueda o rescate: no incluyen rachas, precipitación, visibilidad, avalanchas ni condiciones locales, y deben
+> usarse junto con el criterio de los equipos en terreno.
+
+---
+
 ## Códigos HTTP
 
 | HTTP | `code` | Cuándo |
@@ -292,16 +529,17 @@ curl -s -X POST http://localhost:8000/api/meteo/puntos \
 | 200 | — | Respuesta correcta. En `/puntos`, los puntos fuera de cobertura **no** son error: vuelven con `null` y advertencias. |
 | 400 | `invalid_json` | Cuerpo que no es JSON UTF-8 válido (incluye `NaN`/`Infinity`, que no son JSON). |
 | 400 | `invalid_body` | El JSON no es un objeto, o `Content-Length` inválido. |
-| 400 | `invalid_request` | Campos faltantes, tipos o rangos inválidos, ids duplicados, demasiados puntos, `forecast_hours` fuera de 1…72, `start_time` en modo vivo. `details` lista **todos** los problemas con su `field`. |
+| 400 | `invalid_request` | Campos faltantes, tipos o rangos inválidos, ids duplicados, demasiados puntos o sectores, `forecast_hours` fuera de 1…72, `start_time` en modo vivo; en `/grid`, `variable` ausente o inválida, `source`/`mode`/`time` inválidos o parámetros repetidos; en `/sectores`, geometrías inválidas (`reason`: `unsupported_geometry`, `invalid_ring`, `invalid_position`, `degenerate_polygon`, `self_intersection`, `hole_outside`, `too_many_vertices`). `details` lista **todos** los problemas con su `field`. |
 | 400 | `start_time_out_of_range` | En histórico, el GFS oficial no tiene `forecast_hours` horas seguidas con contexto completo desde `start_time`. `details[0].valid_ranges` indica los inicios permitidos. |
-| 404 | `not_found` | Ruta `/api/meteo/...` desconocida (incluye `grid` y `sectores` hasta la fase 4). |
-| 405 | `method_not_allowed` | Método distinto de `GET` (status) o `POST` (puntos). Incluye el encabezado `Allow`. |
+| 400 | `time_out_of_range` | `/grid`: la hora `time` no está en el campo (IA: sin contexto GFS completo; GFS: fuera de los datos). `details[0].valid_ranges` indica las horas disponibles. |
+| 404 | `not_found` | Ruta `/api/meteo/...` desconocida. |
+| 405 | `method_not_allowed` | Método distinto de `GET` (`status`, `grid`) o `POST` (`puntos`, `sectores`). Incluye el encabezado `Allow`. |
 | 411 | `length_required` | `POST` sin `Content-Length`. |
-| 413 | `body_too_large` | Cuerpo mayor que `max_body_bytes` (64 KiB por defecto). |
+| 413 | `body_too_large` | Cuerpo mayor que `max_body_bytes` (64 KiB, `/puntos`) o `max_sectors_body_bytes` (1 MiB, `/sectores`). |
 | 503 | `provider_unavailable` | Open-Meteo no respondió (HTTP 429, 5xx o red) y no hay GFS guardado que cubra el periodo. Incluye `Retry-After` y `retry_after_s` cuando se conoce la espera. |
 | 503 | `forecast_unavailable` | El GFS disponible no cubre las horas pedidas con contexto completo (caché insuficiente o datos incompletos). |
 | 503 | `model_unavailable` | Faltan pesos, `data/static.npz` o el registro de modelos. |
-| 503 | `historical_unavailable` | `mode: "historico"` sin `data/test.npz`. |
+| 503 | `historical_unavailable` | `mode: "historico"` sin `data/test.npz` (en `/grid`, también con `source=gfs`). |
 | 500 | `internal_error` | Error inesperado (queda en el registro del servidor). |
 
 Un HTTP 429 de Open-Meteo **no** se reenvía como 429 al cliente: el cliente no superó ningún límite propio. El servicio
@@ -334,9 +572,15 @@ marcados `stale` o con 503 `provider_unavailable`.
 
 | Límite | Valor por defecto | Variable de entorno | Justificación |
 |---|---|---|---|
-| Puntos por solicitud | 100 | `ANDESGUARD_MAX_POINTS` | 100 puntos × 72 h ≈ 1,8 MB de JSON (medido). El campo se calcula una vez por solicitud: más puntos solo añaden extracción y serialización. Para cubrir zonas extensas conviene `/api/meteo/grid` (fase 4). |
+| Puntos por solicitud | 100 | `ANDESGUARD_MAX_POINTS` | 100 puntos × 72 h ≈ 1,8 MB de JSON (medido). El campo se calcula una vez por solicitud: más puntos solo añaden extracción y serialización. Para cubrir zonas extensas conviene `/api/meteo/grid` o `/api/meteo/sectores`. |
 | Horas por solicitud | 72 | `ANDESGUARD_MAX_FORECAST_HOURS` | La descarga vivo trae 96 h futuras y el modelo necesita 15 h posteriores a cada hora: ~80 h servibles. 72 h es la ventana que ya muestra Senda. |
 | Tamaño del cuerpo | 65 536 bytes | `ANDESGUARD_MAX_BODY_BYTES` | 100 puntos ocupan ~7 KB; el margen admite ids largos sin permitir cuerpos abusivos. |
+| Sectores por solicitud | 50 | `ANDESGUARD_MAX_SECTORS` | Cubre todas las zonas de una operación en una solicitud. El campo es uno solo; el coste crece con vértices × celdas tocadas. |
+| Vértices por sector | 1000 | `ANDESGUARD_MAX_VERTICES_PER_SECTOR` | Admite contornos dibujados a mano o simplificados desde cartografía; un contorno más fino que la celda de 3 km no cambia el resultado. |
+| Vértices por solicitud | 10 000 | `ANDESGUARD_MAX_VERTICES_TOTAL` | El recorte es Python puro: con 50 sectores × 72 h × 10 000 vértices el peor caso medido fue 0,52–0,55 s y 1,72 MB de JSON. |
+| Tamaño del cuerpo (`/sectores`) | 1 048 576 bytes | `ANDESGUARD_MAX_SECTORS_BODY_BYTES` | 10 000 vértices con 6 decimales ocupan ~0,4 MB; 1 MiB deja margen para ids y espacios. |
+
+`/grid` no tiene límites configurables: la respuesta tiene tamaño fijo (2450 celdas IA o 221 GFS, 2,5–19 KB).
 
 **Mediciones reales** (2 dic 2026, CPU del entorno remoto, a través del servidor HTTP de `senderismo.py`):
 
@@ -351,6 +595,34 @@ marcados `stale` o con 503 `provider_unavailable`.
 | `POST /puntos` vivo, en memoria | 0,003 s |
 | `POST /puntos` 100 puntos × 72 h, en memoria | 0,08–0,11 s (1,8 MB) |
 | Llamadas a Open-Meteo durante esas mediciones | 0 |
+
+**Mediciones reales de la fase 4** (2 dic 2026, mismo entorno, a través del servidor HTTP):
+
+| Caso (histórico, salvo que se indique) | Tiempo | JSON |
+|---|---|---|
+| `GET /grid` IA, caché vacía (carga del modelo + 1 inferencia de 192 h) | 10,88 s | 16,6–19,0 KB |
+| `GET /grid` IA, campo en memoria (5 variables) | 4,9–10,7 ms | 16,6–19,0 KB |
+| `GET /grid` IA tras reiniciar el proceso (predicción en disco) | 0,166 s; luego 4,5–6,8 ms | — |
+| `GET /grid` GFS | 1,5 ms | 2,5 KB |
+| `POST /sectores` 10 sectores × 24 h (286 celdas) | 44,6 ms (repetido 25,7 ms; desde disco 34 ms) | 107,9 KB |
+| `POST /sectores` 50 sectores × 72 h × 10 000 vértices (5840 celdas), con celdas | 0,51–0,52 s | 1,72 MB |
+| Igual, `include_cells: false` | 0,553 s | 1,06 MB |
+| 1 sector que abarca todo el dominio × 72 h (2450 celdas, cobertura 45,16 %) | 0,092 s | 298 KB |
+| 16 solicitudes simultáneas (10 `grid` + 6 `sectores`) sobre un bloque nuevo | 11,19 s, todas 200 | 1 inferencia |
+| Vivo, GFS guardado y predicción en disco: primer `grid` / siguientes | 0,129 s / 2,7–4,3 ms | — |
+| Vivo, `sectores` 10 × 24 h / peor caso | 36 ms / 0,52–0,54 s | — |
+| Llamadas a Open-Meteo durante todas estas mediciones | 0 | — |
+
+Memoria (RSS máximo): 632,5 MB en el proceso que hizo dos inferencias de 192 h; 100–108 MB al servir desde la caché en
+disco.
+
+> **Sobre la medición en modo vivo.** Para no descargar de nuevo de Open-Meteo, esa ejecución subió **temporalmente** el
+> intervalo de refresco a 6 h (`ANDESGUARD_GFS_REFRESH_HOURS=6`, solo en el proceso de medición). Así reutilizó el GFS ya
+> guardado, descargado a las 20:14 UTC (2,14 h de antigüedad), y la predicción en disco. **No hubo ninguna descarga real
+> nueva** (0 solicitudes), así que los tiempos vivo **no incluyen** descarga ni inferencia: miden el servicio con datos
+> guardados. El valor por defecto de `refresco_h` sigue siendo **2 h** (`app/weather/config.py`). Con la configuración por
+> defecto, ese GFS habría estado vencido y la primera consulta habría intentado actualizarlo (en la fase 2 se midieron
+> 22,1 s con descarga e inferencia).
 
 La primera consulta vivo con el GFS vencido incluye además la descarga: en la fase 2 se midieron 22,1 s de principio a fin
 (7 solicitudes a Open-Meteo, 1 descarga y 1 inferencia de 132 h), ver `docs/INFERENCE.md`. 16 solicitudes simultáneas
@@ -373,6 +645,17 @@ provocan 1 descarga y 1 inferencia (prueba `test_solicitudes_simultaneas_una_des
   extrapola.
 - **Histórico:** `mode: "historico"` usa el GFS oficial de julio–agosto de 2024 (con un hueco el 31 de julio). Sirve para
   demostraciones y comparación, **no** describe el tiempo actual.
+- **`/grid` GFS** es la entrada del modelo a 0,25° (~27 km), no una predicción de alta resolución. Se sirve en su grilla
+  nativa, sin interpolar; un mapa que lo suavice visualmente no gana resolución.
+- **`/grid` en vivo** admite horas pasadas del GFS vigente (advertencia `past_time`): son valores modelados, no
+  observaciones.
+- **Sectores:**
+  - Solo `Polygon` (con huecos). `MultiPolygon` se envía como varios sectores.
+  - El área usa una aproximación equirectangular local (error < 0,5 % en el dominio); la cobertura se calcula en grados.
+  - min/max no se ponderan: una celda apenas tocada cuenta para los extremos.
+  - Un polígono menor que una celda devuelve el valor de la celda completa (`sector_smaller_than_cell`).
+  - **No certifican que una zona sea segura para rescate** (ver `meta.disclaimer`).
+- **CORS:** los endpoints no envían encabezados CORS; están pensados para el mismo origen que `senderismo.py`.
 
 ---
 
@@ -411,6 +694,51 @@ if r.status_code == 503 and 'Retry-After' in r.headers:
 r.raise_for_status()
 for h in r.json()['points'][0]['series']:
     print(h['time'], h['ia']['temperature_c'], h['ia']['wind_speed_mps'])
+```
+
+### Mapas (`/grid`) y sectores (`/sectores`) para frontend y cartografía
+
+- El contrato de `/grid` es el que valida `app/senderismo_web/sar/weather-grid.mjs` (`validateGrid`) en la rama SAR; se
+  comprobó con las 6 respuestas reales (IA y GFS × temperatura, humedad y viento). Respetar el orden de cada eje tal como
+  llega: IA tiene `latitudes` crecientes (fila 0 = sur) y GFS decrecientes (fila 0 = norte).
+- **Ambas orientaciones verificadas con el código SAR.** `gridCells` y `summarizeSector` toman cada borde de celda con
+  `min`/`max`, así que no dependen del sentido del eje. Con el GFS real (fila 0 = norte):
+  - la celda que contiene Huaraz es la (9, 6), −9,625…−9,375 / −77,625…−77,375, con 17,8 °C, igual que `test.npz` en
+    −9,5 / −77,5;
+  - un sector cóncavo da el mismo resultado (18 celdas) con la grilla tal como llega o invertida.
+
+  El código propio que recorra la grilla no debe suponer que `latitudes[0]` es el sur: debe usar el valor de cada
+  latitud.
+- Diferencias menores con `summarizeSector`:
+  - el frontend pondera en grados² y el backend en km² (diferencia < 0,5 %);
+  - el `cell_count` del frontend cuenta solo celdas con valor, el del backend todas las que intersecan;
+  - el frontend no acepta huecos.
+- Para pintar una celda, usar su centro (`latitudes[i]`, `longitudes[j]`) y medio paso a cada lado
+  (`meta.cell_size_deg`); `meta.bounds` da el rectángulo exterior completo.
+- Para la escala de colores, `meta.value_range`. Pintar `null` como «sin dato», nunca como cero.
+- `/sectores` reproduce `summarizeSector` (`sar/sector-weather.mjs`): mismo mínimo, media, máximo y número de celdas. El
+  backend añade la serie horaria, la cobertura en km² y el vector medio del viento.
+- Las coordenadas GeoJSON van en orden **`[longitud, latitud]`**. Si un sector cae fuera y aparece
+  `possible_swapped_coordinates`, revisar el orden.
+- Para muchos sectores o 72 h, enviar `include_cells: false` (en el peor caso medido, 1,06 MB en lugar de 1,72 MB) y pedir las celdas solo al resaltar un sector.
+- Mostrar `meta.disclaimer` junto a cualquier resumen de sector.
+
+```js
+// Mapa de temperatura IA (vivo) para la hora actual
+const g = await (await fetch('/api/meteo/grid?variable=temperature_c&source=ia&mode=vivo')).json();
+g.values.forEach((fila, i) => fila.forEach((v, j) => {
+  if (v !== null) pintarCelda(g.latitudes[i], g.longitudes[j], g.meta.cell_size_deg, v, g.meta.value_range);
+}));
+
+// Resumen de un sector dibujado por cartografía (GeoJSON Polygon, [lon, lat])
+const r = await fetch('/api/meteo/sectores', {
+  method: 'POST', headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({ mode: 'vivo', forecast_hours: 24, include_cells: false,
+                         sectors: [{ id: 'zona-a', geometry: feature.geometry }] }),
+});
+const s = await r.json();
+if (!r.ok) throw new Error(`${s.code}: ${s.details?.map(d => d.reason).join(', ') || s.error}`);
+const z = s.sectors[0];   // z.status: ok | partial | outside_domain; z.summary es null fuera del dominio
 ```
 
 Recomendaciones:

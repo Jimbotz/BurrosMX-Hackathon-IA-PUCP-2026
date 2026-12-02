@@ -1,6 +1,6 @@
 # Inferencia del modelo meteorológico (servicio `app/weather/`)
 
-Estado: fase 3. Servicio reutilizable (fase 2) y endpoints `GET /api/meteo/status` y `POST /api/meteo/puntos` (fase 3), documentados en `docs/WEATHER_API.md`. `grid` y `sectores` corresponden a la fase 4.
+Estado: fase 4. Servicio reutilizable (fase 2), endpoints `GET /api/meteo/status` y `POST /api/meteo/puntos` (fase 3) y `GET /api/meteo/grid` y `POST /api/meteo/sectores` (fase 4), documentados en `docs/WEATHER_API.md`.
 
 ## Modelo en producción: ensamble R13
 
@@ -155,7 +155,7 @@ La referencia (golden) se genera con el código del commit `b920eae` (`app/tests
 
 - **Caché en vivo:** solo sirve mientras cubra 72 h desde la hora actual, unas 9 h después de la descarga. Pasado eso, si el proveedor falla, se responde 503.
 - **Caché en disco:** no se limpia sola; ocupa unos 10 MB por bloque de predicción.
-- **Endpoints:** `/api/meteo/status`, `/puntos`, `/grid` y `/sectores` quedan para las fases 3 y 4 (`ServicioMeteo.ventana()` y `estado()` ya entregan lo necesario).
+- **Endpoints:** `/api/meteo/status` y `/puntos` (fase 3), `/grid` y `/sectores` (fase 4) se implementaron sobre este servicio; ver `docs/WEATHER_API.md`.
 - **`README.md`:** dice que el ajuste de altitud está «desactivado». Ya no es cierto y debe corregirlo su responsable.
 - **`requirements.txt`:** todavía no fija versiones.
 
@@ -204,7 +204,7 @@ python3 -m venv ~/.venv-weather
 ## Ejecutar las pruebas
 
 ```bash
-cd app/tests/weather && python -m unittest test_openmeteo test_cache test_servicio test_integracion
+cd app && python -m unittest discover -s tests/weather -p "test_*.py"   # 94 pruebas (fase 4)
 ```
 
 ```bash
