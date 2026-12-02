@@ -1,0 +1,23 @@
+{
+  "activo": "r13",
+  "modelos": {
+    "r13": {
+      "clase": "ensamble_familias",
+      "descripcion": "Ensamble R13: promedio simple de 5 familias; la U-Net ConvNeXt destilada entra como la media de sus 3 semillas.",
+      "carpeta": "models/senderismo",
+      "cargador": "modelo_r12.Corrida12",
+      "familias": {
+        "U-Net destilada (3 semillas)": ["full_r12_moe_unet_distill", "full_r13_moe_unet_distill_s1", "full_r13_moe_unet_distill_s2"],
+        "Operador destilado": ["full_r11_operator_distill"],
+        "Dilated destilado": ["full_r11_dilated_distill"],
+        "Pyramid destilado": ["full_r11_pyramid_distill"],
+        "Warp + orografía": ["full_r8_warp_oro"]
+      },
+      "metricas_declaradas": {
+        "fuente": "app/quema_segura.py (KAGGLE) y docs/AUDITORIA_R14.md; no recalculadas en el servicio",
+        "lb_publico": 0.50752,
+        "cv_f0": 0.4954
+      }
+    }
+  }
+}
