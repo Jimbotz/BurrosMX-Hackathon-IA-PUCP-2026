@@ -255,6 +255,22 @@ En Windows, `python -m http.server` entrega los `.mjs` como `text/plain` y el na
 
   Safari no da el nivel de batería.
 
+## Evidencia: prueba entre dispositivos (2 de diciembre de 2026)
+
+Se hizo contra el proyecto de Supabase de prueba, con tres navegadores Edge independientes que actuaron como tres dispositivos, y ubicaciones simuladas por el navegador.
+
+| Paso | Resultado |
+|---|---|
+| A (senderista) inicia una excursión en Laguna 69 | Posiciones registradas y enviadas al servidor |
+| B (senderista) se une con el id de la excursión | Unido; registra y envía sus posiciones |
+| Seguimiento del grupo | A ve a B y B ve a A en el mapa, en tiempo real |
+| A pulsa SOS (motivo: Lesión) | Pasa de *Pendiente* a *Enviado* cuando el servidor confirma |
+| R (rescatista) con `sar-prueba.html` abierto | Recibe el SOS sin recargar, con nombre, motivo, ubicación ±10 m y batería |
+| R pulsa *Seguir al grupo* | Ve las posiciones de A y B |
+| R pulsa *Atender* y luego *Cerrar* | A ve *Atendido* y después *Cerrado* sin recargar |
+| R con rol de senderista (antes de asignarle el rol) | No ve el SOS de otra excursión |
+| Inserción sin sesión | Rechazada por RLS |
+
 ## Cambios que necesito que integre el frontend
 
 No modifiqué estos archivos; estos son los cambios que hacen falta:
