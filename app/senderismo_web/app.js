@@ -147,7 +147,7 @@ function detail(route, planning, regional) {
               <button data-action="zoom-in" aria-label="Acercar relieve">+</button><button data-action="zoom-out" aria-label="Alejar relieve">−</button>
               <button data-action="rotate-map" aria-label="Girar relieve">↻</button>
             </div>
-            <p class="map-attribution"><a href="https://www.openstreetmap.org/copyright">© OpenStreetMap</a> · <a href="creditos.html#satelite">Copernicus · INPE</a></p>
+            <p class="map-attribution"><a href="https://www.openstreetmap.org/copyright">© OpenStreetMap</a> · <a href="creditos.html#satelite" data-map-imagery>Sentinel-2 · 10 m/px</a></p>
           </div>
         </div>
         <div class="map-footer"><div class="map-legend"><span><b class="way-key">A</b> Inicio</span><span><b class="way-key">B</b> Retorno</span>
@@ -269,8 +269,10 @@ async function switchMap(mode) {
   canvas.dataset.terrainLoading = 'true'
   try {
     const { openTerrain } = await import('./terreno.mjs')
-    const instance = await openTerrain(canvas, route, [...routes.values()],
-      { region: main.querySelector('[data-regional]').dataset.regional === 'true' })
+    const instance = await openTerrain(canvas, route, [...routes.values()], {
+      region: main.querySelector('[data-regional]').dataset.regional === 'true',
+      onPanDetail: () => { panel.querySelector('[data-map-imagery]').textContent = 'Sentinel-2 · INPE' }
+    })
     if (!canvas.isConnected || selected !== route) {
       instance?.dispose()
       return

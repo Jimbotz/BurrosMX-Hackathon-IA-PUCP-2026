@@ -49,6 +49,8 @@ export async function openTerrain(container, route, routes, options = {}) {
   const [gl, region, textures] = await Promise.all([loadLibrary(), loadRegion(), route && textureInfo])
   if (!container.isConnected) return
   const texture = textures?.[route?.areaId]
+  const hasPanDetail = texture?.source?.startsWith('CBERS_4A_')
+  const isSentinelRoute = route && !hasPanDetail
   const canZoomToRoute = navigator.onLine || globalThis.Capacitor?.isNativePlatform?.()
   const [west, south, east, north] = region.bounds
   const extent = [[west, south], [east, north]]
@@ -114,7 +116,9 @@ export async function openTerrain(container, route, routes, options = {}) {
   function fitTracks(tracks) {
     const bounds = new gl.LngLatBounds()
     tracks.forEach(track => track.forEach(point => bounds.extend(point)))
-    if (!bounds.isEmpty()) frame(bounds, canZoomToRoute ? 40 : 28, 14.4)
+    // En Sentinel-2, limitar el acercamiento inicial y la inclinación reduce el estiramiento.
+    const pitch = canZoomToRoute && !isSentinelRoute ? 40 : 28
+    if (!bounds.isEmpty()) frame(bounds, pitch, isSentinelRoute ? 13.65 : 14.4)
   }
   function reset() {
     if (route && canZoomToRoute) {
@@ -139,6 +143,11 @@ export async function openTerrain(container, route, routes, options = {}) {
       return
     }
     if (texture) {
+      if (hasPanDetail && options.onPanDetail) {
+        map.on('sourcedata', event => {
+          if (event.sourceId === 'textura-destino' && event.sourceDataType === 'content') options.onPanDetail()
+        })
+      }
       map.addSource('textura-destino', {
         type: 'image', url: `texturas/${route.areaId}.webp`, coordinates: texture.coordinates
       })
