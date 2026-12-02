@@ -70,9 +70,24 @@ Opciones de `startTracking` (todas opcionales):
 | `maxAccuracyM` | `30` | Lecturas menos precisas no se registran y la señal pasa a `weak`. |
 | `maxSpeedMps` | `30` | Saltos más rápidos que esto, descontando la precisión, se descartan. |
 | `signalTimeoutMs` | `30000` | Sin lecturas durante este tiempo, la señal pasa a `lost`. |
+| `powerSave` | `true` | Ahorro de batería: apaga el GPS cuando no hay movimiento (ver abajo). |
+| `stillRadiusM` | `15` | Moverse menos que esto (o que la precisión) cuenta como estar quieto. |
+| `stillAfterMs` | `120000` | Tras 2 min quieto, apaga el GPS. |
+| `idleIntervalMs` | `60000` | Mientras está quieto, enciende el GPS cada minuto para comprobar si hubo movimiento. |
+| `lowBatteryPercent` | `20` | Con batería igual o menor… |
+| `lowBatteryIntervalMs` | `15000` | …registra como máximo una posición cada 15 s. |
 | `provider` | `webProvider` | Fuente de ubicación. Para Capacitor basta otro objeto con `watch(onFix, onError) → stop` y `battery() → número o null`. |
 
-Estados: `status` es `idle`, `tracking` o `paused`. `signal` es `ok`, `weak`, `lost` o `null`.
+Estados: `status` es `idle`, `tracking` o `paused`. `signal` es `ok`, `weak`, `lost` o `null`. `power` es `normal` o `idle`.
+
+**Ahorro de batería:**
+
+- Con `power: 'idle'` el GPS está apagado y no se marca pérdida de señal.
+- Cada `idleIntervalMs` el GPS se enciende y registra una posición:
+  - si sigue quieto, se vuelve a apagar;
+  - si se movió, vuelve al registro continuo.
+- Así, una persona detenida (por ejemplo, herida) sigue enviando una posición por minuto.
+- La pantalla encendida (Wake Lock) consume más que el GPS. El ahorro real con la pantalla apagada depende de la integración nativa.
 
 Errores (`error`):
 
@@ -85,11 +100,11 @@ Sin Internet: funciona igual, porque el GPS no necesita conexión.
 
 ### `tracking/navigation.mjs`
 
-`createNavigation({ route, warnM = 50, alertM = 100, confirmReadings = 3 })` devuelve un objeto con:
+`createNavigation({ route, warnM = 50, alertM = 100, confirmReadings = 3, clearReadings = 2 })` devuelve un objeto con:
 
 | Método | Qué hace |
 |---|---|
-| `update(posición)` | Añade la posición y devuelve `{ distanceM, elapsedS, offRouteM, deviation }`. Ignora posiciones repetidas o fuera de orden. |
+| `update(posición)` | Añade la posición y devuelve el estado (abajo). Ignora posiciones repetidas o fuera de orden. |
 | `startSegment()` | Llamar al reanudar: la pausa no suma distancia ni tiempo. |
 | `getStatus()` | El último resultado de `update`. |
 | `positions()` | Todas las posiciones registradas. |
@@ -99,12 +114,27 @@ Sin Internet: funciona igual, porque el GPS no necesita conexión.
 
 Sobre los resultados:
 
-- `route` es una lista `[lon, lat]`, como `ruta.track`. Sin ruta, `offRouteM` es `null`.
-- `deviation` puede ser `none`, `warning` o `alert`. Solo cambia tras `confirmReadings` lecturas seguidas, y descuenta la precisión: a 70 m de la ruta con ±40 m no se considera desvío.
+- `route` es una lista `[lon, lat]`, como `ruta.track`. Sin ruta, los campos de la ruta son `null`.
+- El estado tiene:
+  - `distanceM` y `elapsedS`: lo recorrido, sin contar las pausas;
+  - `offRouteM`: distancia al punto más cercano de la ruta;
+  - `deviation` y `deviatedSince`: el estado del desvío y desde cuándo;
+  - `routeLengthM`, `alongM` y `remainingM`: largo de la ruta, cuánto se avanzó y cuánto falta;
+  - `backToRoute`: `{ distanceM, bearingDeg, point }`, la distancia, el rumbo y el punto para volver.
+- `deviation` puede ser `none`, `warning` o `alert`:
+  - Sube de nivel tras `confirmReadings` lecturas seguidas y descuenta la precisión: a 70 m de la ruta con ±40 m no se considera desvío.
+  - Vuelve a `none` solo tras `clearReadings` lecturas seguidas a menos de `warnM`. Así el aviso no parpadea con el ruido del GPS.
 
 Los umbrales son preliminares y no están validados como umbrales de seguridad.
 
-También exporta `distanceToTrack([lon, lat], track)`: la distancia en metros al segmento más cercano.
+También exporta:
+
+- `nearestOnTrack([lon, lat], track)`: el punto más cercano de la ruta;
+- `distanceToTrack([lon, lat], track)`: la distancia en metros a ese punto;
+- `bearing(a, b)`: el rumbo en grados;
+- `compass(grados)`: el rumbo en palabras (`'norte'`, `'noreste'`…).
+
+`prueba.html` muestra los campos nuevos, dibuja una línea punteada roja hacia la ruta y hace vibrar el teléfono cuando empieza o empeora un desvío. Safari en iPhone no vibra.
 
 ### `tracking/offline.mjs` (IndexedDB `senda-tracking`)
 
@@ -237,9 +267,29 @@ Por confirmar con el equipo: si el rescatista debe ver todos los SOS o solo los 
 node --test "app/tests/tracking/*.test.mjs"
 ```
 
-**Almacenamiento local:** abre `app/tests/tracking/offline.test.html` servido por HTTP. Debe mostrar `PASS`.
+**Servidor local:** `node app/tests/serve.mjs` sirve `app/` en `http://127.0.0.1:8000`. Las páginas quedan en `/senderismo_web/tracking/prueba.html` y `/senderismo_web/tracking/sar-prueba.html`.
 
-En Windows, `python -m http.server` entrega los `.mjs` como `text/plain` y el navegador no los carga. Usa un servidor que los entregue como `text/javascript`.
+En Windows no sirve `python -m http.server`: entrega los `.mjs` como `text/plain` y el navegador no los carga.
+
+**Almacenamiento local:** abre `/tests/tracking/offline.test.html`. Debe mostrar `PASS`.
+
+**Pruebas automáticas en navegador (Playwright):** viven en `app/tests/tracking/e2e/`. Abren Microsoft Edge sin ventana y levantan su propio servidor. Playwright no es dependencia del proyecto:
+
+```powershell
+mkdir C:\pw; cd C:\pw; npm init -y; npm install playwright-core
+node --test "<repo>/app/tests/tracking/e2e/local.e2e.mjs"
+```
+
+- `local.e2e.mjs`: IndexedDB y la página de seguimiento con el GPS del navegador. Cubre desvío, pausa, recuperación y GPX.
+- `supabase.e2e.mjs`: tres dispositivos contra el proyecto de `services/config.mjs`. Cubre grupo en tiempo real, SOS enviado, recibido, atendido y cerrado, y una ruta grabada.
+  - Necesita tres cuentas con la misma contraseña, una de ellas rescatista.
+  - Sin estas variables, la prueba se omite:
+
+    ```powershell
+    $env:E2E_HIKER_A='a@…'; $env:E2E_HIKER_B='b@…'; $env:E2E_RESCUER='r@…'; $env:E2E_PASSWORD='…'
+    node --test "<repo>/app/tests/tracking/e2e/supabase.e2e.mjs"
+    ```
+- Opciones: `PW_CHANNEL=chrome` usa Chrome; `HEADED=1` muestra la ventana.
 
 **Base de datos y permisos:** `supabase/tests/rls.test.mjs` corre la migración en PGlite, un Postgres embebido, sin Supabase ni Docker. Las instrucciones están al inicio del archivo.
 
@@ -255,7 +305,7 @@ En Windows, `python -m http.server` entrega los `.mjs` como `text/plain` y el na
 - **Sin celular:**
   - abre `prueba.html?simular`: la página recorre la ruta sola, y una casilla simula un desvío;
   - o en Chrome/Edge abre DevTools → ⋮ → More tools → **Sensors** → Location y escribe coordenadas.
-- **Android:** conéctalo por USB. En Chrome de la PC abre `chrome://inspect/#devices` → **Port forwarding** → `8000 → localhost:8000`. En el celular abre `http://localhost:8000/tracking/prueba.html`.
+- **Android:** conéctalo por USB. En Chrome de la PC abre `chrome://inspect/#devices` → **Port forwarding** → `8000 → localhost:8000`. En el celular abre `http://localhost:8000/senderismo_web/tracking/prueba.html`.
 - **iPhone (o Android sin cable):** necesitas una dirección HTTPS:
   - el reenvío de puertos de VS Code (panel **Ports** → Forward a Port → visibilidad Public);
   - o `cloudflared tunnel --url http://localhost:8000`.
