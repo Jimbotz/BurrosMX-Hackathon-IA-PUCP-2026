@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prueba de seguimiento GPS · Senda</title>
+<link rel="stylesheet" href="../vendor/leaflet.css">
+<script src="../vendor/leaflet.js"></script>
+<!-- Página de prueba del módulo de seguimiento, independiente de index.html.
+     El GPS exige HTTPS o localhost. Agrega ?simular a la URL para recorrer la ruta sin moverte. -->
+<style>
+  body { font: 15px/1.4 system-ui, sans-serif; margin: 0; padding: 12px; max-width: 640px; margin-inline: auto; }
+  h1 { font-size: 1.2rem; margin: 0 0 8px; }
+  #mapa { height: 45vh; min-height: 240px; border-radius: 8px; background: #e8e4da; }
+  .controles { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
+  button, select { font: inherit; padding: 10px 14px; border-radius: 8px; border: 1px solid #888; background: #fff; }
+  button:disabled { opacity: .4; }
+  button.principal { background: #1f5f3f; color: #fff; border-color: #1f5f3f; }
+  dl { display: grid; grid-template-columns: max-content 1fr; gap: 4px 12px; margin: 0; }
+  dt { color: #555; }
+  dd { margin: 0; font-variant-numeric: tabular-nums; }
+  #aviso:not(:empty) { padding: 8px 10px; border-radius: 8px; background: #fff4d6; margin-bottom: 8px; }
+  .warning { color: #8a5a00; font-weight: 600; }
+  .alert { color: #b3261e; font-weight: 700; }
+</style>
+</head>
+<body>
+<h1>Prueba de seguimiento GPS</h1>
+<p id="aviso" role="status"></p>
+<div id="mapa"></div>
+<div class="controles">
+  <label>Ruta planeada <select id="ruta"><option value="">Sin ruta</option></select></label>
+  <label id="simulacion" hidden><input type="checkbox" id="desvio"> Simular desvío de ~130 m</label>
+</div>
+<div class="controles">
+  <button id="iniciar" class="principal">Iniciar</button>
+  <button id="pausar">Pausar</button>
+  <button id="reanudar">Reanudar</button>
+  <button id="finalizar">Finalizar</button>
+  <button id="gpx">Descargar GPX</button>
+  <button id="geojson">Descargar GeoJSON</button>
+</div>
+<dl id="datos" aria-live="polite"></dl>
+
+<script type="module">
+import {
+  startTracking, pauseTracking, resumeTracking, stopTracking, getTrackingState, subscribePosition, subscribeState,
+} from './gps.mjs'
+import { createNavigation } from './navigation.mjs'
+import { saveExpedition, getActiveExpedition, savePosition, listPositions, pendingPositions, watchConnectivity } from './offline.mjs'
+import { downloadGpx } from '../trazado.mjs'
+
+const $ = id => document.getElementById(id)
+const LABELS = {
+  idle: 'detenido', tracking: 'registrando', paused: 'en pausa', active: 'activa', finished: 'finalizada',
+  ok: 'buena', weak: 'débil (precisión peor que 30 m)', lost: 'perdida',
+  permission_denied: 'permiso de ubicación denegado', unsupported: 'el navegador no tiene geolocalización',
+  unavailable: 'posición no disponible', timeout: 'tiempo de espera agotado',
+  none: 'en el sendero', warning: 'advertencia: posible desvío', alert: 'alerta: fuera del sendero',
+}
+const label = value => LABELS[value] ?? value ?? '—'
+const clock = seconds => new Date(seconds * 1000).toISOString().slice(11, 19)
+const fixed = (value, digits, unit) => value === null || value === undefined ? '—' : `${value.toFixed(digits)} ${unit}`
+const simulate = new URLSearchParams(location.search).has('simular')
+
+const routes = await (await fetch('../rutas.json')).json()
+for (const r of routes) $('ruta').add(new Option(r.name, r.id))
+
+let route = null, expedition = null, nav = createNavigation(), online = navigator.onLine, pending = 0, wakeLock = null
+
+const map = L.map('mapa').setView([-9.3, -77.5], 9)
+let overlay = null
+const planned = L.polyline([], { color: '#965018', weight: 4, dashArray: '7 5' }).addTo(map)
+const walked = L.polyline([], { color: '#1f5fbf', weight: 4 }).addTo(map)
+const here = L.circle([0, 0], { radius: 0, color: '#1f5fbf' })
+const latLngs = track => track.map(([lon, lat]) => [lat, lon])
+
+function showRoute(id) {
+  route = routes.find(r => r.id === id) ?? null
+  $('ruta').value = route?.id ?? ''
+  overlay?.remove()
+  overlay = null
+  planned.setLatLngs(route ? latLngs(route.track) : [])
+  if (route) {
+    overlay = L.imageOverlay(`../mapas/${route.areaId}.webp`, route.bounds).addTo(map).bringToBack()
+    map.fitBounds(route.bounds)
+  }
+}
+$('ruta').onchange = () => showRoute($('ruta').value)
+
+// Proveedor simulado: recorre la ruta (o un tramo de prueba) con una lectura cada 5,5 s.
+const simulator = {
+  watch(onFix) {
+    const track = route?.track ?? [[-77.6, -9.0], [-77.6, -9.01]]
+    let i = 0
+    const timer = setInterval(() => {
+      const [lon, lat] = track[Math.min(i, track.length - 1)]
+      i += 3
+      const shift = $('desvio').checked ? 0.0012 : 0
+      onFix({ timestamp: Date.now(), coords: { latitude: lat, longitude: lon + shift, accuracy: 8 } })
+    }, 5_500)
+    return () => clearInterval(timer)
+  },
+}
+$('simulacion').hidden = !simulate
+
+async function keepAwake() {
+  try { wakeLock = await navigator.wakeLock?.request('screen') } catch { /* sin Wake Lock: la pantalla puede apagarse */ }
+}
+function letSleep() {
+  wakeLock?.release()
+  wakeLock = null
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && getTrackingState().status === 'tracking') keepAwake()
+})
+
+async function setExpedition(patch) {
+  expedition = { ...expedition, ...patch }
+  await saveExpedition(expedition)
+  render()
+}
+
+function track() {
+  startTracking({ expeditionId: expedition.id, ...(simulate && { provider: simulator }) })
+  keepAwake()
+}
+
+$('iniciar').onclick = async () => {
+  nav = createNavigation({ route: route?.track })
+  walked.setLatLngs([])
+  await setExpedition({ id: crypto.randomUUID(), route_id: route?.id ?? null, status: 'active',
+    started_at: new Date().toISOString(), ended_at: null })
+  track()
+}
+$('pausar').onclick = async () => {
+  pauseTracking()
+  letSleep()
+  await setExpedition({ status: 'paused' })
+}
+$('reanudar').onclick = async () => {
+  nav.startSegment()
+  // Tras recuperar la excursión o un error de permiso, el GPS está detenido y hay que volver a iniciarlo.
+  if (getTrackingState().status === 'paused') {
+    resumeTracking()
+    keepAwake()
+  } else track()
+  await setExpedition({ status: 'active' })
+}
+$('finalizar').onclick = async () => {
+  stopTracking()
+  letSleep()
+  await setExpedition({ status: 'finished', ended_at: new Date().toISOString() })
+}
+
+const stamp = () => new Date().toISOString().slice(0, 16).replace(':', '')
+$('gpx').onclick = () => downloadGpx(`recorrido-${stamp()}`, `Recorrido ${route?.name ?? ''}`.trim(), nav.tracks())
+$('geojson').onclick = () => {
+  const url = URL.createObjectURL(new Blob([JSON.stringify(nav.toGeoJSON(route?.name))], { type: 'application/geo+json' }))
+  const link = Object.assign(document.createElement('a'), { href: url, download: `recorrido-${stamp()}.geojson` })
+  link.click()
+  setTimeout(() => URL.revokeObjectURL(url), 1_000)
+}
+
+subscribePosition(async position => {
+  nav.update(position)
+  walked.setLatLngs(nav.tracks().map(latLngs))
+  here.setLatLng([position.latitude, position.longitude]).setRadius(position.accuracy_m).addTo(map)
+  render()
+  try {
+    await savePosition(position)
+    pending = (await pendingPositions(10_000)).length
+  } catch (error) {
+    $('aviso').textContent = `No se pudo guardar la posición en el dispositivo: ${error.message}`
+  }
+  render()
+})
+subscribeState(render)
+watchConnectivity(value => { online = value; render() })
+
+function render() {
+  const gps = getTrackingState()
+  const status = nav.getStatus()
+  const p = gps.lastPosition ?? nav.positions().at(-1)
+  const ago = p ? Math.round((Date.now() - Date.parse(p.recorded_at)) / 1000) : null
+  const rows = [
+    ['Excursión', expedition ? label(expedition.status) : 'sin iniciar'],
+    ['GPS', `${label(gps.status)}${gps.signal ? ` · señal ${label(gps.signal)}` : ''}`],
+    ['Error', gps.error ? label(gps.error) : '—'],
+    ['Conexión', online ? 'con red' : 'sin red (el GPS sigue funcionando)'],
+    ['Última ubicación', p ? `hace ${ago} s (${new Date(p.recorded_at).toLocaleTimeString()})` : '—'],
+    ['Posición', p ? `${p.latitude.toFixed(6)}, ${p.longitude.toFixed(6)} ± ${Math.round(p.accuracy_m)} m` : '—'],
+    ['Altitud', fixed(p?.altitude_m, 0, 'm')],
+    ['Velocidad', fixed(p?.speed_mps, 1, 'm/s')],
+    ['Rumbo', fixed(p?.heading_deg, 0, '°')],
+    ['Batería', p?.battery_percent === null || !p ? '—' : `${p.battery_percent} %`],
+    ['Recorrido', `${(status.distanceM / 1000).toFixed(2)} km en ${clock(status.elapsedS)}`],
+    ['Distancia a la ruta', route ? fixed(status.offRouteM, 0, 'm') : 'sin ruta'],
+    ['Estado en la ruta', route ? label(status.deviation) : '—'],
+    ['Pendientes de enviar', `${pending} posiciones (aún sin servidor)`],
+  ]
+  $('datos').replaceChildren(...rows.flatMap(([term, value]) => {
+    const dd = Object.assign(document.createElement('dd'), { textContent: value })
+    if (term === 'Estado en la ruta') dd.className = status.deviation
+    return [Object.assign(document.createElement('dt'), { textContent: term }), dd]
+  }))
+  const open = expedition && expedition.status !== 'finished'
+  $('iniciar').disabled = open
+  $('ruta').disabled = open
+  $('pausar').disabled = gps.status !== 'tracking'
+  $('reanudar').disabled = !open || gps.status === 'tracking'
+  $('finalizar').disabled = !open
+  $('gpx').disabled = $('geojson').disabled = !nav.tracks().length
+}
+setInterval(render, 1_000)
+
+if (!isSecureContext) $('aviso').textContent = 'El GPS solo funciona con HTTPS o en localhost. Abre esta página de forma segura.'
+
+// Retoma la excursión que quedó abierta al cerrar la app. El GPS no siguió registrando mientras estuvo cerrada.
+const saved = await getActiveExpedition()
+if (saved) {
+  showRoute(saved.route_id)
+  nav = createNavigation({ route: route?.track })
+  const positions = await listPositions(saved.id)
+  for (const position of positions) nav.update(position)
+  walked.setLatLngs(nav.tracks().map(latLngs))
+  pending = (await pendingPositions(10_000)).length
+  await setExpedition({ ...saved, status: 'paused' })
+  $('aviso').textContent = `Excursión recuperada con ${positions.length} posiciones. Pulsa Reanudar para seguir.`
+}
+render()
+</script>
+</body>
+</html>
