@@ -46,6 +46,12 @@ class Config:
     max_puntos: int = field(default_factory=lambda: _env('MAX_POINTS', 100, int))
     max_horas_puntos: int = field(default_factory=lambda: _env('MAX_FORECAST_HOURS', 72, int))
     max_cuerpo_bytes: int = field(default_factory=lambda: _env('MAX_BODY_BYTES', 65536, int))
+    # Límites de /api/meteo/sectores: el recorte por celdas es Python puro y crece con vértices × celdas tocadas;
+    # con estos topes una solicitud completa se mantiene por debajo de ~1 s de CPU (medido en docs/WEATHER_API.md).
+    max_sectores: int = field(default_factory=lambda: _env('MAX_SECTORS', 50, int))
+    max_vertices_sector: int = field(default_factory=lambda: _env('MAX_VERTICES_PER_SECTOR', 1000, int))
+    max_vertices_total: int = field(default_factory=lambda: _env('MAX_VERTICES_TOTAL', 10000, int))
+    max_cuerpo_sectores_bytes: int = field(default_factory=lambda: _env('MAX_SECTORS_BODY_BYTES', 1048576, int))
 
 
 # Contexto temporal que necesita el modelo para predecir la hora t con todas sus entradas:

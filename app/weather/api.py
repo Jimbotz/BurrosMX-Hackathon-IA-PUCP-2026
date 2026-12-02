@@ -10,8 +10,10 @@ Contratos completos en docs/WEATHER_API.md.
 import json
 import logging
 import math
+from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
+from urllib.parse import parse_qs
 
 import numpy as np
 
@@ -167,7 +169,9 @@ def estado_meteo(srv=None):
     general = 'unavailable' if not modelo['available'] else 'ok' if vivo_ok and estado_prov != 'cooldown' else 'degraded'
     return dict(status=general, generated_at=iso(ahora), model=modelo, source=fuente, live=vivo, cache=cache,
                 provider=proveedor, historical=hist,
-                limits=dict(max_points=cfg.max_puntos, max_forecast_hours=cfg.max_horas_puntos, max_body_bytes=cfg.max_cuerpo_bytes),
+                limits=dict(max_points=cfg.max_puntos, max_forecast_hours=cfg.max_horas_puntos, max_body_bytes=cfg.max_cuerpo_bytes,
+                            max_sectors=cfg.max_sectores, max_vertices_per_sector=cfg.max_vertices_sector,
+                            max_vertices_total=cfg.max_vertices_total, max_sectors_body_bytes=cfg.max_cuerpo_sectores_bytes),
                 warnings=avisos)
 
 
@@ -185,12 +189,12 @@ def _hora_iso(v):
     return dt.astimezone(timezone.utc)
 
 
-def validar_puntos(body, cfg):
-    """Valida el cuerpo y devuelve (modo, horas, inicio|None, puntos, avisos). Junta todos los errores en `details`."""
+def _validar_ventana(body, cfg, campos, det):
+    """Parte común de /puntos y /sectores: objeto JSON, campos desconocidos, mode, forecast_hours y start_time."""
     if not isinstance(body, dict):
         raise ErrorSolicitud(400, 'invalid_body', 'El cuerpo debe ser un objeto JSON.')
-    det, avisos = [], []
-    extra = sorted(set(body) - CAMPOS_SOLICITUD)
+    avisos = []
+    extra = sorted(set(body) - campos)
     if extra: avisos.append(aviso('unknown_fields', f"Campos ignorados: {', '.join(extra)}."))
 
     modo = body.get('mode', 'vivo')
@@ -208,6 +212,23 @@ def validar_puntos(body, cfg):
             try: inicio = _hora_iso(body['start_time'])
             except (ValueError, TypeError):
                 det.append(dict(field='start_time', message="Hora ISO 8601 con zona y en punto, p. ej. '2024-07-15T05:00:00Z'."))
+    return modo, horas, inicio, avisos
+
+
+def _validar_id(p, f, vistos, det, lista):
+    """id obligatorio: texto no vacío (≤ 64) o entero, único en la lista."""
+    i = p['id']
+    if not ((isinstance(i, str) and 0 < len(i.strip()) and len(i) <= LARGO_MAX_ID) or (isinstance(i, int) and not isinstance(i, bool))):
+        det.append(dict(field=f'{f}.id', message=f'Texto no vacío (máx. {LARGO_MAX_ID} caracteres) o entero.'))
+    elif i in vistos:
+        det.append(dict(field=f'{f}.id', message=f'Identificador duplicado (también en {lista}[{vistos[i]}]).'))
+    else: vistos[i] = int(f[f.index('[') + 1:-1])
+
+
+def validar_puntos(body, cfg):
+    """Valida el cuerpo y devuelve (modo, horas, inicio|None, puntos, avisos). Junta todos los errores en `details`."""
+    det = []
+    modo, horas, inicio, avisos = _validar_ventana(body, cfg, CAMPOS_SOLICITUD, det)
 
     pts = body.get('points')
     if pts is None: det.append(dict(field='points', message='Campo obligatorio.'))
@@ -219,13 +240,7 @@ def validar_puntos(body, cfg):
             f = f'points[{k}]'
             if not isinstance(p, dict): det.append(dict(field=f, message='Debe ser un objeto.')); continue
             for c in sorted(CAMPOS_PUNTO - set(p)): det.append(dict(field=f'{f}.{c}', message='Campo obligatorio.'))
-            if 'id' in p:
-                i = p['id']
-                if not ((isinstance(i, str) and 0 < len(i.strip()) and len(i) <= LARGO_MAX_ID) or (isinstance(i, int) and not isinstance(i, bool))):
-                    det.append(dict(field=f'{f}.id', message=f'Texto no vacío (máx. {LARGO_MAX_ID} caracteres) o entero.'))
-                elif i in vistos:
-                    det.append(dict(field=f'{f}.id', message=f'Identificador duplicado (también en points[{vistos[i]}]).'))
-                else: vistos[i] = k
+            if 'id' in p: _validar_id(p, f, vistos, det, 'points')
             for c, lim in (('latitude', 90), ('longitude', 180)):
                 if c in p and not (_numero(p[c]) and math.isfinite(p[c]) and -lim <= p[c] <= lim):
                     det.append(dict(field=f'{f}.{c}', message=f'Número en grados decimales WGS84 entre −{lim} y {lim}.'))
@@ -265,27 +280,33 @@ def _serie(vars_, h, j):
     return out, any(x is None for x in out.values())
 
 
-def pronostico_puntos(body, srv=None):
-    srv = srv or servicio(); cfg = srv.cfg
-    modo, horas, inicio, pts, avisos = validar_puntos(body, cfg)
+def _hora_actual(srv):
+    return datetime.fromtimestamp(srv.reloj(), timezone.utc).replace(minute=0, second=0, microsecond=0)
 
-    if modo == 'historico':
-        if not (Path(cfg.data_dir) / 'test.npz').is_file():
-            raise ErrorSolicitud(503, 'historical_unavailable', 'Modo histórico no disponible: falta data/test.npz de la competencia.')
-        inicio = inicio or INICIO_HISTORICO
-        o = srv.datos_oficiales()
-        if srv.horas_seguidas(o, inicio) < horas:
-            raise ErrorSolicitud(400, 'start_time_out_of_range',
-                                 f'El GFS oficial no tiene {horas} h seguidas con contexto completo desde {inicio:%Y-%m-%dT%H:00:00Z}.',
-                                 [dict(field='start_time', message='Rangos válidos (inicio y fin incluidos)', valid_ranges=_tramos_validos(o.t))])
-    else:
-        inicio = datetime.fromtimestamp(srv.reloj(), timezone.utc).replace(minute=0, second=0, microsecond=0)
 
+def _historico_disponible(cfg):
+    if not (Path(cfg.data_dir) / 'test.npz').is_file():
+        raise ErrorSolicitud(503, 'historical_unavailable', 'Modo histórico no disponible: falta data/test.npz de la competencia.')
+
+
+def _inicio(srv, modo, inicio, horas):
+    """Hora inicial de la ventana: vivo = hora UTC actual; histórico = start_time (o el ejemplo) con `horas` válidas."""
+    if modo != 'historico': return _hora_actual(srv)
+    _historico_disponible(srv.cfg)
+    inicio = inicio or INICIO_HISTORICO
+    o = srv.datos_oficiales()
+    if srv.horas_seguidas(o, inicio) < horas:
+        raise ErrorSolicitud(400, 'start_time_out_of_range',
+                             f'El GFS oficial no tiene {horas} h seguidas con contexto completo desde {inicio:%Y-%m-%dT%H:00:00Z}.',
+                             [dict(field='start_time', message='Rangos válidos (inicio y fin incluidos)', valid_ranges=_tramos_validos(o.t))])
+    return inicio
+
+
+@contextmanager
+def _errores_servicio(srv):
+    """Traduce los errores del servicio a respuestas HTTP coherentes en todos los endpoints."""
     try:
-        ubic = [_ubicar(p) for p in pts]                                # carga static.npz antes de cualquier inferencia
-        # Mismo bloque que Senda/QuemaSegura: vivo = toda la descarga; histórico = días alrededor de una ventana de 72 h
-        b = srv.bloque(modo, inicio, max(horas, cfg.horizonte_h) if modo == 'historico' else horas)
-        idx = b.indices(inicio, horas)
+        yield
     except ServicioNoDisponible as e:
         causa = e.__cause__
         if isinstance(causa, ProveedorNoDisponible) or srv.cliente.enfriamiento_restante() > 0:
@@ -294,6 +315,26 @@ def pronostico_puntos(body, srv=None):
         raise ErrorSolicitud(503, 'forecast_unavailable', str(e)) from e
     except (FileNotFoundError, KeyError) as e:
         raise ErrorSolicitud(503, 'model_unavailable', f'El modelo no está disponible: {e}') from e
+
+
+def _campo(srv, modo, inicio, horas):
+    """(bloque, índices) del campo compartido. Mismo bloque que Senda/QuemaSegura/puntos/grid/sectores:
+    vivo = toda la descarga; histórico = días alrededor de una ventana de 72 h (o más si se piden más horas)."""
+    b = srv.bloque(modo, inicio, max(horas, srv.cfg.horizonte_h) if modo == 'historico' else horas)
+    return b, b.indices(inicio, horas)
+
+
+def _tipo_dato(modo, stale):
+    return 'historico' if modo == 'historico' else ('pronostico_guardado' if stale else 'pronostico_vivo')
+
+
+def pronostico_puntos(body, srv=None):
+    srv = srv or servicio(); cfg = srv.cfg
+    modo, horas, inicio, pts, avisos = validar_puntos(body, cfg)
+    inicio = _inicio(srv, modo, inicio, horas)
+    with _errores_servicio(srv):
+        ubic = [_ubicar(p) for p in pts]                                # carga static.npz antes de cualquier inferencia
+        b, idx = _campo(srv, modo, inicio, horas)
 
     tiempos = [iso_hora(s) for s in b.t[idx]]
     ia_i = [k for k, u in enumerate(ubic) if u[0] is not None]
@@ -323,7 +364,7 @@ def pronostico_puntos(body, srv=None):
 
     if b.stale: avisos.append(aviso('stale_data', b.aviso or 'Pronóstico calculado con un GFS guardado anterior.'))
     if not ia_i: avisos.append(aviso('no_points_in_model_domain', 'Ningún punto cae dentro del dominio de 3 km del modelo.'))
-    tipo = 'historico' if modo == 'historico' else ('pronostico_guardado' if b.stale else 'pronostico_vivo')
+    tipo = _tipo_dato(modo, b.stale)
     meta = dict(mode=modo, source=b.fuente, model_version=b.model_version, resolution_km=RESOLUCION_IA_KM,
                 generated_at=iso(b.generado), stale=bool(b.stale),
                 data_kind=tipo, start_time=tiempos[0], end_time=tiempos[-1], forecast_hours=horas, points=len(pts),
@@ -331,6 +372,305 @@ def pronostico_puntos(body, srv=None):
                          interpolated=False, downloaded_at=iso(b.descargado), run_initialisation=_corrida_iso(b.corrida)),
                 spatial_method=METODO_ESPACIAL, units=UNIDADES, notice=b.aviso, warnings=avisos)
     return dict(meta=meta, points=salida)
+
+
+# =============================================================================================================
+# GET /api/meteo/grid
+# =============================================================================================================
+VARIABLES_GRID = ('temperature_c', 'humidity_pct', 'u_mps', 'v_mps', 'wind_speed_mps')
+FUENTES_GRID = ('ia', 'gfs')
+PARAMS_GRID = {'variable', 'time', 'source', 'mode'}
+
+
+def validar_grid(qs):
+    """Parámetros de consulta (dict de listas, como parse_qs) -> (variable, source, mode, time|None, avisos)."""
+    det, avisos = [], []
+    extra = sorted(set(qs) - PARAMS_GRID)
+    if extra: avisos.append(aviso('unknown_fields', f"Parámetros ignorados: {', '.join(extra)}."))
+
+    def uno(k, defecto):
+        v = qs.get(k)
+        if not v: return defecto
+        if len(v) > 1: det.append(dict(field=k, message='Se indicó más de una vez.'))
+        return v[0]
+    variable = uno('variable', None)
+    if variable is None: det.append(dict(field='variable', message=f"Parámetro obligatorio: {', '.join(VARIABLES_GRID)}."))
+    elif variable not in VARIABLES_GRID: det.append(dict(field='variable', message=f"Debe ser una de {', '.join(VARIABLES_GRID)}."))
+    fuente = uno('source', 'ia')
+    if fuente not in FUENTES_GRID: det.append(dict(field='source', message="Debe ser 'ia' o 'gfs'."))
+    modo = uno('mode', 'vivo')
+    if modo not in MODOS: det.append(dict(field='mode', message=f"Debe ser uno de {', '.join(MODOS)}."))
+    hora = uno('time', None)
+    if hora is not None:
+        try: hora = _hora_iso(hora)
+        except (ValueError, TypeError):
+            det.append(dict(field='time', message="Hora ISO 8601 con zona y en punto, p. ej. '2026-12-03T12:00:00Z'."))
+    if det: raise ErrorSolicitud(400, 'invalid_request', 'Solicitud inválida.', det)
+    return variable, fuente, modo, hora, avisos
+
+
+def _tramos(t, valido):
+    """Rangos ISO de horas consecutivas marcadas como válidas."""
+    h = horas_absolutas(t); out, ini = [], None
+    for i in range(len(t)):
+        if valido[i] and (i == 0 or not valido[i - 1] or h[i] - h[i - 1] != 1): ini = i
+        if valido[i] and (i == len(t) - 1 or not valido[i + 1] or h[i + 1] - h[i] != 1):
+            out.append(dict(start=iso_hora(t[ini]), end=iso_hora(t[i])))
+    return out
+
+
+def _indice_hora(t, valido, hora, que):
+    s = stamp(hora); pos = np.where(t == s)[0]
+    if not len(pos) or not valido[pos[0]]:
+        raise ErrorSolicitud(400, 'time_out_of_range', f'No hay {que} para {hora:%Y-%m-%dT%H:00:00Z}.',
+                             [dict(field='time', message='Horas disponibles (inicio y fin incluidos)', valid_ranges=_tramos(t, valido))])
+    return int(pos[0])
+
+
+def _matriz(v):
+    """2D -> lista de filas con null para valores no finitos."""
+    return [[float(x) if math.isfinite(x) else None for x in fila] for fila in v.tolist()]
+
+
+def grid_meteo(qs, srv=None):
+    srv = srv or servicio(); cfg = srv.cfg
+    variable, fuente, modo, hora, avisos = validar_grid(qs)
+    ahora = _hora_actual(srv)
+    with _errores_servicio(srv):
+        if modo == 'historico': _historico_disponible(cfg)
+        hora = hora or (ahora if modo == 'vivo' else INICIO_HISTORICO)
+        if fuente == 'ia':
+            la, lo = S.ejes_ia()
+            if modo == 'vivo':
+                b = srv.bloque('vivo', ahora, 1)                     # mismo bloque que puntos/Senda (toda la descarga)
+            else:
+                o = srv.datos_oficiales()
+                _indice_hora(o.t, contexto_completo(o.t), hora, 'predicción con contexto GFS completo')
+                b = srv.bloque('historico', hora, cfg.horizonte_h)   # mismo recorte que puntos/sectores/Senda
+            i = _indice_hora(b.t, b.valido, hora, 'predicción con contexto GFS completo')
+            crudo, generado, stale, nota = b.ia[i], b.generado, b.stale, b.aviso
+            fuente_datos, version, descargado, corrida = b.fuente, b.model_version, b.descargado, b.corrida
+            valido_hasta = srv.valido_hasta(srv.vivo_guardado(), cfg.horizonte_h) if modo == 'vivo' else None
+        else:
+            la, lo = S.ejes_gfs()
+            d = srv.datos_vivo(ahora, 1) if modo == 'vivo' else srv.datos_oficiales()
+            i = _indice_hora(d.t, np.ones(len(d.t), bool), hora, 'GFS')
+            crudo, generado, stale, nota = d.X[i], None, d.stale, d.aviso
+            fuente_datos, version, descargado, corrida = d.fuente, None, d.descargado, d.corrida
+            valido_hasta = None
+    valores = _variables(crudo)[variable]                            # misma conversión y redondeo que /puntos
+    nulos = int((~np.isfinite(valores)).sum())
+    if nulos: avisos.append(aviso('missing_values', f'{nulos} celdas sin valor finito se devuelven como null.'))
+    if stale: avisos.append(aviso('stale_data', nota or 'Campo calculado con un GFS guardado anterior.'))
+    lead = (desde_stamp(stamp(hora)) - ahora).total_seconds() / 3600 if modo == 'vivo' else None
+    if lead is not None and lead < 0:
+        avisos.append(aviso('past_time', f'Hora {-lead:.0f} h anterior a la actual: valor del modelo con el GFS vigente, no una observación.'))
+    ye, xe = S.bordes(la[::-1] if la[0] > la[-1] else la), S.bordes(lo)
+    finitos = valores[np.isfinite(valores)]
+    meta = dict(source=fuente, mode=modo, variable=variable, time=iso_hora(stamp(hora)),
+                resolution_km=RESOLUCION_IA_KM if fuente == 'ia' else RESOLUCION_GFS_KM, interpolated=False, stale=bool(stale),
+                model_version=version, data_kind=_tipo_dato(modo, stale), data_source=fuente_datos, unit=UNIDADES[variable],
+                generated_at=iso(generado), gfs_downloaded_at=iso(descargado), gfs_run_initialisation=_corrida_iso(corrida),
+                age_hours=None if descargado is None or modo != 'vivo' else round((srv.reloj() - descargado) / 3600, 2),
+                valid_until=iso(valido_hasta), lead_hours=None if lead is None else round(lead),
+                dimensions=dict(rows=len(la), cols=len(lo)),
+                orientation=dict(row0='sur' if la[0] < la[-1] else 'norte', col0='oeste',
+                                 values='values[fila][columna]: fila = índice de latitudes, columna = índice de longitudes'),
+                native_resolution_deg=RESOLUCION_GFS_DEG if fuente == 'gfs' else None,
+                cell_size_deg=dict(lat=round(float(abs(np.diff(la)).mean()), 5), lon=round(float(np.diff(lo).mean()), 5)),
+                bounds=dict(west=round(float(xe[0]), 5), south=round(float(ye[0]), 5), east=round(float(xe[-1]), 5), north=round(float(ye[-1]), 5)),
+                spatial_method='Salida directa del modelo en su grilla 70×35 de ~3 km, sin remuestreo.' if fuente == 'ia'
+                else 'Grilla GFS nativa de 0,25° (~27 km) tal como la recibe el modelo, sin interpolar.',
+                value_range=dict(min=float(finitos.min()) if len(finitos) else None, max=float(finitos.max()) if len(finitos) else None),
+                notice=nota, warnings=avisos)
+    return dict(meta=meta, latitudes=[round(float(x), 4) for x in la], longitudes=[round(float(x), 4) for x in lo], values=_matriz(valores))
+
+
+# =============================================================================================================
+# POST /api/meteo/sectores
+# =============================================================================================================
+CAMPOS_SECTORES = {'mode', 'sectors', 'forecast_hours', 'start_time', 'include_cells'}
+CAMPOS_SECTOR = {'id', 'geometry'}
+AVISO_SEGURIDAD = ('Resumen del campo meteorológico modelado a 3 km. No certifica que una zona sea segura para operaciones de '
+                   'búsqueda o rescate: no incluye rachas, precipitación, visibilidad, avalanchas ni condiciones locales.')
+METODO_SECTORES = dict(
+    membership='Intersección geométrica: una celda pertenece al sector si su rectángulo (bordes a mitad de camino entre centros) '
+               'se superpone con el polígono, aunque su centro quede fuera.',
+    weighting='Media ponderada por el área de intersección celda–polígono (km², aproximación equirectangular local).',
+    min_max='Mínimo y máximo sobre las celdas que intersecan el sector, sin ponderar.',
+    wind='wind_speed_mps.mean = media ponderada de las velocidades de cada celda; mean_wind_vector = magnitud del vector medio '
+         '(media ponderada de U y V). La magnitud del vector medio es siempre menor o igual que la media de las velocidades.',
+    coverage='coverage_pct = parte del área del polígono que cae dentro de la grilla de 3 km; valid_pct = parte con valores finitos.')
+
+
+def _anillo(r, f, det):
+    """Valida un anillo GeoJSON [[lon, lat], …] -> lista de (lon, lat) sin cierre ni duplicados consecutivos, o None."""
+    if not isinstance(r, list) or len(r) < 4:
+        det.append(dict(field=f, reason='invalid_ring', message='Cada anillo debe ser una lista de al menos 4 posiciones [lon, lat] (cerrada).')); return None, False
+    pts = []
+    for n, q in enumerate(r):
+        if not (isinstance(q, list) and len(q) in (2, 3) and all(_numero(x) and math.isfinite(x) for x in q)
+                and -180 <= q[0] <= 180 and -90 <= q[1] <= 90):
+            det.append(dict(field=f'{f}[{n}]', reason='invalid_position',
+                            message='Posición GeoJSON [longitud, latitud] (WGS84, −180…180, −90…90).')); return None, False
+        pts.append((float(q[0]), float(q[1])))
+    cerrado = pts[0] == pts[-1]
+    if cerrado: pts = pts[:-1]
+    limpio = [p for k, p in enumerate(pts) if k == 0 or p != pts[k - 1]]
+    if len(limpio) > 1 and limpio[0] == limpio[-1]: limpio = limpio[:-1]
+    if len(set(limpio)) >= 4 and S.autointerseccion(limpio):          # antes del área: un «moño» tiene área neta nula
+        det.append(dict(field=f, reason='self_intersection', message='El anillo se cruza a sí mismo.')); return None, cerrado
+    if len(set(limpio)) < 3 or S.area_plana(limpio) <= 0:
+        det.append(dict(field=f, reason='degenerate_polygon', message='Polígono degenerado: menos de 3 vértices distintos o área nula.')); return None, cerrado
+    return limpio, cerrado
+
+
+def validar_sectores(body, cfg):
+    det = []
+    modo, horas, inicio, avisos = _validar_ventana(body, cfg, CAMPOS_SECTORES, det)
+    incluir = body.get('include_cells', True)
+    if not isinstance(incluir, bool): det.append(dict(field='include_cells', message='Debe ser true o false.'))
+    secs, salida = body.get('sectors'), []
+    if secs is None: det.append(dict(field='sectors', message='Campo obligatorio.'))
+    elif not isinstance(secs, list) or not secs: det.append(dict(field='sectors', message='Debe ser una lista no vacía.'))
+    elif len(secs) > cfg.max_sectores: det.append(dict(field='sectors', message=f'Máximo {cfg.max_sectores} sectores por solicitud.'))
+    else:
+        vistos, total = {}, 0
+        for k, s in enumerate(secs):
+            f = f'sectors[{k}]'
+            if not isinstance(s, dict): det.append(dict(field=f, message='Debe ser un objeto.')); continue
+            for c in sorted(CAMPOS_SECTOR - set(s)): det.append(dict(field=f'{f}.{c}', message='Campo obligatorio.'))
+            if 'id' in s: _validar_id(s, f, vistos, det, 'sectors')
+            g = s.get('geometry')
+            if g is None: continue
+            if not isinstance(g, dict) or g.get('type') != 'Polygon':
+                det.append(dict(field=f'{f}.geometry', reason='unsupported_geometry',
+                                message="Debe ser un GeoJSON {'type': 'Polygon', 'coordinates': [[[lon, lat], …]]}.")); continue
+            cs = g.get('coordinates')
+            if not isinstance(cs, list) or not cs:
+                det.append(dict(field=f'{f}.geometry.coordinates', reason='invalid_ring', message='Lista de anillos no vacía.')); continue
+            nv = sum(len(r) for r in cs if isinstance(r, list)); total += nv
+            if nv > cfg.max_vertices_sector:
+                det.append(dict(field=f'{f}.geometry', reason='too_many_vertices', message=f'Máximo {cfg.max_vertices_sector} vértices por sector.')); continue
+            anillos, abiertos = [], 0
+            for n, r in enumerate(cs):
+                a, cerrado = _anillo(r, f'{f}.geometry.coordinates[{n}]', det)
+                anillos.append(a); abiertos += a is not None and not cerrado
+            if any(a is None for a in anillos): continue
+            for n, h in enumerate(anillos[1:], 1):
+                if not S.dentro_de(h, anillos[0]).all():
+                    det.append(dict(field=f'{f}.geometry.coordinates[{n}]', reason='hole_outside', message='El hueco debe quedar dentro del anillo exterior.'))
+            av = [aviso('ring_not_closed', 'Algún anillo no repetía el primer vértice al final; se cerró automáticamente.')] if abiertos else []
+            salida.append(dict(id=s.get('id'), anillos=anillos, avisos=av))
+        if total > cfg.max_vertices_total:
+            det.append(dict(field='sectors', reason='too_many_vertices', message=f'Máximo {cfg.max_vertices_total} vértices en total.'))
+    if det: raise ErrorSolicitud(400, 'invalid_request', 'Solicitud inválida.', det)
+    return modo, horas, inicio, salida, avisos, incluir
+
+
+def _r(x):
+    x = float(x); return round(x, 2) if math.isfinite(x) else None
+
+
+def _estadisticas(vals, w):
+    """vals (H, k, 4) RH %, T K, U, V; w (k,) pesos (km²). Devuelve (series por hora, resumen del periodo, fracción válida)."""
+    v = vals.astype('float64')
+    rh, t, u, vv = v[..., 0], v[..., 1] - 273.15, v[..., 2], v[..., 3]
+    ws = np.hypot(u, vv)
+    ok = np.isfinite(v).all(-1)                                       # (H, k)
+    W = np.where(ok, w[None, :], 0.0); sw = W.sum(1)
+    with np.errstate(invalid='ignore', divide='ignore'):
+        def media(x): return np.where(sw > 0, (np.where(ok, x, 0.0) * W).sum(1) / sw, np.nan)
+        def minimo(x): m = np.where(ok, x, np.inf).min(1); return np.where(np.isfinite(m), m, np.nan)
+        def maximo(x): m = np.where(ok, x, -np.inf).max(1); return np.where(np.isfinite(m), m, np.nan)
+        hor = dict(temperature_c=(minimo(t), media(t), maximo(t)), humidity_pct=(minimo(rh), media(rh), maximo(rh)),
+                   wind_speed_mps=(minimo(ws), media(ws), maximo(ws)))
+        um, vm = media(u), media(vv)
+    series = []
+    for h in range(v.shape[0]):
+        e = {k: dict(min=_r(a[h]), mean=_r(b[h]), max=_r(c[h])) for k, (a, b, c) in hor.items()}
+        e['mean_wind_vector'] = dict(u_mps=_r(um[h]), v_mps=_r(vm[h]), speed_mps=_r(math.hypot(um[h], vm[h])))
+        series.append(e)
+
+    def resumen(a, b, c):
+        return dict(min=_r(np.nanmin(a)) if np.isfinite(a).any() else None,
+                    mean=_r(np.nanmean(b)) if np.isfinite(b).any() else None,
+                    max=_r(np.nanmax(c)) if np.isfinite(c).any() else None)
+    res = {k: resumen(*x) for k, x in hor.items()}
+    if np.isfinite(um).any():
+        U, V = np.nanmean(um), np.nanmean(vm)
+        res['mean_wind_vector'] = dict(u_mps=_r(U), v_mps=_r(V), speed_mps=_r(math.hypot(U, V)))
+    else: res['mean_wind_vector'] = None
+    valido = float((w * ok.all(0)).sum() / w.sum()) if w.sum() > 0 else 0.0
+    return series, res, valido
+
+
+def _vacio(tiempos):
+    nulo = dict(min=None, mean=None, max=None)
+    return [dict(time=tm, temperature_c=nulo, humidity_pct=nulo, wind_speed_mps=nulo, mean_wind_vector=None) for tm in tiempos]
+
+
+def sectores_meteo(body, srv=None):
+    srv = srv or servicio(); cfg = srv.cfg
+    modo, horas, inicio, secs, avisos, incluir = validar_sectores(body, cfg)
+    inicio = _inicio(srv, modo, inicio, horas)
+    with _errores_servicio(srv):
+        la, lo = S.ejes_ia()
+        ye, xe = S.bordes(la), S.bordes(lo)
+        # Geometría antes de la inferencia: un error de datos estáticos no gasta CPU del modelo
+        geo = [S.superposicion(s['anillos'], la, lo) for s in secs]
+        b, idx = _campo(srv, modo, inicio, horas)
+    tiempos = [iso_hora(s) for s in b.t[idx]]
+    F = b.ia[idx]                                                     # (H, 70, 35, 4): un solo campo para todos los sectores
+    oeste, sur, este, norte = xe[0], ye[0], xe[-1], ye[-1]
+    area_celda = float(np.median(S.km2(np.diff(ye)[:, None] * np.diff(xe)[None, :], la[:, None])))
+    salida, celdas_total = [], 0
+    for s, (fil, col, a_deg) in zip(secs, geo):
+        ext = np.asarray(s['anillos'][0])
+        total_deg = S.area_plana(s['anillos'][0]) - sum(S.area_plana(h) for h in s['anillos'][1:])
+        area_km2 = float(S.km2(total_deg, ext[:, 1].mean()))
+        av = list(s['avisos'])
+        if area_km2 < area_celda:
+            av.append(aviso('sector_smaller_than_cell', f'El sector ({area_km2:.2f} km²) es menor que una celda de ~{area_celda:.1f} km²: '
+                                                        'los valores describen las celdas completas que toca, no el polígono.'))
+        if not len(fil):
+            av.append(aviso('outside_model_domain', 'El sector no se superpone con la grilla de 3 km del modelo: sin valores.'))
+            lon_ok = (ext[:, 1] >= oeste) & (ext[:, 1] <= este); lat_ok = (ext[:, 0] >= sur) & (ext[:, 0] <= norte)
+            if (lon_ok & lat_ok).any():
+                av.append(aviso('possible_swapped_coordinates', 'Las coordenadas parecen estar en orden [lat, lon]; GeoJSON usa [lon, lat].'))
+            salida.append(dict(id=s['id'], status='outside_domain',
+                               coverage=dict(coverage_pct=0.0, valid_pct=0.0, cell_count=0, area_km2=round(area_km2, 3), covered_area_km2=0.0),
+                               warnings=av, summary=None, series=_vacio(tiempos), **({'cells': []} if incluir else {})))
+            continue
+        w = S.km2(a_deg, la[fil])
+        series, resumen, valido = _estadisticas(F[:, fil, col, :], w)     # extracción vectorizada de todas las celdas y horas
+        cobertura = min(100.0, 100 * float(a_deg.sum()) / total_deg)
+        estado = 'ok' if cobertura >= 99.99 else 'partial'
+        if estado == 'partial':
+            av.append(aviso('partial_coverage', f'Solo el {cobertura:.1f} % del sector cae dentro de la grilla de 3 km; '
+                                                'las estadísticas describen únicamente esa parte.'))
+        if valido < 1: av.append(aviso('missing_values', 'Algunas celdas no tienen valores finitos y se excluyeron.'))
+        celdas_total += len(fil)
+        item = dict(id=s['id'], status=estado,
+                    coverage=dict(coverage_pct=round(cobertura, 2), valid_pct=round(cobertura * valido, 2), cell_count=int(len(fil)),
+                                  area_km2=round(area_km2, 3), covered_area_km2=round(float(w.sum()), 3)),
+                    warnings=av, summary=resumen, series=[dict(time=tm, **e) for tm, e in zip(tiempos, series)])
+        if incluir:
+            frac = a_deg / (np.diff(ye)[fil] * np.diff(xe)[col])
+            item['cells'] = [dict(row=int(i), col=int(j), latitude=round(float(la[i]), 4), longitude=round(float(lo[j]), 4),
+                                  overlap_km2=round(float(k), 4), cell_fraction=round(float(f), 4))
+                             for i, j, k, f in zip(fil, col, w, frac)]
+        salida.append(item)
+    if b.stale: avisos.append(aviso('stale_data', b.aviso or 'Pronóstico calculado con un GFS guardado anterior.'))
+    meta = dict(mode=modo, source=b.fuente, model_version=b.model_version, resolution_km=RESOLUCION_IA_KM,
+                generated_at=iso(b.generado), stale=bool(b.stale), data_kind=_tipo_dato(modo, b.stale),
+                start_time=tiempos[0], end_time=tiempos[-1], forecast_hours=horas, sectors=len(secs), cells_used=celdas_total,
+                grid=dict(rows=70, cols=35, row0='sur', col0='oeste', cell_area_km2=round(area_celda, 2),
+                          bounds=dict(west=round(float(oeste), 5), south=round(float(sur), 5), east=round(float(este), 5), north=round(float(norte), 5))),
+                method=METODO_SECTORES, units={k: UNIDADES[k] for k in ('temperature_c', 'humidity_pct', 'wind_speed_mps', 'coordinates')},
+                gfs=dict(downloaded_at=iso(b.descargado), run_initialisation=_corrida_iso(b.corrida)),
+                disclaimer=AVISO_SEGURIDAD, notice=b.aviso, warnings=avisos)
+    return dict(meta=meta, sectors=salida)
 
 
 # =============================================================================================================
@@ -366,8 +706,10 @@ def responder(handler, estado, obj, encabezados=None):
     except (BrokenPipeError, ConnectionResetError): pass
 
 
-RUTAS = {'/api/meteo/status': ('GET', lambda h: estado_meteo()),
-         '/api/meteo/puntos': ('POST', lambda h: pronostico_puntos(leer_json(h, servicio().cfg.max_cuerpo_bytes)))}
+RUTAS = {'/api/meteo/status': ('GET', lambda h, u: estado_meteo()),
+         '/api/meteo/puntos': ('POST', lambda h, u: pronostico_puntos(leer_json(h, servicio().cfg.max_cuerpo_bytes))),
+         '/api/meteo/grid': ('GET', lambda h, u: grid_meteo(parse_qs(u.query, keep_blank_values=True))),
+         '/api/meteo/sectores': ('POST', lambda h, u: sectores_meteo(leer_json(h, servicio().cfg.max_cuerpo_sectores_bytes)))}
 
 
 def atender(handler, metodo, url):
@@ -380,7 +722,7 @@ def atender(handler, metodo, url):
         if metodo != permitido:
             e = ErrorSolicitud(405, 'method_not_allowed', f'Usa {permitido} en {ruta}.')
             return responder(handler, 405, e.cuerpo(), {'Allow': permitido})
-        return responder(handler, 200, fn(handler))
+        return responder(handler, 200, fn(handler, url))
     except ErrorSolicitud as e:
         enc = {'Retry-After': str(int(math.ceil(e.reintentar_en)))} if e.reintentar_en else None
         if e.estado >= 500: LOG.warning('%s %s -> %d %s: %s', metodo, ruta, e.estado, e.codigo, e.mensaje)

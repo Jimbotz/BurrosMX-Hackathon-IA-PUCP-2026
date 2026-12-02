@@ -340,7 +340,7 @@ class TestHTTP(unittest.TestCase):
         st, h, b = self.pedir('GET', '/api/meteo/puntos')
         self.assertEqual((st, h['Allow'], json.loads(b)['code']), (405, 'POST', 'method_not_allowed'))
         self.assertEqual(self.pedir('POST', '/api/meteo/status', b'{}')[0], 405)
-        self.assertEqual(json.loads(self.pedir('GET', '/api/meteo/grid')[2])['code'], 'not_found')   # fase 4: aún no existe
+        self.assertEqual(json.loads(self.pedir('GET', '/api/meteo/desconocido')[2])['code'], 'not_found')
         self.cli.fallos = [ProveedorNoDisponible('HTTP 429', reintentar_en=90.0, estado=429)]
         st, h, r = self.post(cuerpo(HUARAZ))
         self.assertEqual((st, h['Retry-After'], r['code'], r['retry_after_s']), (503, '90', 'provider_unavailable', 90))
