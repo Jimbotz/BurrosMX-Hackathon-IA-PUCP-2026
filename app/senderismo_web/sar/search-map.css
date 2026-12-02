@@ -3,3 +3,30 @@
 .ag-map-controls{display:grid;gap:.65rem;padding:1rem;min-width:0}.ag-map-controls label{display:grid;gap:.3rem;font-weight:700}.ag-map-controls select{width:100%;min-height:44px;padding:.5rem;border:1px solid var(--line);border-radius:9px;background:var(--white)}.ag-map-controls button:disabled{opacity:.5;cursor:not-allowed}.ag-map-controls p{font-size:.85rem;overflow-wrap:anywhere}#ag-map-message{min-height:2.5em;font-weight:700;color:var(--green)}
 .ag-sector-panel{padding:1.2rem;display:grid;gap:.7rem}#ag-sector-list{display:flex;flex-wrap:wrap;gap:.5rem}#ag-sector-list span{padding:.4rem .7rem;border-radius:8px;background:var(--soft);font-size:.85rem}.ag-sector-label{font-size:10px;color:#173c36;font-weight:800}
 @media(max-width:760px){.ag-map-layout{grid-template-columns:1fr}#ag-search-map{height:45vh;min-height:300px}}
+
+/* AndesSAR 8.8: natural DOM order matches touch and keyboard navigation. */
+.ag-map-layout{grid-template-areas:"mission mission" "map tools" "map actions";grid-template-rows:auto auto 1fr;min-width:0}
+.ag-map-mission-panel{grid-area:mission;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:end}
+.ag-map-mission-panel p{margin:0;align-self:center}
+.ag-map-tools{grid-area:tools}
+.ag-map-actions{grid-area:actions;align-self:start}
+.ag-map-panel{grid-area:map}
+.ag-map-view-actions,.ag-map-tool-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.45rem}
+.ag-map-edit[hidden]{display:none!important}
+.ag-map-actions .ag-map-edit{display:grid;gap:.65rem}
+.ag-map-tools .button,.ag-map-actions .button{min-width:0;white-space:normal;overflow-wrap:anywhere;min-height:44px;padding:.55rem .65rem;font-size:.87rem}
+.ag-map-tools .button[aria-pressed="true"],#ag-sector-list .button[aria-pressed="true"]{background:#175343;color:#fff;border-color:#175343}
+#ag-map-message{min-height:0;margin:0}
+#ag-map-selection{margin:0;min-height:1.3em}
+#ag-search-map.ag-map-expanded{height:clamp(420px,78vh,850px)}
+@media(max-width:760px){
+ .ag-map-layout{grid-template-columns:minmax(0,1fr);grid-template-areas:"mission" "tools" "map" "actions";grid-template-rows:auto;gap:.65rem}
+ .ag-map-mission-panel{grid-template-columns:minmax(0,1fr)}
+ .ag-map-tools{gap:.5rem;padding:.7rem}
+ .ag-map-tools .button{font-size:.85rem}
+ #ag-search-map{height:clamp(280px,43vh,520px);min-height:280px}
+ #ag-search-map.ag-map-expanded{height:clamp(350px,67vh,700px)}
+ .ag-map-actions .ag-map-edit{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+ .ag-map-actions .ag-map-edit label{grid-column:1/-1}
+ #ag-save-plan,#ag-export-plan{grid-column:1/-1}
+}

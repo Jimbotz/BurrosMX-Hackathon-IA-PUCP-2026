@@ -1,4 +1,4 @@
-const CACHE = 'senda-andesguard-v6-ops'
+const CACHE = 'senda-andesguard-v8-8-map'
 
 const STATIC = [
   './',
@@ -28,6 +28,7 @@ const STATIC = [
   'sar/missions.css',
   'sar/search-geometry.mjs',
   'sar/search-map.mjs',
+  'sar/map-interaction.mjs',
   'sar/search-map.css',
   'sar/weather-grid.mjs',
   'sar/weather-map.mjs',

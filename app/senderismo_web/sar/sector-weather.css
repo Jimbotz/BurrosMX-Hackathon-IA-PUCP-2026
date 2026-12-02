@@ -56,3 +56,18 @@
     min-width: 680px;
   }
 }
+
+/* Desktop table; compact, accessible details cards on small screens. */
+.ag-quant-result{min-width:0;max-width:100%;width:100%}
+.ag-quant-cards{display:none}
+@media(max-width:760px){
+ .ag-quant-result .ag-quant-scroll{display:none}
+ .ag-quant-cards{display:grid;gap:.55rem;margin:.65rem 0 1rem;min-width:0}
+ .ag-quant-card{border:1px solid var(--line,#cbd6ce);border-radius:10px;background:var(--white,#fffef9);min-width:0;overflow-wrap:anywhere}
+ .ag-quant-card summary{cursor:pointer;min-height:44px;padding:.75rem;line-height:1.45;color:var(--green-dark,#175343)}
+ .ag-quant-card summary strong{margin-right:.4rem}
+ .ag-quant-card summary span{display:block;font-size:.84rem;color:var(--muted,#53675e);padding-left:.9rem}
+ .ag-quant-card dl{margin:0;padding:.65rem .75rem .85rem;border-top:1px solid var(--line,#cbd6ce);display:grid;grid-template-columns:minmax(0,1fr);gap:.18rem}
+ .ag-quant-card dt{font-weight:700;font-size:.8rem;color:var(--muted,#53675e);margin-top:.4rem}
+ .ag-quant-card dd{margin:0;font-size:.93rem}
+}

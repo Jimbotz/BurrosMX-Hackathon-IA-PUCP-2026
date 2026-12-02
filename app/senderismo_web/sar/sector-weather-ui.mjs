@@ -1,12 +1,13 @@
 import {VARIABLES} from './weather-grid.mjs'
 import {summarizeSector,complete,sharedCells,collectFields} from './sector-weather.mjs'
+import {cardSummary} from './map-interaction.mjs'
 const fmt=new Intl.DateTimeFormat('es-PE',{timeZone:'America/Lima',dateStyle:'short',timeStyle:'short'})
 const num=v=>Number.isFinite(v)?v.toFixed(1):'—'
 const sources=['ia','gfs'],variables=Object.keys(VARIABLES)
 const label=s=>s==='ia'?'IA':'GFS'
 const modeLabel=m=>({demo:'DEMO · DATOS SINTÉTICOS',historico:'HISTÓRICO · no actual',vivo:'PRONÓSTICO ACTUAL'})[m]
 function el(tag,text,cls){const n=document.createElement(tag);if(text!=null)n.textContent=text;if(cls)n.className=cls;return n}
-function table(headers,rows){const wrap=el('div',null,'ag-quant-scroll'),t=el('table'),head=el('thead'),tr=el('tr');headers.forEach(h=>{const th=el('th',h);th.scope='col';tr.append(th)});head.append(tr);t.append(head);const body=el('tbody');rows.forEach(row=>{const r=el('tr');row.forEach((v,i)=>{const c=el(i===0?'th':'td',v);if(i===0)c.scope='row';r.append(c)});body.append(r)});t.append(body);wrap.append(t);return wrap}
+function table(headers,rows){const wrap=el('div',null,'ag-quant-scroll'),t=el('table'),head=el('thead'),tr=el('tr');headers.forEach(h=>{const th=el('th',h);th.scope='col';tr.append(th)});head.append(tr);t.append(head);const body=el('tbody');rows.forEach(row=>{const r=el('tr');row.forEach((v,i)=>{const c=el(i===0?'th':'td',v);if(i===0)c.scope='row';r.append(c)});body.append(r)});t.append(body);wrap.append(t);const result=el('div',null,'ag-quant-result');const cards=el('div',null,'ag-quant-cards');for(const row of rows){const card=el('details',null,'ag-quant-card');const summary=el('summary');summary.append(el('strong',row[0]),el('span',cardSummary(headers,row)));card.append(summary);const body=el('dl');for(let i=1;i<headers.length;i++){body.append(el('dt',headers[i]),el('dd',row[i]))}card.append(body);cards.append(card)}result.append(wrap,cards);return result}
 function plot(root,rows,unit){
   const all=rows.flatMap(r=>sources.map(s=>r[s])).filter(Number.isFinite)
   if(!all.length)return
@@ -19,7 +20,7 @@ function plot(root,rows,unit){
   root.append(svg,el('p',`IA: línea verde continua · GFS: línea azul discontinua · ${unit}. Los huecos indican datos insuficientes.`, 'ag-muted'))
 }
 function metadata(r){if(!r?.grid)return r?.error||'Sin respuesta';const m=r.grid.meta;return `${label(r.query.source)} · ${m.resolution_km} km${m.interpolated?' · interpolado':''}${m.stale?' · DATOS ANTIGUOS':''}${m.model_version?' · '+m.model_version:''}${m.notice?' · '+m.notice:''}`}
-export function mountSectorAnalysis(container,{getMission,getQuery,getTimes,region}){
+export function mountSectorAnalysis(container,{getMission,getQuery,getTimes,region,onSectorChange=()=>{}}){
   const root=container.querySelector('#ag-sector-weather')
   root.innerHTML=`<p class="eyebrow">ANDESSAR · ANÁLISIS CUANTITATIVO</p><h2>Condiciones por sector</h2><p class="ag-muted">Compara ambas fuentes en la misma hora y modo del panel de capas. Estadísticas calculadas sobre la intersección de celdas y sectores, no mediciones locales.</p><p id="ag-q-context"></p><div class="ag-quant-actions"><button type="button" class="button primary" id="ag-q-snapshot">Analizar sectores en esta hora</button><button type="button" class="button secondary" id="ag-q-cancel" disabled>Cancelar consulta</button></div><label>Sector para evolución temporal<select id="ag-q-sector"></select></label><button type="button" class="button secondary" id="ag-q-series">Comparar evolución IA / GFS</button><p id="ag-q-message" role="status" aria-live="polite"></p><div id="ag-q-output"></div><p class="ag-muted">El promedio se pondera por superficie aproximada de intersección; mínimos y máximos corresponden a celdas modeladas, no a ráfagas ni extremos medidos. Diferencia IA − GFS no equivale a error. Los resultados no garantizan seguridad operativa.</p>`
   const $=id=>root.querySelector('#'+id),out=$('ag-q-output'),msg=$('ag-q-message'),select=$('ag-q-sector'),snap=$('ag-q-snapshot'),series=$('ag-q-series'),cancel=$('ag-q-cancel')
@@ -27,7 +28,7 @@ export function mountSectorAnalysis(container,{getMission,getQuery,getTimes,regi
   const sectors=()=>getMission()?.search_plan?.sectors??[]
   function state(busy=false){const empty=!sectors().length;snap.disabled=busy||empty;series.disabled=busy||empty;select.disabled=busy||empty;cancel.disabled=!busy}
   function invalidate(){serial++;controller?.abort();controller=null;out.replaceChildren();const q=getQuery();$('ag-q-context').textContent=`${modeLabel(q.mode)} · ${fmt.format(new Date(q.time))} · evolución: ${VARIABLES[q.variable].label}`;msg.textContent=sectors().length?'Solicita un análisis para actualizar las estadísticas.':'Guarda un área con sectores desde el mapa operativo.';state()}
-  function refresh(){const previous=select.value;select.replaceChildren();for(const s of sectors()){const option=el('option',s.id);option.value=s.id;select.append(option)}if(sectors().some(s=>s.id===previous))select.value=previous;invalidate()}
+  function refresh(){const previous=select.value;select.replaceChildren();for(const s of sectors()){const option=el('option',s.id);option.value=s.id;select.append(option)}if(sectors().some(s=>s.id===previous))select.value=previous;invalidate();onSectorChange(select.value)}
   async function run(kind){
     invalidate();const token=serial,q=getQuery(),list=sectors(),sector=list.find(s=>s.id===select.value);if(!list.length||kind==='series'&&!sector)return
     controller=new AbortController();state(true);msg.textContent='Consultando campos meteorológicos…'
@@ -55,6 +56,6 @@ export function mountSectorAnalysis(container,{getMission,getQuery,getTimes,regi
     }catch(e){if(!disposed&&token===serial)msg.textContent=e.message}finally{if(!disposed&&token===serial){controller=null;state()}}
   }
   const weather=container.querySelector('#ag-weather-panel'),changed=e=>{if(['ag-w-mode','ag-w-hour','ag-w-variable'].includes(e.target.id))invalidate()}
-  weather.addEventListener('input',changed);weather.addEventListener('change',changed);select.addEventListener('change',invalidate);snap.addEventListener('click',()=>run('snapshot'));series.addEventListener('click',()=>run('series'));cancel.addEventListener('click',()=>{invalidate();msg.textContent='Consulta cancelada.'});refresh()
-  return {refresh,dispose(){disposed=true;serial++;controller?.abort();weather.removeEventListener('input',changed);weather.removeEventListener('change',changed)}}
+  weather.addEventListener('input',changed);weather.addEventListener('change',changed);select.addEventListener('change',()=>{invalidate();onSectorChange(select.value)});snap.addEventListener('click',()=>run('snapshot'));series.addEventListener('click',()=>run('series'));cancel.addEventListener('click',()=>{invalidate();msg.textContent='Consulta cancelada.'});refresh()
+  return {refresh,selectSector(id){if(sectors().some(s=>s.id===id)&&select.value!==id){select.value=id;invalidate()}},dispose(){disposed=true;serial++;controller?.abort();weather.removeEventListener('input',changed);weather.removeEventListener('change',changed)}}
 }
