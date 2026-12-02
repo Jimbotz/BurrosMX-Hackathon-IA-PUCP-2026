@@ -24,3 +24,18 @@ models/*.pt
 models/*.pth
 *.ckpt
 train/runs/
+
+# AndesGuard AI - Android
+/node_modules/
+/mobile-dist/
+/.android/
+/android/.gradle/
+/android/build/
+/android/app/build/
+/android/local.properties
+/android/app/src/main/assets/public/
+
+*.apk
+*.aab
+*.jks
+*.keystore

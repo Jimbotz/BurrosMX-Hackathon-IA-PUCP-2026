@@ -15,12 +15,34 @@ const timeLabel = hour => hour.slice(11, 16)
 const difference = (best, worst, key) => Math.abs(best[key] - worst[key])
 const elapsed = minutes => `${Math.floor(minutes / 60)} h${minutes % 60 ? ` ${minutes % 60} min` : ''}`
 
+
 export async function fetchForecast(id, mode, signal) {
-  const response = await fetch(`api/pronostico/${id}?modo=${mode}`, { signal })
+  const response = await fetch(
+    `api/pronostico/${id}?modo=${mode}`,
+    { signal }
+  )
+
+  const contentType =
+    response.headers.get('content-type') || ''
+
+  if (!contentType.includes('application/json')) {
+    throw new Error(
+      'El servicio meteorológico no está disponible. ' +
+      'Comprueba la conexión con el servidor de pronósticos.'
+    )
+  }
+
   const data = await response.json()
-  if (!response.ok) throw new Error(data.error || 'No se pudo consultar el pronóstico.')
+
+  if (!response.ok) {
+    throw new Error(
+      data.error || 'No se pudo consultar el pronóstico.'
+    )
+  }
+
   return data
 }
+
 
 export const sourceField = id => `<fieldset class="mode-selector">
   <legend>Fuente del pronóstico</legend>

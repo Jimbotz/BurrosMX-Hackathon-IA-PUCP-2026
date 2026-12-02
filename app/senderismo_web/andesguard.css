@@ -340,3 +340,218 @@
     grid-template-columns: 1fr;
   }
 }
+
+
+/* ===================================
+   ANDESGUARD AI - ANDROID Y MOBILE UX
+   =================================== */
+
+:root {
+  --ag-safe-top: var(
+    --safe-area-inset-top,
+    env(safe-area-inset-top, 0px)
+  );
+
+  --ag-safe-bottom: var(
+    --safe-area-inset-bottom,
+    env(safe-area-inset-bottom, 0px)
+  );
+}
+
+/* Evitar superposición con barras del sistema */
+
+@media screen {
+  .site-header {
+    padding-top: var(--ag-safe-top);
+  }
+
+  .bottom-nav {
+    padding-bottom: var(--ag-safe-bottom);
+  }
+
+  body {
+    padding-bottom: calc(66px + var(--ag-safe-bottom));
+  }
+
+  html {
+    scroll-padding-bottom: calc(
+      80px + var(--ag-safe-bottom)
+    );
+  }
+
+  .footer-inner {
+    padding-bottom: var(--ag-safe-bottom);
+  }
+}
+
+/* Distribución compacta para teléfonos */
+
+@media (max-width: 600px) {
+
+  .header-inner {
+    min-height: 58px;
+  }
+
+  .header-location {
+    font-size: .72rem;
+  }
+
+  .ag-welcome {
+    margin-top: 1rem;
+    min-height: 0;
+    border-radius: 20px;
+  }
+
+  .ag-welcome-content {
+    padding: 1.2rem;
+  }
+
+  .ag-welcome h1 {
+    font-size: clamp(1.85rem, 7vw, 2.6rem);
+    line-height: 1.08;
+    margin-bottom: .75rem;
+  }
+
+  .ag-eyebrow {
+    font-size: .65rem;
+    margin-bottom: .65rem;
+  }
+
+  .ag-description {
+    font-size: .9rem;
+    line-height: 1.45;
+  }
+
+  .ag-model-tag {
+    margin-top: .9rem;
+    font-size: .72rem;
+  }
+
+  .ag-welcome-image {
+    min-height: 115px;
+  }
+
+  .ag-welcome-image span {
+    left: .6rem;
+    bottom: .6rem;
+    font-size: .68rem;
+  }
+
+  .ag-profile-section,
+  .ag-sar-actions {
+    margin-top: 1.5rem;
+  }
+
+  .ag-profile-grid {
+    gap: .8rem;
+    margin-top: 1rem;
+  }
+
+  .ag-profile-card {
+    border-radius: 16px;
+  }
+
+  .ag-profile-image {
+    aspect-ratio: 4;
+  }
+
+  .ag-profile-content {
+    padding: 1rem;
+  }
+
+  .ag-profile-content h3 {
+    font-size: 1.5rem;
+    margin: .35rem 0;
+  }
+
+  .ag-profile-content p {
+    font-size: .9rem;
+  }
+
+  .ag-feature-list {
+    font-size: .82rem;
+    line-height: 1.6;
+    margin: .7rem 0;
+  }
+
+  .ag-profile-button {
+    min-height: 48px;
+  }
+
+  .ag-sar-hero {
+    margin-top: 1rem;
+    padding: 1.25rem;
+    border-radius: 20px;
+  }
+
+  .ag-sar-hero h1 {
+    font-size: 2rem;
+    margin-bottom: .7rem;
+  }
+
+  .ag-sar-hero p:not(.ag-eyebrow) {
+    font-size: .9rem;
+  }
+
+  .ag-dashboard-stats {
+    gap: .65rem;
+  }
+
+  .ag-stat,
+  .ag-action-card {
+    padding: 1rem;
+  }
+
+  .ag-action-grid {
+    gap: .75rem;
+  }
+
+  .ag-stat strong {
+    font-size: 1.8rem;
+  }
+
+  .ag-model-info {
+    padding: 1.1rem;
+    gap: 1rem;
+  }
+
+  .ag-resolution {
+    gap: .8rem;
+  }
+
+  .ag-resolution strong {
+    font-size: 2rem;
+  }
+}
+
+/* Protección de áreas seguras durante el scroll */
+
+@media screen and (max-width: 760px) {
+
+  .site-header {
+    position: sticky;
+    top: 0;
+    z-index: 1250;
+    background: var(--white);
+    flex-shrink: 0;
+  }
+
+  html {
+    scroll-padding-top: calc(70px + var(--ag-safe-top));
+  }
+
+  /* Protege la zona de navegación del sistema
+     cuando no hay menú inferior, como en SAR. */
+
+  body::after {
+    content: "";
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: var(--ag-safe-bottom);
+    background: var(--paper);
+    z-index: 1199;
+    pointer-events: none;
+  }
+}

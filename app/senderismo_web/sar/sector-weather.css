@@ -1,1 +1,58 @@
 .ag-sector-weather{margin-top:1rem;padding:1.25rem;display:grid;gap:.85rem;min-width:0}.ag-sector-weather label{display:grid;gap:.35rem;max-width:360px;font-weight:700}.ag-sector-weather select{width:100%;min-height:44px;border:1px solid #cbd6ce;border-radius:9px;padding:.5rem;background:#fffef9}.ag-quant-actions{display:flex;flex-wrap:wrap;gap:.65rem}.ag-quant-scroll{overflow-x:auto;max-width:100%;margin:.6rem 0 1rem}.ag-quant-scroll table{border-collapse:collapse;width:100%;font-size:.88rem;min-width:680px;text-align:left}.ag-quant-scroll th,.ag-quant-scroll td{padding:.7rem;border-bottom:1px solid #dce4dc;vertical-align:top}.ag-quant-scroll thead{background:#e8efe7}.ag-quant-demo{background:#f7e8cf;color:#67451b;padding:.65rem;border-radius:8px;font-weight:700}.ag-sector-weather svg{width:100%;max-width:800px;height:auto;display:block}.ag-sector-weather h4{margin-top:1.1rem}.ag-sector-weather p{overflow-wrap:anywhere}#ag-q-context,#ag-q-message{font-weight:700}.ag-sector-weather button{justify-self:start}@media(max-width:600px){.ag-quant-actions .button{flex:1 1 100%}.ag-sector-weather{padding:.9rem}}
+
+
+
+/* ==========================================
+   ANDESSAR - TABLAS RESPONSIVAS
+   Corrección de desbordamiento horizontal
+   ========================================== */
+
+/* Restringir el ancho de las columnas Grid */
+.ag-map-page,
+.ag-sector-weather {
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  max-width: 100%;
+}
+
+/* Evitar que los resultados ensanchen el panel */
+.ag-sector-weather > *,
+#ag-q-output,
+#ag-q-output > * {
+  min-width: 0;
+  max-width: 100%;
+}
+
+#ag-q-output {
+  width: 100%;
+}
+
+/* Desplazamiento independiente para cada tabla */
+.ag-quant-scroll {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+}
+
+.ag-sector-weather select {
+  min-width: 0;
+  max-width: 100%;
+}
+
+/* Adaptación para dispositivos móviles */
+@media screen and (max-width: 760px) {
+
+  .ag-sector-weather .button {
+    min-width: 0;
+    max-width: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .ag-quant-scroll table {
+    min-width: 680px;
+  }
+}

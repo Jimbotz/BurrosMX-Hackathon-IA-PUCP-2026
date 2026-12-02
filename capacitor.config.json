@@ -1,0 +1,13 @@
+{
+  "appId": "com.burrosmx.andesguard",
+  "appName": "AndesGuard AI",
+  "webDir": "mobile-dist",
+  "plugins": {
+    "SystemBars": {
+      "insetsHandling": "css",
+      "initialViewportFitValueHint": "cover",
+      "style": "LIGHT",
+      "hidden": false
+    }
+  }
+}
