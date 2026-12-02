@@ -1,4 +1,4 @@
-const CACHE = 'senda-andesguard-v8-10-sar-files'
+const CACHE = 'senda-andesguard-fusion-v1'
 
 const STATIC = [
   './',
@@ -40,6 +40,22 @@ const STATIC = [
   'sar/sector-weather-ui.mjs',
   'sar/sector-weather.css',
 
+  // Seguimiento y servicios de la rama GPS
+  'tracking/prueba.html',
+  'tracking/prueba.html?simular',
+  'tracking/sar-prueba.html',
+  'tracking/gps.mjs',
+  'tracking/navigation.mjs',
+  'tracking/offline.mjs',
+  'tracking/tracking-ui.mjs',
+  'services/auth.mjs',
+  'services/expeditions.mjs',
+  'services/incidents.mjs',
+  'services/routes.mjs',
+  'services/supabase.mjs',
+  'services/sync.mjs',
+  'vendor/supabase.js',
+
   // PWA
   'manifest.json',
   'icono.svg',
@@ -78,6 +94,8 @@ self.addEventListener('install', event => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE)
     await cache.addAll(STATIC)
+    // El seguimiento local funciona en instalaciones sin un proyecto configurado.
+    await cache.add('services/config.mjs').catch(() => {})
     try {
       const { offline } = await (await cache.match('region.json')).json()
       await cache.addAll(offline)

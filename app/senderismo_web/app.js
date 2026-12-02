@@ -450,7 +450,9 @@ function more() {
   main.innerHTML = `${heading('Más secciones', 'Explora el pronóstico, el modelo y tus rutas guardadas.', 'Senda')}
     <div class="section-links">${sections.map(([id, name, copy, symbol]) => `
     <a href="#${id}" class="panel"><span class="section-link-icon">${icon(symbol)}</span>
-    <div><h2>${name}</h2><p>${copy}</p></div>${icon('arrow')}</a>`).join('')}</div>`
+    <div><h2>${name}</h2><p>${copy}</p></div>${icon('arrow')}</a>`).join('')}
+    <a href="tracking/prueba.html" class="panel"><span class="section-link-icon">${icon('route')}</span>
+    <div><h2>Seguimiento GPS</h2><p>Prueba el registro de un recorrido y su exportación.</p></div>${icon('arrow')}</a></div>`
 }
 
 function model() {
