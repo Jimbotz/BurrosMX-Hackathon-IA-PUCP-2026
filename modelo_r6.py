@@ -47,6 +47,10 @@ class ResearchNet(nn.Module):
             self.experts=nn.ModuleList([nn.Sequential(Block(w,d),nn.Conv2d(w,4,1)) for d in (1,2,4,8)]); self.gate=nn.Conv2d(w,4,1)
         if self.kind=='pyramid':
             self.pyr=nn.ModuleList([nn.Sequential(nn.Conv2d(w,w,3,padding=1),nn.GELU(),Block(w)) for _ in (2,4,8)]); self.fuse=nn.Conv2d(w*4,w,1)
+    def _warp_features(self, coarse, coordinates, features):
+        shift = torch.tanh(self.flow(features)).permute(0, 2, 3, 1) * .20
+        return F.grid_sample(coarse, (coordinates + shift).to(coarse.dtype), align_corners=True, padding_mode='border')
+
     def forward(self,lo,hh,hi):
         B=lo.shape[0]; H=hh[:,:,None,None]; fc=self.enc(lo)+self.cond(hh)[:,:,None,None]
         if self.kind=='day':
@@ -55,7 +59,8 @@ class ResearchNet(nn.Module):
         G=self.G.expand(B,-1,-1,-1); f=F.grid_sample(fc,G.to(fc.dtype),align_corners=True); S=self.S.expand(B,-1,-1,-1).to(f.dtype); h=H.expand(-1,-1,70,35).to(f.dtype); inp=torch.cat([f,hi.to(f.dtype),S,h],1)
         if self.kind=='warp':
             # Learned sampling offsets in coarse-grid units, NOT a numerical WRF integration.
-            shift=torch.tanh(self.flow(inp)).permute(0,2,3,1)*.20; fw=F.grid_sample(fc,(G+shift).to(fc.dtype),align_corners=True,padding_mode='border'); inp=torch.cat([fw,hi.to(f.dtype),S,h],1)
+            fw = self._warp_features(fc, G, inp)
+            inp = torch.cat([fw, hi.to(f.dtype), S, h], 1)
         z=self.blocks(self.stem(inp)); pred=self.out(z)
         if self.kind=='operator':
             a=self.branch(F.adaptive_avg_pool2d(fc,(4,3))).reshape(B,4,self.rank); b=self.trunk(S).reshape(B,4,self.rank,70,35); pred=pred+torch.einsum('bvr,bvrhw->bvhw',a,b)/self.rank**.5

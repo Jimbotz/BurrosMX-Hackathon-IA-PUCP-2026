@@ -101,6 +101,10 @@ class Corrida8:
 
     def _hi_extra(self, X): return []   # canales extra a 3 km después de la orografía (R9+)
 
+    def _hi_time_extra(self, times): return []
+
+    def _hi_base_extra(self, base): return []
+
     def predecir(self, X, t, bs=8):
         c, s, t = self.cfg, self.s, np.asarray(t).astype(str)
         W = normalized_context(coarse_feats(X, t, c['feats']), t, c, s['mu_x'], s['sd_x'])
@@ -110,6 +114,8 @@ class Corrida8:
         hi = (base - s['mu_y']) / s['sd_y']
         if c.get('oro_r8'): hi = np.concatenate([hi, (oro_feats(X, self.st) - s['mu_o']) / s['sd_o']], -1)
         for e in self._hi_extra(X): hi = np.concatenate([hi, e], -1)
+        for e in self._hi_time_extra(t): hi = np.concatenate([hi, e], -1)
+        for e in self._hi_base_extra(base): hi = np.concatenate([hi, e], -1)
         hi = torch.tensor(hi, dtype=torch.float32).permute(0, 3, 1, 2)
         out = []
         with torch.no_grad():

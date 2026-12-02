@@ -14,7 +14,10 @@ from modelo import coarse_feats, windows, hour, hour_feats, grid, interp, static
 from modelo_r8 import normalized_context, oro_feats, terrain_plus  # noqa: E402
 from modelo_r9 import sx_feats  # noqa: E402
 from modelo_r14 import build, wind_extra  # noqa: E402
-from r15_objectives import distill_target, pretrain, wind_band_operator, wind_band_rmse
+from modelo_r20 import humidity_extra
+from modelo_r31 import solar_exposure
+from r15_objectives import (distill_target, pretrain, recent_weather_weights, same_cycle_successors,
+                            wind_band_operator, wind_band_rmse)
 p = argparse.ArgumentParser()
 p.add_argument('--name', required=True)
 p.add_argument('--fold', type=int, default=0, help='0: 16–30 jun · 1: 1–15 jun · 2: 16–31 may')
@@ -24,7 +27,7 @@ p.add_argument('--bias_days', type=int, default=0, help='sesgo de la base interp
 p.add_argument('--recent_days', type=int, default=0, help='repite en cada época los N días más recientes...')
 p.add_argument('--recent_rep', type=int, default=1, help='...esta cantidad de veces')
 p.add_argument('--lags', type=int, nargs='+', default=[-2, -1, 0])     # horas GFS relativas a t
-p.add_argument('--feats', nargs='*', default=[], choices=['wind', 'vap', 'daily', 'semana', 'dstd', 'fis'], help='variables compuestas del GFS')
+p.add_argument('--feats', nargs='*', default=[], choices=['wind', 'vap', 'daily', 'semana', 'dstd', 'fis', 'history', 'upstream'], help='variables compuestas del GFS')
 p.add_argument('--static_plus', action='store_true', help='más relieve: TPI 3/21, pendiente, orientación')
 # el WRF se reinicia cada día a las 00 UTC desde el GFS (salto en Y a las 00 UTC, ver analysis/): la hora UTC es
 # el tiempo de pronóstico de esa corrida y el GFS de las 00 UTC del día es su condición inicial
@@ -41,7 +44,7 @@ p.add_argument('--epochs', type=int, default=30)
 p.add_argument('--lr', type=float, default=2e-3)
 p.add_argument('--bs', type=int, default=32)
 p.add_argument('--wd', type=float, default=1e-4)
-p.add_argument('--loss', default='mse', choices=['mse', 'metric'])  # metric = promedio de RMSE_v / RMSE_clim_v, como Kaggle
+p.add_argument('--loss', default='mse', choices=['mse', 'metric', 'global_rmse'])
 p.add_argument('--vw', type=float, nargs=4, default=[1, 1, 1, 1], help='peso de RH T U V en la pérdida (especialistas)')
 p.add_argument('--swa_from', type=int, default=0, help='promedia los pesos desde esta época (SWA); 0 = elegir la mejor época en val')
 p.add_argument('--amp', action='store_true', help='precisión mixta fp16 (solo CUDA)')
@@ -82,10 +85,48 @@ p.add_argument('--distill_band',choices=['all','low','high'],default='all')
 p.add_argument('--band_k',type=int,default=9)
 p.add_argument('--wind_band_weight', type=float, default=argparse.SUPPRESS,
                help='ponderación adicional del RMSE de viento entre 20 y 60 km')
+p.add_argument('--wind_u_band_only', action='store_true', default=argparse.SUPPRESS,
+               help='entrenar solo U en la banda de 20 a 60 km')
+p.add_argument('--terrain_flow', choices=['fixed', 'aligned'], default=argparse.SUPPRESS,
+               help='rama de relieve en ejes fijos o alineados con el flujo GFS')
+p.add_argument('--humidity_vapor', action='store_true', default=argparse.SUPPRESS,
+               help='representar la predicción de humedad mediante presión de vapor')
+p.add_argument('--scale_heads', choices=['unconstrained', 'split'], default=argparse.SUPPRESS,
+               help='cabezas regional y fina con separación opcional de escalas')
+p.add_argument('--daily_delta', type=float, default=argparse.SUPPRESS,
+               help='peso del error en diferencias WRF de tres horas dentro de la misma corrida diaria')
+p.add_argument('--recent_weather', action='store_true', default=argparse.SUPPRESS,
+               help='ponderar días con meteorología similar a los últimos 30 días de train')
+p.add_argument('--weather_context', choices=['local', 'global'], default=argparse.SUPPRESS,
+               help='atención local o de dominio completo en la malla del GFS')
+p.add_argument('--warp_groups', type=int, choices=[1, 4], default=argparse.SUPPRESS,
+               help='número de desplazamientos aprendidos de la malla latente')
+p.add_argument('--solar_exposure', choices=['horizontal', 'terrain'], default=argparse.SUPPRESS,
+               help='iluminación solar potencial derivada de fecha y relieve')
 a = p.parse_args()
 band_weight = getattr(a, 'wind_band_weight', 0.)
+u_band_only = getattr(a, 'wind_u_band_only', False)
+terrain_flow = getattr(a, 'terrain_flow', None)
+humidity_vapor = getattr(a, 'humidity_vapor', False)
+daily_delta = getattr(a, 'daily_delta', 0.)
+solar_mode = getattr(a, 'solar_exposure', None)
 assert np.isfinite(band_weight) and band_weight >= 0
 assert not band_weight or (a.vw == [0, 0, 1, 1] and a.loss == 'metric')
+assert not u_band_only or (
+    a.vw == [0, 0, 1, 0] and a.loss == 'metric'
+    and not any((band_weight, a.distill_r10, a.ssl_epochs, a.msloss_r10, a.aux_r9))
+)
+assert not terrain_flow or (
+    a.arch_r6 == 'warp' and a.vw == [0, 0, 1, 1] and a.wind_r14 == 'none'
+    and a.loss == 'metric' and not any((a.distill_r10, a.ssl_epochs, band_weight, u_band_only))
+)
+assert not humidity_vapor or (a.vw == [1, 1, 0, 0] and a.wind_r14 == 'none' and not terrain_flow
+                              and a.loss == 'metric' and not any((a.distill_r10, a.ssl_epochs)))
+assert not getattr(a, 'scale_heads', None) or a.arch_r6 == 'warp'
+assert np.isfinite(daily_delta) and daily_delta >= 0
+assert not daily_delta or not any((a.aux_r9, a.distill_r10, u_band_only))
+assert not (getattr(a, 'recent_weather', False) and a.regime_r9)
+assert not solar_mode or (a.arch_r6 == 'warp' and not any((terrain_flow, humidity_vapor)) and a.wind_r14 == 'none')
 assert a.ssl_epochs>=0 and a.band_k>0 and a.band_k%2==1
 assert a.distill_band=='all' or a.distill_r10
 assert not a.ssl_epochs or not a.day_r6, 'SSL actual presupone contexto sin flag diario'
@@ -108,7 +149,8 @@ if dev == 'cuda':
     print(torch.cuda.get_device_name(0), flush=True)
 OUT = ROOT / 'train' / 'runs' / a.name; OUT.mkdir(parents=True, exist_ok=True)
 VARS = ['RH', 'T', 'U', 'V']
-FOLDS = {0: ('2024061600', '2024070100'), 1: ('2024060100', '2024061600'), 2: ('2024051600', '2024060100')}
+FOLDS = {0: ('2024061600', '2024070100'), 1: ('2024060100', '2024061600'),
+         2: ('2024051600', '2024060100'), 3: ('2024050100', '2024051600')}
 
 # ---------- data y partición temporal ----------
 tr, st = (np.load(ROOT / 'data' / f) for f in ('train.npz', 'static.npz'))
@@ -181,7 +223,9 @@ def prep(C, t, B, O=None, SX=None, X=None):
     hi = (B - mu_y) / sd_y
     if O is not None: hi = np.concatenate([hi, (O - mu_o) / sd_o], -1)
     if SX is not None: hi = np.concatenate([hi, (SX - mu_s) / sd_s], -1)
-    if a.wind_r14 != 'none': hi = np.concatenate([hi,wind_extra(X,st,scale)],-1)
+    if solar_mode: hi = np.concatenate([hi, solar_exposure(t, st, solar_mode == 'terrain')], -1)
+    if a.wind_r14 != 'none' or terrain_flow: hi = np.concatenate([hi,wind_extra(X,st,scale)],-1)
+    if humidity_vapor: hi = np.concatenate([hi, humidity_extra(B, scale)], -1)
     hi = t32(hi).permute(0, 3, 1, 2)                                             # base normalizada (+ orografía)
     return lo, hh, hi
 
@@ -249,11 +293,18 @@ REF = t32(np.sqrt(((clim_trn[htr[trn]] - Ytr[trn]) ** 2).mean((0, 1, 2))))  # RM
 
 if not a.ref_train: REF = t32(FIXED)
 VW = t32(np.array(a.vw) / np.mean(a.vw))
-wind_band = wind_band_operator(st['wrf_lats'], st['wrf_lons'], dev) if band_weight else None
+wind_band = wind_band_operator(st['wrf_lats'], st['wrf_lons'], dev) if band_weight or u_band_only else None
+if a.loss == 'global_rmse':
+    # Linearize the competition RMSE around fit-only baseline errors. The
+    # scale then stays fixed across batches instead of downweighting hard ones.
+    fit_scored = trn & (htr % 3 == 0)
+    baseline_rmse = t32(np.sqrt(np.square(Ytr[fit_scored] - Btr[fit_scored]).mean((0, 1, 2))))
+    global_scale = VW * SC.square() / (2 * REF * baseline_rmse.clamp_min(1e-6))
 
 
 def loss_fn(pred, y, weight):
     if a.loss == 'mse': return ((pred - y).pow(2).mul(weight).mean((0, 1, 2)) * VW).mean()
+    if a.loss == 'global_rmse': return ((pred - y).pow(2).mul(weight).mean((0, 1, 2)) * global_scale).mean()
     return (((pred - y) * SC).pow(2).mul(weight).mean((0, 1, 2)).add(1e-8).sqrt() / REF * VW).mean()
 
 
@@ -266,10 +317,16 @@ if a.regime_r9:   # régimen GFS (8 sectores × 3 terciles de velocidad), objeti
     p_all = np.bincount(reg[trn], minlength=24) + 1.0; p_rec = np.bincount(reg[recent(30)], minlength=24) + 1.0
     wr = np.clip(((p_rec / p_rec.sum()) / (p_all / p_all.sum()))[reg], 0.3, 3.0); wr = wr / wr[trn].mean()
     wnp = (wnp * wr).astype(np.float32); print('pesos por régimen (min, media, max en trn):', wr[trn].min().round(2), 1.0, wr[trn].max().round(2), flush=True)
+if getattr(a, 'recent_weather', False):
+    wr = recent_weather_weights(Xtr, ttr, trn, recent(30))
+    wnp *= wr
+    print('pesos por clima reciente (min, media, max en trn):',
+          wr[trn].min().round(3), wr[trn].mean().round(3), wr[trn].max().round(3), flush=True)
 weights=t32(wnp)
 TSP = {k: i for i, k in enumerate(TS)}   # vecinos t−1 y t+1 dentro de trn, para la pérdida auxiliar
 PREV = np.array([TSP.get(k - pd.Timedelta(hours=1), -1) for k in TS]); NEXT = np.array([TSP.get(k + pd.Timedelta(hours=1), -1) for k in TS])
 PREV[(PREV >= 0) & ~trn[np.maximum(PREV, 0)]] = -1; NEXT[(NEXT >= 0) & ~trn[np.maximum(NEXT, 0)]] = -1
+next_cycle = same_cycle_successors(ttr, trn) if daily_delta else None
 itr = np.where(trn)[0]
 if a.recent_rep > 1 and a.recent_days:  # sobremuestrea lo más parecido (en temporada) al periodo a predecir
     itr = np.concatenate([itr] + [np.where(recent(a.recent_days))[0]] * (a.recent_rep - 1))
@@ -296,10 +353,27 @@ for ep in range(start_ep, a.epochs):
             pred = model(LOtr[b], HHtr[b], HItr[b])
             ap = model.aux_pred() if a.aux_r9 > 0 else None
         ww=weights[b]; ww=(ww/ww.mean())[:,None,None,None]
-        loss = loss_fn(pred.float(), y, ww)
-        if wind_band is not None:
+        if u_band_only:
+            u_error = (pred[..., 2:3].float() - y[..., 2:3]) * (SC[2:3] / REF[2:3])
+            loss = wind_band_rmse(u_error, ww, wind_band)
+        else:
+            loss = loss_fn(pred.float(), y, ww)
+        if band_weight:
             uv_error = (pred[..., 2:].float() - y[..., 2:]) * (SC[2:] / REF[2:])
             loss = loss + band_weight * wind_band_rmse(uv_error, ww, wind_band)
+        if daily_delta:
+            paired = next_cycle[bi]
+            present = paired >= 0
+            if present.any():
+                later = torch.as_tensor(paired[present], device=dev)
+                earlier = torch.as_tensor(np.flatnonzero(present), device=dev)
+                with torch.autocast('cuda', torch.float16, enabled=use_amp):
+                    next_pred = model(LOtr[later], HHtr[later], HItr[later])
+                next_y = (Ytr_t[later] - Btr_t[later]) / SC
+                pair_weight = ww[earlier]
+                loss = loss + daily_delta * loss_fn(
+                    next_pred.float() - pred[earlier].float(), next_y - y[earlier], pair_weight / pair_weight.mean()
+                )
         if a.msloss_r10 > 0:   # mismas unidades normalizadas, en mapas promediados (3x3 ≈ 9 km, 9x9 ≈ 27 km)
             for k in (3, 9):
                 pool = lambda z: F.avg_pool2d(z.permute(0, 3, 1, 2), k, ceil_mode=True).permute(0, 2, 3, 1)

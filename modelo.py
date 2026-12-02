@@ -19,10 +19,43 @@ ROOT = Path(__file__).resolve().parent
 def hour(t): return np.array([int(k[-2:]) for k in t])
 
 
+def gfs_history(X, times, upstream):
+    """Past GFS changes sampled at the target or at a flow-following origin."""
+    X = np.asarray(X, dtype=np.float32)
+    n, rows, cols, channels = X.shape
+    if (rows, cols, channels) != (17, 13, 4):
+        raise ValueError('El historial usa la grilla GFS oficial de 17 × 13')
+    dates = pd.to_datetime(times, format='%Y%m%d%H')
+    positions = {date: i for i, date in enumerate(dates)}
+    north, east = np.meshgrid(np.linspace(-1, 1, rows), np.linspace(-1, 1, cols), indexing='ij')
+    grid = np.stack((east, north), -1).astype(np.float32)
+    # The GFS latitude axis runs north to south; northward wind has the opposite grid sign.
+    velocity = X[..., 2:] * np.array([2 / (27400 * (cols - 1)), -2 / (27800 * (rows - 1))], np.float32)
+    result = []
+    for lag in (3, 6):
+        lookback = pd.Timedelta(hours=lag)
+        indices = np.array([positions.get(date - lookback, -1) for date in dates])
+        known = indices >= 0
+        coordinates = grid[None] - velocity * (3600 * lag) if upstream else np.broadcast_to(grid, (n, rows, cols, 2))
+        valid = known[:, None, None] & (np.abs(coordinates) <= 1).all(axis=-1)
+        if upstream:
+            sample = F.grid_sample(torch.tensor(X[indices.clip(min=0)]).permute(0, 3, 1, 2),
+                                   torch.from_numpy(coordinates.astype(np.float32)), align_corners=True)
+            before = sample.permute(0, 2, 3, 1).numpy()
+        else:
+            before = X[indices.clip(min=0)]
+        result.extend(((before - X) * valid[..., None], valid[..., None]))
+    return np.concatenate(result, axis=-1).astype(np.float32)
+
+
 def coarse_feats(X, t, feats):
     """GFS (n,17,13,4) -> (n,17,13,C): las 4 variables + compuestas opcionales."""
     RH, T, U, V = (X[..., j] for j in range(4))
     out = [X]
+    if 'history' in feats or 'upstream' in feats:
+        if 'history' in feats and 'upstream' in feats:
+            raise ValueError('Elige un solo tipo de historial GFS')
+        out.append(gfs_history(X, t, upstream='upstream' in feats))
     if 'wind' in feats:                                     # velocidad y dirección (vector unitario)
         spd = np.hypot(U, V); out += [spd[..., None], (U / (spd + .1))[..., None], (V / (spd + .1))[..., None]]
     if 'vap' in feats:                                      # presión de vapor (hPa) y punto de rocío (°C)

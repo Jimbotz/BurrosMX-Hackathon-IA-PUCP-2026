@@ -25,6 +25,12 @@ def check_wind_band():
     actual.backward()
     assert torch.isfinite(error.grad).all() and torch.count_nonzero(error.grad) > 0
     assert wind_band_rmse(torch.ones_like(error), weight, operator).item() < .00011
+    error.grad = None
+    u_only = wind_band_rmse(error[..., :1], weight, operator)
+    np.testing.assert_allclose(u_only.item(), np.sqrt((transformed[:, mask, 0]**2 * weight.numpy()[:, 0, 0]).sum()
+                                                    / (3 * 70 * 35) + 1e-8), rtol=1e-6)
+    u_only.backward()
+    assert torch.count_nonzero(error.grad[..., 0]) > 0 and torch.count_nonzero(error.grad[..., 1]) == 0
 
 
 def main():
