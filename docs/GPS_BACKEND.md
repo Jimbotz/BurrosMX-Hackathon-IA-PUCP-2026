@@ -12,7 +12,7 @@ Rama: `feature/gps-backend`. PR previsto hacia `propuesta_andesguard`.
 | Páginas de prueba | Hecho | `tracking/prueba.html` (senderista), `tracking/sar-prueba.html` (recepción de SOS) |
 | Esquema de base de datos y RLS | Hecho y aplicado en el proyecto de prueba | `supabase/migrations/` |
 | Cuentas, sincronización, grupos y SOS | Hecho | `app/senderismo_web/services/` |
-| Grabar ruta nueva en el servidor | Pendiente (`toRoute()` ya genera la ruta) | |
+| Grabar ruta nueva y reutilizarla como ruta planeada | Hecho | `services/routes.mjs`, botón *Guardar como ruta* |
 
 ## Contrato de datos
 
@@ -168,6 +168,13 @@ Requisitos:
 | `acknowledgeIncident(id)` | Rescatista: pasa de `sent` a `acknowledged` y se asigna el incidente. Falla si no es rescatista o si el estado ya cambió. |
 | `closeIncident(id)` | Rescatista: pasa a `closed`. |
 
+`routes.mjs` (requiere conexión; la trayectoria sigue en el dispositivo y se puede guardar después):
+
+| Función | Qué hace |
+|---|---|
+| `saveRoute(navigation.toRoute(nombre))` | Guarda la trayectoria como LineString en `routes` y devuelve la fila. |
+| `listRoutes()` | Rutas propias, de la más reciente a la más antigua, con el formato de `rutas.json` (`{ id, name, track }`). |
+
 `sync.mjs`:
 
 | Función | Qué hace |
@@ -290,5 +297,6 @@ No modifiqué estos archivos; estos son los cambios que hacen falta:
 - **Batería:** no disponible en Safari ni en Firefox.
 - **Invitaciones:** unirse a una excursión solo requiere su id. No hay códigos de invitación con caducidad.
 - **SOS:** comunicación interna del prototipo. No es una integración con los servicios de emergencia de Perú.
+- **Rutas grabadas:** solo las ve su autor. Quien se une a una excursión que sigue una ruta grabada por otro no ve la ruta planeada.
 - **Cancelar un SOS:** quien lo envía no puede cancelarlo; solo un rescatista lo cierra.
 - **Sin `config.mjs`:** `prueba.html` funciona solo en el dispositivo y oculta las funciones en línea.
