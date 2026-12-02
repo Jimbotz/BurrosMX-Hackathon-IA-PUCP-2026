@@ -58,7 +58,8 @@ No implementar de nuevo el GPS/SOS, el backend ni el modelo. No fusionar las otr
 | Informes SAR | Vista previa, informe JSON y sectores GeoJSON |
 | Exportación nativa | Selector de destino y menú de compartir de Android para JSON y GeoJSON |
 | GPS, Supabase, SOS, pronóstico real, ventanas Senda | Pendiente de integración con responsables respectivos |
-| Identidad gráfica final, release, pruebas en dispositivo físico | Pendiente |
+| Identidad gráfica de inicio | Android usa la marca de montaña de AndesGuard y el verde de la PWA |
+| Release y pruebas en dispositivo físico | Pendiente |
 
 Se observaron resultados sintéticos de 5/24 muestras compatibles IA y 0/24 GFS para dron ficticio, y 24/24 IA y 15/24 GFS para brigada ficticia. Demuestran que se aplican los límites, no que el modelo IA sea más exacto o que operar sea seguro. Los resultados de web y Android son independientes mientras no haya sincronización.
 
@@ -88,7 +89,7 @@ capacitor.config.json                # com.burrosmx.andesguard; webDir mobile-di
 package.json, package-lock.json      # dependencias Node/Capacitor
 ```
 
-Rutas hash: `#perfiles`, `#inicio` (Senda), `#sar`, `#sar-misiones`, `#sar-mapa[/id]`, `#sar-meteo[/id]`, `#sar-mas`, `#sar-equipos`, `#sar-ventanas`. Para una nueva ruta, revisar `SAR_PAGES`, `navigate` en `app.js`, acceso en `sar/index.mjs`, estado de barra inferior, funciones de limpieza y precaché de `sw.js`. No romper las rutas de Senda. Mantener encabezado, áreas seguras Android y barra inferior, sin desbordamientos.
+Rutas hash: `#perfiles`, `#inicio` (Senda), `#sar`, `#sar-misiones`, `#sar-mapa[/id]`, `#sar-meteo[/id]`, `#sar-mas`, `#sar-equipos`, `#sar-ventanas`, `#sar-informes[/id]`. Para una nueva ruta, revisar `SAR_PAGES`, `navigate` en `app.js`, acceso en `sar/index.mjs`, estado de barra inferior, funciones de limpieza y precaché de `sw.js`. No romper las rutas de Senda. Mantener encabezado, áreas seguras Android y barra inferior, sin desbordamientos.
 
 Persistencia: `createMissionStore()` usa `andesguard:sar:missions:v1`; `createEquipmentStore()` usa `andesguard:sar:equipment:v1`. Las misiones contienen ID, título, tipo, estado, descripción, coordenadas y, si existe, `search_plan` con geometría, superficie aproximada, grid y sectores (id, geometry, area_km2). Los datos no se sincronizan entre navegador y Android. Reutilizar estas API; no cambiar sus esquemas ni borrar almacenamiento sin migración. No persistir información real de personas. La selección de sector en 8.8 es de la vista actual, no una asignación automática a ventanas. La ampliación solo modifica altura visible del mapa, no resolución de teselas (zoom nativo máx. 13, digital hasta 16).
 
@@ -148,7 +149,7 @@ En Android, **Exportar** abre el selector del sistema para elegir dónde guardar
 
 ### C. Cierre de presentación y regresión
 
-Pulir icono/splash e identidad gráfica coherente, no rediseñar toda la interfaz. Priorizar pruebas de regresión, demo reproducible, documentación y APK debug para evaluación. Release firmado/publicación solo con autorización; nunca subir claves. En integración, revisar junto a compañeros API real, autenticación, sincronización, GPS y SOS; no presentar simulaciones como operativas. Las ventanas de salida de Senda requieren backend accesible y resolución de errores HTML/JSON, responsabilidad de integración con ML.
+Android muestra la marca de montaña de la PWA en el launcher y en la pantalla de arranque. Al iniciar se abre el selector compartido de Senda y AndesSAR. El APK debug sirve para la evaluación en el emulador. En integración, revisar junto a los responsables la API real, la autenticación, la sincronización, GPS y SOS.
 
 ## 9. Definición de terminado por entrega
 
@@ -160,5 +161,7 @@ git diff --check
 ```
 
 La base 8.8 espera 57 pruebas SAR (ejecutadas anteriormente en una copia reconstruida, no se recibió el log local completo), 6 Senda y `test_riesgo: OK`. Añadir pruebas nuevas sin desactivar las existentes. Validar en navegador y emulador: crear misión ficticia, dibujar/guardar, cancelar salida sin guardar, seleccionar sector, comparar demo, editar perfil, revisar ventanas, persistencia al cerrar, tarjetas móviles y navegación de ambos perfiles. Probar también errores reales sin sustitución silenciosa. Verificar `sw.js` y actualizar versión de caché si cambian recursos. No borrar datos del usuario para solucionar caché; preferir recarga y desregistro temporal del SW.
+
+Verificación del relevo del 2 de diciembre de 2026. Pasaron 62 pruebas SAR, 6 de Senda y `test_riesgo`. En web se creó una misión ficticia, se guardaron sectores y se generaron ambos formatos. En el emulador ARM64 con Android 16 (API 36), se inició el APK debug, se evaluaron 24 muestras sintéticas y se guardaron y abrieron el JSON y el GeoJSON con una aplicación receptora de prueba. También se verificó el regreso a la vista previa al cerrar el selector o el menú de compartir.
 
 Hacer commits pequeños y revisar `git diff --cached --stat` y `git diff --cached --check`; incluir solo archivos propios. Al cerrar cada fase compartir commit, resumen, pruebas, capturas web/Android y pendientes. Nunca afirmar que pasó una prueba que no se ejecutó. No hacer merge a `main` ni tocar ramas ajenas. Entregar PR de relevo a `feature/sar`; luego coordinar integración con el equipo.

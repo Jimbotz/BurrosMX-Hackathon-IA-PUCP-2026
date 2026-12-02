@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Mountain mark shared with app/senderismo_web/icono.svg. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="192"
+    android:viewportHeight="192">
+    <group android:pivotX="96" android:pivotY="96" android:scaleX="0.83" android:scaleY="0.83">
+        <path
+            android:pathData="M40,129 L79,67 L106,110 L124,78 L152,129 Z M68,84 L79,96 L91,84"
+            android:strokeColor="#FFFDF4"
+            android:strokeWidth="9"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round" />
+    </group>
+</vector>
