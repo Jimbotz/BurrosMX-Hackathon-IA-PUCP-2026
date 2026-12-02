@@ -3,9 +3,11 @@ import { fetchForecast, heading, mountExplorer, mountRanking, optionsFor, source
 import { downloadGpx, roundTrip } from './trazado.mjs'
 import { composerMarkup, mountComposer } from './combinar.mjs'
 import { renderProfiles } from './perfiles.mjs'
-import { renderSarHome } from './sar/index.mjs'
+import { renderSarHome, renderSarMissions, renderSarMore } from './sar/index.mjs'
+import { isSarPage, createHashGuard } from './sar/navigation.mjs'
 import { mountSearchMap } from './sar/search-map.mjs'
 let disposeSarMap
+const sarHashGuard = createHashGuard(location.hash)
 
 const main = document.querySelector('main')
 const announcement = document.querySelector('#anuncio')
@@ -520,6 +522,9 @@ function explorer(route, compare) {
 }
 
 function navigate(focus) {
+  if (!sarHashGuard.allow(location.hash, disposeSarMap?.hasUnsavedChanges?.(),
+    () => window.confirm('Hay cambios cartográficos sin guardar. ¿Salir y descartarlos?'),
+    hash => history.replaceState(history.state, '', location.pathname + location.search + hash))) return
   disposeSarMap?.()
   disposeSarMap = undefined
   request?.abort()
@@ -532,7 +537,8 @@ function navigate(focus) {
   const [fragment, query] = location.hash.slice(1).split('?')
   const [page = 'perfiles', id] = fragment.split('/').filter(Boolean)
   const bottomNav = document.querySelector('.bottom-nav')
-  bottomNav.hidden = ['perfiles', 'sar', 'sar-mapa', 'sar-meteo'].includes(page)
+  bottomNav.hidden = page === 'perfiles' || isSarPage(page)
+  document.querySelector('.ag-sar-nav').hidden = !isSarPage(page)
   selected = routes.get(id) || routes.get(lastRoute)
   if (page === 'ruta' || page === 'planificador') lastRoute = selected.id
   const area = routes.get(selected.areaId)
@@ -550,6 +556,12 @@ function navigate(focus) {
       break
     case 'sar':
       renderSarHome(main)
+      break
+    case 'sar-misiones':
+      renderSarMissions(main)
+      break
+    case 'sar-mas':
+      renderSarMore(main)
       break
     case 'sar-mapa':
       disposeSarMap = mountSearchMap(main, id)
@@ -594,6 +606,7 @@ function navigate(focus) {
   document.title = page === 'perfiles'
     ? 'AndesGuard AI · BurrosMX'
     : `${title?.textContent || 'Inicio'} · AndesGuard AI`
+  sarHashGuard.accept(location.hash)
   if (focus) {
     window.scrollTo(0, 0)
     title.focus({ preventScroll: true })
@@ -703,6 +716,12 @@ try {
   for (const route of await response.json()) routes.set(route.id, route)
   navigate(false)
   window.addEventListener('hashchange', () => navigate(true))
+  window.addEventListener('beforeunload', event => {
+    if (disposeSarMap?.hasUnsavedChanges?.()) {
+      event.preventDefault()
+      event.returnValue = ''
+    }
+  })
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(console.warn)
 } catch {
   main.innerHTML = '<p role="alert" class="catalog-status">No se pudieron cargar las rutas. <button class="button secondary" id="reload">Recargar</button></p>'

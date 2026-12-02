@@ -1,4 +1,5 @@
 import { createMissionStore, MISSION_TYPES, MISSION_STATES } from './mission-store.mjs'
+import { rememberMission } from './navigation.mjs'
 
 const options = values => Object.entries(values).map(([key, label]) =>
   `<option value="${key}">${label}</option>`).join('')
@@ -11,7 +12,7 @@ export function mountMissionManager(container) {
     <div class="ag-mission-heading">
       <div><p class="eyebrow">GESTIÓN LOCAL · DEMOSTRACIÓN</p><h2>Misiones de búsqueda</h2></div>
     </div>
-    <p class="ag-muted">Usa únicamente datos ficticios. Las misiones se guardan en este navegador; no se transmiten a operadores.</p>
+    <p class="ag-muted">Usa únicamente datos ficticios. Las misiones se guardan en este dispositivo; no se transmiten a operadores.</p>
     <p id="ag-mission-message" role="status" aria-live="polite"></p>
     <form class="ag-mission-form" hidden>
       <h3 id="ag-form-title">Nueva misión</h3>
@@ -67,7 +68,7 @@ export function mountMissionManager(container) {
   }
   function refresh() {
     const missions = store.list()
-    counter.textContent = String(missions.filter(m => m.status === 'active').length)
+    if (counter) counter.textContent = String(missions.filter(m => m.status === 'active').length)
     const sectors = container.querySelector('#ag-sector-count')
     if (sectors) sectors.textContent = String(missions.reduce((n,m)=>n+(m.search_plan?.sectors?.length ?? 0),0))
     list.replaceChildren()
@@ -105,7 +106,7 @@ export function mountMissionManager(container) {
     store = createMissionStore()
     refresh()
   } catch (error) {
-    counter.textContent = '—'
+    if (counter) counter.textContent = '—'
     createButton.disabled = true
     showError(error)
     return
@@ -116,7 +117,8 @@ export function mountMissionManager(container) {
     event.preventDefault()
     try {
       const wasEditing = editingId !== null
-      store.save(Object.fromEntries(new FormData(form)),editingId)
+      const savedMission = store.save(Object.fromEntries(new FormData(form)),editingId)
+      rememberMission(savedMission.id)
       closeForm()
       refresh()
       notify(wasEditing ? 'Misión actualizada.' : 'Misión creada.')

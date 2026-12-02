@@ -1,0 +1,25 @@
+/* AndesSAR navigation, shared by browser and Android. */
+.ag-sar-nav[hidden] { display: none !important; }
+.ag-sar-nav .bottom-inner { grid-template-columns: repeat(5,minmax(0,1fr)); }
+.ag-sar-nav a { min-width: 0; }
+.ag-sar-page { display: grid; gap: .85rem; grid-template-columns: minmax(0,1fr); margin: 1.4rem 0; }
+.ag-sar-page > .button { justify-self: start; }
+.ag-sar-page .ag-missions { margin-top: 0; min-width: 0; }
+.ag-selected-mission { display: grid; gap: .55rem; padding: 1.1rem; margin-top: 1rem; min-width: 0; overflow-wrap: anywhere; }
+.ag-selected-mission .button { justify-self: start; }
+.ag-sar-compact { margin-top: 1.5rem; }
+.ag-sar-links { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .65rem; }
+.ag-sar-link { display: grid; grid-template-columns: auto minmax(0,1fr) auto; align-items: center; gap: .75rem; padding: .85rem; min-width: 0; text-decoration: none; color: var(--ink); overflow-wrap: anywhere; }
+.ag-sar-link strong,.ag-sar-link small { display: block; }
+.ag-sar-link strong { color: var(--green-dark); }
+.ag-sar-link small { color: var(--muted); margin-top: .2rem; }
+.ag-sar-link-icon { display: grid; place-items: center; background: var(--soft); border-radius: 10px; width: 40px; height: 40px; }
+.ag-sar-link:hover:not(.ag-sar-pending) { background: var(--soft); }
+.ag-sar-link .ag-pending-label { font-weight: 750; }
+.ag-sar-pending { grid-template-columns: auto minmax(0,1fr); }
+@media(max-width:760px) {
+  .ag-sar-links { grid-template-columns: minmax(0,1fr); }
+  .ag-sar-page { margin-top: 1rem; }
+  .ag-sar-page > .button, .ag-selected-mission .button { justify-self: stretch; }
+  .ag-sar-nav a { min-height: 55px; }
+}

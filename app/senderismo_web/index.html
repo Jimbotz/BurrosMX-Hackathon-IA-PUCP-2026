@@ -17,6 +17,7 @@
   <link rel="stylesheet" href="sar/search-map.css">
   <link rel="stylesheet" href="sar/weather-map.css">
   <link rel="stylesheet" href="sar/sector-weather.css">
+  <link rel="stylesheet" href="sar/navigation.css">
   <script defer src="vendor/leaflet.js"></script>
   <script type="module" src="app.js"></script>
 </head>
@@ -74,6 +75,15 @@
       <a href="#comparar" data-nav="comparar" class="nav-extra"><svg class="icon" aria-hidden="true"><use href="#i-layers"/></svg>IA y GFS</a>
       <a href="#expediciones" data-nav="expediciones" class="nav-extra"><svg class="icon" aria-hidden="true"><use href="#i-bookmark"/></svg>Expediciones</a>
       <a href="#modelo" data-nav="modelo" class="nav-extra"><svg class="icon" aria-hidden="true"><use href="#i-info"/></svg>Modelo</a>
+    </div>
+  </nav>
+  <nav class="bottom-nav ag-sar-nav" aria-label="Navegación AndesSAR" hidden>
+    <div class="shell bottom-inner">
+      <a href="#sar" data-nav="sar"><svg class="icon" aria-hidden="true"><use href="#i-home"/></svg>Inicio</a>
+      <a href="#sar-misiones" data-nav="sar-misiones"><svg class="icon" aria-hidden="true"><use href="#i-bookmark"/></svg>Misiones</a>
+      <a href="#sar-mapa" data-nav="sar-mapa"><svg class="icon" aria-hidden="true"><use href="#i-map"/></svg>Mapa</a>
+      <a href="#sar-meteo" data-nav="sar-meteo"><svg class="icon" aria-hidden="true"><use href="#i-cloud"/></svg>Meteo</a>
+      <a href="#sar-mas" data-nav="sar-mas"><svg class="icon" aria-hidden="true"><use href="#i-more"/></svg>Más</a>
     </div>
   </nav>
   <div id="anuncio" class="sr-only" role="status"></div>

@@ -2,6 +2,7 @@ import {createMissionStore} from './mission-store.mjs'
 import {REGION,inRegion,buildSearchPlan} from './search-geometry.mjs'
 import {mountWeatherLayer} from './weather-map.mjs'
 import {mountSectorAnalysis} from './sector-weather-ui.mjs'
+import {resolveMission,rememberMission} from './navigation.mjs'
 const areaLabel=a=>a<.001?`${Math.round(a*1e6)} m²`:`${a.toFixed(3)} km²`
 
 export function mountSearchMap(container, missionId, {weatherOnly = false} = {}) {
@@ -41,14 +42,14 @@ export function mountSearchMap(container, missionId, {weatherOnly = false} = {})
   try {
     store=createMissionStore();const missions=store.list()
     for(const m of missions){const o=document.createElement('option');o.value=m.id;o.textContent=m.title;select.append(o)}
-    if(!missions.length){disable();msg('No hay misiones. Crea una desde el centro de operaciones.');$('ag-switch-map').disabled=true}
+    if(!missions.length){disable();msg('No hay misiones. Crea una desde la pestaña Misiones.');$('ag-switch-map').disabled=true}
     if(!L) throw Error('Leaflet no está disponible.')
     const bounds=L.latLngBounds([south,west],[north,east])
     map=L.map($('ag-search-map'),{maxBounds:bounds,maxBoundsViscosity:1,minZoom:7,maxZoom:16,attributionControl:true}).fitBounds(bounds)
     L.tileLayer('teselas/satelite/{z}/{x}/{y}.webp',{bounds,minZoom:7,maxNativeZoom:13,maxZoom:16,noWrap:true,attribution:'Copernicus Sentinel-2 · <a href="creditos.html">Fuentes y créditos</a>'}).addTo(map)
     layers=L.layerGroup().addTo(map)
     L.control.scale({imperial:false}).addTo(map)
-    if(missions.length){if(missions.some(m=>m.id===missionId))select.value=missionId;load()}
+    if(missions.length){select.value=resolveMission(missions,missionId);load()}
   }catch(e){disable();msg(e.message);return ()=>map?.remove()}
   function render(){
     layers.clearLayers()
@@ -68,6 +69,7 @@ export function mountSearchMap(container, missionId, {weatherOnly = false} = {})
   }
   function load(){
     mission=store.list().find(m=>m.id===select.value);if(!mission)return
+    rememberMission(mission.id)
     point=mission.latitude==null||mission.longitude==null?null:[mission.longitude,mission.latitude];outside=!!point&&!inRegion(point)
     plan=mission.search_plan??null;vertices=[];mode='idle';dirty=false;grid.value=String(plan?.grid??3)
     render()
@@ -94,5 +96,7 @@ export function mountSearchMap(container, missionId, {weatherOnly = false} = {})
   if(weatherOnly && disposeWeather){
     try{analysis=mountSectorAnalysis(container,{getMission:()=>mission,getQuery:disposeWeather.getQuery,getTimes:disposeWeather.getTimes,region:REGION})}catch(e){$('ag-sector-weather').textContent='No se pudo iniciar el análisis: '+e.message}
   }
-  return ()=>{analysis?.dispose();disposeWeather?.();map?.remove()}
+  const dispose=()=>{analysis?.dispose();disposeWeather?.();map?.remove()}
+  dispose.hasUnsavedChanges=()=>!weatherOnly && dirty
+  return dispose
 }
