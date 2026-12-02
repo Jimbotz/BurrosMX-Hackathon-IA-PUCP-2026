@@ -73,7 +73,8 @@ import {
   saveIncident, listLocalIncidents,
 } from './offline.mjs'
 import { mountAccount } from './tracking-ui.mjs'
-import { downloadGpx } from '../trazado.mjs'
+import { exportGpx } from '../trazado.mjs'
+import { exportAppFile, exportMessages } from '../sar/export-file.mjs'
 
 const $ = id => document.getElementById(id)
 const LABELS = {
@@ -233,13 +234,23 @@ $('finalizar').onclick = async () => {
 }
 
 const stamp = () => new Date().toISOString().slice(0, 16).replace(':', '')
-$('gpx').onclick = () => downloadGpx(`recorrido-${stamp()}`, `Recorrido ${route?.name ?? ''}`.trim(), nav.tracks())
-$('geojson').onclick = () => {
-  const url = URL.createObjectURL(new Blob([JSON.stringify(nav.toGeoJSON(route?.name))], { type: 'application/geo+json' }))
-  const link = Object.assign(document.createElement('a'), { href: url, download: `recorrido-${stamp()}.geojson` })
-  link.click()
-  setTimeout(() => URL.revokeObjectURL(url), 1_000)
+let exporting = false
+async function exportTrack(extension, mime, contents) {
+  if (exporting) return
+  exporting = true
+  render()
+  try {
+    const status = await exportAppFile(`recorrido-${stamp()}.${extension}`, mime, contents)
+    $('aviso').textContent = exportMessages[status] ?? ''
+  } catch (error) {
+    $('aviso').textContent = `No se pudo exportar el recorrido. ${error.message}`
+  } finally {
+    exporting = false
+    render()
+  }
 }
+$('gpx').onclick = () => exportTrack('gpx', 'application/gpx+xml', exportGpx(`Recorrido ${route?.name ?? ''}`.trim(), nav.tracks()))
+$('geojson').onclick = () => exportTrack('geojson', 'application/geo+json', JSON.stringify(nav.toGeoJSON(route?.name)))
 
 $('guardar-ruta').onclick = async () => {
   const name = prompt('Nombre de la ruta', `Recorrido del ${new Date().toLocaleDateString()}`)?.trim()
@@ -396,7 +407,7 @@ function render() {
   $('pausar').disabled = gps.status !== 'tracking'
   $('reanudar').disabled = !open || gps.status === 'tracking'
   $('finalizar').disabled = !open
-  $('gpx').disabled = $('geojson').disabled = !nav.tracks().length
+  $('gpx').disabled = $('geojson').disabled = exporting || !nav.tracks().length
   $('guardar-ruta').disabled = !nav.tracks().length || !me
   $('exp-id').textContent = expedition?.id ?? '—'
   $('copiar').disabled = !expedition

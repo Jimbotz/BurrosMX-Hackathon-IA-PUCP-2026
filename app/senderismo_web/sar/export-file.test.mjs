@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import {test} from 'node:test'
-import {canShareSarFile, exportSarFile} from './export-file.mjs'
+import {canShareSarFile, exportAppFile, exportSarFile} from './export-file.mjs'
 
 test('envía el mismo JSON al selector de Android y devuelve su estado', async t => {
   const exportFile = t.mock.fn(async ({action}) => ({status: action === 'share' ? 'dismissed' : 'cancelled'}))
@@ -16,4 +16,15 @@ test('envía el mismo JSON al selector de Android y devuelve su estado', async t
   assert.deepEqual(JSON.parse(exportFile.mock.calls[0].arguments[0].contents), report)
   delete globalThis.Capacitor.Plugins.SarFiles
   await assert.rejects(exportSarFile(name, mimeType, report), /complemento de exportación/)
+})
+
+test('preserva el XML del recorrido al abrir el selector de Android', async t => {
+  const exportFile = t.mock.fn(async () => ({status: 'saved'}))
+  globalThis.Capacitor = {getPlatform: () => 'android', Plugins: {SarFiles: {exportFile}}}
+  t.after(() => { delete globalThis.Capacitor })
+
+  const filename = 'recorrido-2026-12-02T1400.gpx'
+  const contents = '<?xml version="1.0"?><gpx><trk/></gpx>'
+  assert.equal(await exportAppFile(filename, 'application/gpx+xml', contents), 'saved')
+  assert.deepEqual(exportFile.mock.calls[0].arguments[0], {filename, contents, action:'save'})
 })

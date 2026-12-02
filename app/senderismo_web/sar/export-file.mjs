@@ -14,8 +14,11 @@ export function canShareSarFile(filename, mimeType) {
     !!navigator.canShare?.({files: [new File(['{}'], filename, {type: mimeType})]})
 }
 
-export async function exportSarFile(filename, mimeType, data, action = 'save') {
-  const contents = JSON.stringify(data, null, 2)
+export function exportSarFile(filename, mimeType, data, action = 'save') {
+  return exportAppFile(filename, mimeType, JSON.stringify(data, null, 2), action)
+}
+
+export async function exportAppFile(filename, mimeType, contents, action = 'save') {
   if (android()) {
     const bridge = globalThis.Capacitor.Plugins?.SarFiles
     if (!bridge) throw new Error('El complemento de exportación de Android no está disponible.')

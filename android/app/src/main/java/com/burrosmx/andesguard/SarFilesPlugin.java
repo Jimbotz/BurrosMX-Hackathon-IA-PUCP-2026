@@ -26,18 +26,25 @@ public class SarFilesPlugin extends Plugin {
     private static final String SECTORS = "sectores-sar.geojson";
     private static final long CACHE_LIFETIME_MS = 24 * 60 * 60 * 1000L;
 
+    private static String mimeType(String name) {
+        if (REPORT.equals(name)) return "application/json";
+        if (SECTORS.equals(name)) return "application/geo+json";
+        if (name == null || !name.matches("recorrido-[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{4}[.](gpx|geojson)")) return null;
+        return name.endsWith(".gpx") ? "application/gpx+xml" : "application/geo+json";
+    }
+
     @PluginMethod
     public void exportFile(PluginCall call) {
         String name = call.getString("filename");
         String action = call.getString("action");
         String contents = call.getString("contents");
-        if ((!REPORT.equals(name) && !SECTORS.equals(name)) ||
+        String mime = mimeType(name);
+        if (mime == null ||
             (!"save".equals(action) && !"share".equals(action)) ||
             contents == null || contents.isEmpty() || contents.length() > 2_000_000) {
-            call.reject("Archivo SAR inválido.");
+            call.reject("Archivo inválido.");
             return;
         }
-        String mime = REPORT.equals(name) ? "application/json" : "application/geo+json";
         File file = null;
         try {
             file = stageFile(name, contents);
@@ -76,8 +83,12 @@ public class SarFilesPlugin extends Plugin {
         if (entries != null) {
             for (File entry : entries) {
                 if (entry.lastModified() >= cutoff) continue;
-                new File(entry, REPORT).delete();
-                new File(entry, SECTORS).delete();
+                File[] files = entry.listFiles();
+                if (files != null) {
+                    for (File file : files) {
+                        if (mimeType(file.getName()) != null) file.delete();
+                    }
+                }
                 entry.delete();
             }
         }
@@ -103,7 +114,7 @@ public class SarFilesPlugin extends Plugin {
         if (call == null) return;
         String cacheId = call.getString("sarCacheId");
         String name = call.getString("filename");
-        if (cacheId == null || !cacheId.matches("[0-9a-f-]{36}") || (!REPORT.equals(name) && !SECTORS.equals(name))) {
+        if (cacheId == null || !cacheId.matches("[0-9a-f-]{36}") || mimeType(name) == null) {
             call.reject("El archivo temporal no está disponible.");
             return;
         }
