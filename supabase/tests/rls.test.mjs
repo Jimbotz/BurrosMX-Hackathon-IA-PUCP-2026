@@ -1,0 +1,116 @@
+// Prueba la migración y las políticas RLS en un Postgres embebido (PGlite), sin Supabase ni Docker.
+// PGlite no es dependencia del proyecto: instálalo en una carpeta aparte y ejecuta desde ahí:
+//   mkdir /tmp/pg && cd /tmp/pg && npm init -y && npm install @electric-sql/pglite@0.3
+//   node <repo>/supabase/tests/rls.test.mjs
+import { createRequire } from 'node:module'
+import { readFileSync, readdirSync } from 'node:fs'
+import { pathToFileURL } from 'node:url'
+import assert from 'node:assert/strict'
+
+const { PGlite } = await import(pathToFileURL(createRequire(`${process.cwd()}/`).resolve('@electric-sql/pglite')))
+const dir = new URL('../migrations/', import.meta.url)
+const migrations = readdirSync(dir).filter(f => f.endsWith('.sql')).sort().map(f => readFileSync(new URL(f, dir), 'utf8'))
+const db = new PGlite()
+// Lo mínimo de Supabase que usa la migración.
+await db.exec(`
+  create role anon; create role authenticated;
+  create schema auth;
+  create table auth.users (id uuid primary key, email text, raw_user_meta_data jsonb);
+  create function auth.uid() returns uuid language sql stable as
+    $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
+  create publication supabase_realtime;
+  grant usage on schema public, auth to anon, authenticated;
+  alter default privileges in schema public grant all on tables to anon, authenticated;
+`)
+for (const sql of migrations) await db.exec(sql)
+
+const ids = { A: 'a', B: 'b', C: 'c', D: 'd', R: 'e' }
+for (const k in ids) ids[k] = `00000000-0000-0000-0000-00000000000${ids[k]}`
+for (const [name, id] of Object.entries(ids))
+  await db.query('insert into auth.users (id, email) values ($1, $2)', [id, `${name.toLowerCase()}@x.pe`])
+await db.query(`update public.profiles set role = 'rescuer' where id = $1`, [ids.R])
+
+let n = 0
+const uuid = () => `10000000-0000-0000-0000-${String(++n).padStart(12, '0')}`
+async function as(user, sql, params = []) {
+  return db.transaction(async tx => {
+    await tx.exec(`set local role authenticated`)
+    await tx.query(`select set_config('request.jwt.claim.sub', $1, true)`, [ids[user]])
+    return (await tx.query(sql, params)).rows
+  })
+}
+const fails = async (user, sql, params, pattern) => {
+  await assert.rejects(as(user, sql, params), pattern)
+}
+const E = uuid()
+const pos = (user, extra = '') => as(user,
+  `insert into gps_positions (id, expedition_id, user_id, latitude, longitude, accuracy_m, heading_deg, battery_percent, recorded_at, received_at)
+   values ($1, $2, auth.uid(), -9.04, -77.6, 10, 90, 70, now(), '2000-01-01') ${extra} returning id, received_at`, [uuid(), E])
+const visible = async (user, table) => (await as(user, `select user_id from ${table}`)).map(r => r.user_id).sort()
+
+// Perfiles: rol protegido.
+assert.equal((await as('A', 'select role, display_name from profiles where id = auth.uid()'))[0].role, 'hiker')
+await fails('A', `update profiles set role = 'rescuer' where id = auth.uid()`, [], /permission denied/)
+assert.equal((await as('A', `update profiles set display_name = 'Ana' where id = auth.uid() returning display_name`))[0].display_name, 'Ana')
+assert.equal((await as('A', `update profiles set display_name = 'X' where id = $1 returning id`, [ids.B])).length, 0)
+
+// Excursión: el dueño queda como integrante que comparte.
+await as('A', `insert into expeditions (id, route_id) values ($1, 'laguna69')`, [E])
+// Supabase (PostgREST) inserta con RETURNING: la fila nueva debe ser visible para quien se une.
+await as('B', `insert into expedition_members (expedition_id, sharing_enabled) values ($1, true) on conflict do nothing returning *`, [E])
+await as('C', `insert into expedition_members (expedition_id) values ($1) returning *`, [E])
+assert.deepEqual((await as('A', 'select user_id, sharing_enabled from expedition_members order by user_id')).map(r => r.sharing_enabled), [true, true, false])
+await fails('A', `update expeditions set owner_id = $1 where id = $2`, [ids.B, E], /permission denied/)
+
+// Posiciones: la hora de recepción la pone el servidor; reenvíos sin duplicar.
+const [first] = await pos('A')
+assert.notEqual(first.received_at.getUTCFullYear(), 2000)
+await pos('B'); await pos('C')
+assert.equal((await as('A', `insert into gps_positions (id, expedition_id, latitude, longitude, recorded_at) values ($1, $2, -9, -77, now()) on conflict do nothing returning id`, [first.id, E])).length, 0)
+await fails('A', `insert into gps_positions (id, expedition_id, user_id, latitude, longitude, recorded_at) values ($1, $2, $3, -9, -77, now())`, [uuid(), E, ids.B], /row-level security/)
+await fails('D', `insert into gps_positions (id, expedition_id, latitude, longitude, recorded_at) values ($1, $2, -9, -77, now())`, [uuid(), E], /row-level security/)
+await fails('A', `insert into gps_positions (id, expedition_id, latitude, longitude, recorded_at) values ($1, $2, 95, -77, now())`, [uuid(), E], /check constraint/)
+
+assert.deepEqual(await visible('A', 'gps_positions'), [ids.A, ids.B])           // C no comparte
+assert.deepEqual(await visible('C', 'gps_positions'), [ids.A, ids.B, ids.C])    // la propia siempre
+assert.deepEqual(await visible('D', 'gps_positions'), [])
+assert.deepEqual(await visible('D', 'expeditions').catch(() => []), [])
+assert.deepEqual(await visible('R', 'gps_positions'), [])                       // sin SOS, nada
+assert.equal((await as('R', 'select id from expeditions')).length, 0)
+
+// SOS.
+const S = uuid()
+await fails('C', `insert into incidents (id, expedition_id, reason, status, recorded_at) values ($1, $2, 'x', 'acknowledged', now())`, [uuid(), E], /row-level security/)
+await fails('D', `insert into incidents (id, expedition_id, reason, recorded_at) values ($1, $2, 'x', now())`, [uuid(), E], /row-level security/)
+await as('C', `insert into incidents (id, expedition_id, latitude, longitude, accuracy_m, battery_percent, reason, recorded_at) values ($1, $2, -9.04, -77.6, 12, 40, 'Caída, tobillo', now())`, [S, E])
+assert.equal((await as('A', 'select id from incidents')).length, 1)              // el grupo lo ve
+assert.equal((await as('D', 'select id from incidents')).length, 0)
+assert.equal((await as('R', 'select status from incidents'))[0].status, 'sent')
+assert.equal((await as('R', 'select id from expeditions')).length, 1)
+// Rescatista: posiciones de quien comparte y de quien pidió ayuda (C), no de otras excursiones.
+assert.deepEqual(await visible('R', 'gps_positions'), [ids.A, ids.B, ids.C])
+
+assert.equal((await as('C', `update incidents set status = 'closed' where id = $1 returning id`, [S])).length, 0)
+await fails('R', `update incidents set reason = 'otro' where id = $1`, [S], /permission denied/)
+const [ack] = await as('R', `update incidents set status = 'acknowledged', assigned_operator_id = auth.uid() where id = $1 returning acknowledged_at`, [S])
+assert.ok(ack.acknowledged_at)
+
+// B deja de compartir; A ya no ve sus posiciones.
+await as('B', `update expedition_members set sharing_enabled = false where expedition_id = $1 and user_id = auth.uid()`, [E])
+assert.deepEqual(await visible('A', 'gps_positions'), [ids.A])
+
+// Al cerrar el SOS el rescatista deja de ver la excursión y sus posiciones.
+const [closed] = await as('R', `update incidents set status = 'closed' where id = $1 returning closed_at`, [S])
+assert.ok(closed.closed_at)
+assert.deepEqual(await visible('R', 'gps_positions'), [])
+assert.equal((await as('R', 'select id from incidents')).length, 1)              // el historial sigue visible
+
+// Rutas: solo las propias.
+await as('A', `insert into routes (name, geometry) values ('Mi ruta', '{"type":"LineString","coordinates":[[-77.6,-9],[-77.61,-9.01]]}')`)
+assert.equal((await as('B', 'select id from routes')).length, 0)
+await fails('A', `insert into routes (name, geometry) values ('Mal', '{"type":"Point","coordinates":[-77.6,-9]}')`, [], /check constraint/)
+
+// Usuario anónimo (sin sesión): nada.
+await assert.rejects(db.transaction(async tx => { await tx.exec('set local role anon'); await tx.query('insert into incidents (id, expedition_id, reason, recorded_at) values (gen_random_uuid(), $1, $2, now())', [E, 'x']) }), /row-level security|permission/)
+
+console.log('PASS: migración y políticas RLS')

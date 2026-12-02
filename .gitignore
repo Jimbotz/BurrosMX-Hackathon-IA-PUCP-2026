@@ -39,3 +39,6 @@ train/runs/
 *.aab
 *.jks
 *.keystore
+
+# Conexión local a Supabase (ver services/config.example.mjs)
+app/senderismo_web/services/config.mjs
