@@ -46,8 +46,8 @@ export function renderSarMissions(container) {
 
 export function renderSarMore(container) {
   container.innerHTML = `<section class="ag-sar-page"><p class="eyebrow">ANDESSAR · HERRAMIENTAS</p><h1 id="page-title" tabindex="-1">Más herramientas</h1><p class="ag-muted">Módulos de apoyo y configuración del perfil.</p><div class="ag-sar-links">
-    ${pending('clock','Ventanas operativas','Comparación de intervalos meteorológicos.')}
-    ${pending('target','Perfiles de equipos','Restricciones de drones y brigadas terrestres.')}
+    ${link('sar-ventanas','clock','Ventanas operativas','Comparación de intervalos meteorológicos.')}
+    ${link('sar-equipos','target','Perfiles de equipos','Restricciones de drones y brigadas terrestres.')}
     ${pending('download','Informes SAR','Resumen exportable de misiones.')}
     <a class="panel ag-sar-link" href="creditos.html"><span class="ag-sar-link-icon">${icon('info')}</span><span><strong>Fuentes y créditos</strong><small>Datos, cartografía y atribuciones.</small></span>${icon('arrow')}</a>
     ${link('perfiles','back','Cambiar perfil','Volver al selector de AndesGuard AI.')}
