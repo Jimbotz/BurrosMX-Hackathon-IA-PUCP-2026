@@ -8,6 +8,7 @@ import { isSarPage, createHashGuard } from './sar/navigation.mjs'
 import { mountSearchMap } from './sar/search-map.mjs'
 import { mountOperationalWindows } from './sar/operational-windows-ui.mjs'
 import { mountEquipment } from './sar/equipment-ui.mjs'
+import { mountSarReport } from './sar/report-ui.mjs'
 let disposeSarMap
 const sarHashGuard = createHashGuard(location.hash)
 
@@ -544,7 +545,7 @@ function navigate(focus) {
   selected = routes.get(id) || routes.get(lastRoute)
   if (page === 'ruta' || page === 'planificador') lastRoute = selected.id
   const area = routes.get(selected.areaId)
-  const navPage = ['sar-ventanas','sar-equipos'].includes(page) ? 'sar-mas' : page === 'ruta' ? 'rutas' : page === 'guardadas' ? 'expediciones' :
+  const navPage = ['sar-ventanas','sar-equipos','sar-informes'].includes(page) ? 'sar-mas' : page === 'ruta' ? 'rutas' : page === 'guardadas' ? 'expediciones' :
     ['combinar', 'informe'].includes(page) ? 'planificador' : page
   const subpages = sections.map(([key]) => key)
   document.querySelectorAll('[data-nav]').forEach(link => {
@@ -570,6 +571,9 @@ function navigate(focus) {
       break
     case 'sar-equipos':
       mountEquipment(main)
+      break
+    case 'sar-informes':
+      mountSarReport(main, id)
       break
     case 'sar-mapa':
       disposeSarMap = mountSearchMap(main, id)

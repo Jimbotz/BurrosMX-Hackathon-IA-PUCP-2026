@@ -2,6 +2,15 @@
 export const REGION = [-77.96, -10.02, -77.04, -8.87]
 const R = 6371.0088, rad = Math.PI / 180, EPS = 1e-12
 export const inRegion = p => Array.isArray(p) && p.length === 2 && p.every(Number.isFinite) && p[0]>=REGION[0] && p[0]<=REGION[2] && p[1]>=REGION[1] && p[1]<=REGION[3]
+
+export function sectorGeoJSON(missionId, sectors) {
+  return {
+    type: 'FeatureCollection',
+    features: sectors.map(({id, geometry, area_km2}) => ({
+      type: 'Feature', geometry, properties: {id, mission_id: missionId, area_km2}
+    }))
+  }
+}
 const same = (a,b) => Math.abs(a[0]-b[0])<EPS && Math.abs(a[1]-b[1])<EPS
 const cross = (a,b,c) => (b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0])
 function clean(points) {

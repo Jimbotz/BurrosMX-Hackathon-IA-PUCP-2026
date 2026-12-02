@@ -55,7 +55,7 @@ No implementar de nuevo el GPS/SOS, el backend ni el modelo. No fusionar las otr
 | Ventanas operativas: 24 muestras, IA/GFS, motivos y agrupación | Implementado en demo |
 | Controles junto al mapa, centrado, ampliación, selección y tarjetas móviles | Fase 8.8; usuario reporta funcionamiento correcto; publicar antes del relevo |
 | APK debug y mapas empaquetados | Compilación e instalación en emulador comprobadas; ~89 MiB |
-| Informes SAR | Siguiente prioridad |
+| Informes SAR | Vista previa, informe JSON y sectores GeoJSON |
 | Exportación nativa fiable | Pendiente; GeoJSON web no implica que la descarga Blob funcione en Android |
 | GPS, Supabase, SOS, pronóstico real, ventanas Senda | Pendiente de integración con responsables respectivos |
 | Identidad gráfica final, release, pruebas en dispositivo físico | Pendiente |
@@ -136,9 +136,11 @@ No versionar `node_modules`, `mobile-dist`, `android/app/build`, assets generado
 
 ## 8. Trabajo siguiente (orden recomendado)
 
-### A. Informes SAR — prioridad inmediata
+### A. Informes SAR
 
-Implementar ruta `#sar-informes` desde Más, con vista previa responsiva. Crear módulos pequeños (`report.mjs`, `report-ui.mjs`, CSS y pruebas; nombres orientativos). Reutilizar las misiones, geometrías y equipos existentes. Mostrar identidad de la misión ficticia, estado, fecha/hora de generación, posición, área, listado de sectores, perfil y límites, resumen meteorológico y ventanas IA/GFS cuando exista una evaluación válida para esa misión/sector/perfil. Actualmente las evaluaciones viven en las vistas; diseñar un snapshot explícito con hora de consulta, fuente, modo, cobertura, versión de modelo, resultados y contexto. No reusar una evaluación de otro sector, otra geometría o perfil editado; invalidar o etiquetar obsoleta y distinguir un informe sin evaluación. No guardar grillas completas innecesariamente. Incluir atribuciones y limitaciones. Primera entrega: vista previa + JSON exportable (y GeoJSON de sectores); PDF/imprimible después si hay tiempo. No crear un backend nuevo para informes. Pruebas de informe sin meteo, contexto correcto, demo inequívoca, nulos, datos antiguos y perfiles editados.
+Abre **Más → Informes SAR** para elegir la misión, el sector y el equipo. En **Ventanas operativas**, el resultado de una consulta ofrece el acceso **Ver informe de esta misión**. El informe utiliza la última evaluación de la sesión cuando coinciden la misión, su revisión, la geometría del sector y los límites del equipo. Al recargar la aplicación, puedes generar un informe de la misión y sus sectores y volver a evaluar la meteorología cuando la necesites. La exportación JSON incluye las estadísticas y los metadatos de los campos evaluados.
+
+La vista previa identifica el modo sintético, histórico o actual. Las evaluaciones actuales vencen cuando cambia la hora de referencia. Si los datos cambian después de abrir la vista previa, la app solicita revisar el informe actualizado antes de exportar.
 
 ### B. Exportación Android
 

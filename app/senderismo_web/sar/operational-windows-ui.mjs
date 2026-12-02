@@ -3,6 +3,7 @@ import {createMissionStore} from './mission-store.mjs'
 import {resolveMission,rememberMission} from './navigation.mjs'
 import {REGION} from './search-geometry.mjs'
 import {horizon,analyzeWindows,SOURCES,VARS} from './operational-windows.mjs'
+import {captureEvaluation} from './report.mjs'
 const fmt=new Intl.DateTimeFormat('es-PE',{timeZone:'America/Lima',dateStyle:'short',timeStyle:'short'})
 const labels={compatible:'Compatible',outside:'Fuera de límites',unknown:'No evaluable'}, names={temperature_c:'Temperatura',humidity_pct:'Humedad',wind_speed_mps:'Viento'}
 const units={temperature_c:'°C',humidity_pct:'%',wind_speed_mps:'m/s'}
@@ -24,6 +25,44 @@ export function mountOperationalWindows(container){
     const timeline=add(result,'section','','panel ag-ops-panel');add(timeline,'h2','Comparación hora a hora');add(timeline,'p','Toca una hora para ver extremos, cobertura y motivo. Hora de Perú.');const legend=add(timeline,'div','','ag-ops-legend');for(const state of Object.keys(labels))add(legend,'span',labels[state],`ag-ops-${state}`);const detail=add(timeline,'div','Selecciona una hora.','ag-ops-detail');const grid=add(timeline,'div','','ag-ops-hours');for(let i=0;i<context.times.length;i++){const cell=add(grid,'div','','ag-ops-hour');add(cell,'small',new Intl.DateTimeFormat('es-PE',{timeZone:'America/Lima',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date(context.times[i])));for(const source of SOURCES){const row=data.rows[source][i],b=add(cell,'button',`${source.toUpperCase()} ${row.state==='compatible'?'✓':row.state==='outside'?'×':'?'}`,`ag-ops-${row.state}`);b.type='button';b.setAttribute('aria-label',`${time(row.time)} ${source.toUpperCase()} ${labels[row.state]}`);b.onclick=()=>{detail.replaceChildren();add(detail,'strong',`${source.toUpperCase()} · ${time(row.time)} · ${labels[row.state]}`);for(const v of VARS){const f=row.fields[v],s=f?.stats;add(detail,'p',`${names[v]}: ${s?`${number(s.min)} / ${number(s.max)} ${units[v]} · cobertura válida ${number(s.valid_pct)}% · ${f.resolution} km${f.interpolated?' · interpolado':''}${f.stale?' · antiguo':''}${f.model?' · '+f.model:''}`:f?.error??'Sin datos'}`)}for(const reason of row.reasons)add(detail,'p',reason)}}}
     for(const source of SOURCES){const box=add(result,'section','','panel ag-ops-panel');add(box,'h2',`Intervalos · ${source.toUpperCase()}`);if(!data.intervals[source].length)add(box,'p','No hay muestras compatibles en este horizonte.');for(const r of data.intervals[source])add(box,'p',`${time(r.start)}${r.start===r.end?'':` – ${time(r.end)}`} · ${r.samples} muestra(s) consecutiva(s)`)}
   }
-  run.onclick=async()=>{const s=selectedSector(),p=selectedProfile(),m=selectedMission();if(!s||!p)return;clear();const token=serial;controller=new AbortController();const signal=controller.signal;run.disabled=true;cancel.disabled=false;progress.hidden=false;const times=horizon(mode.value),context={mode:mode.value,times,mission:m.title,sector:s.id,profile:{...p}};status.textContent='Consultando campos…';try{const data=await analyzeWindows({sector:s,profile:p,mode:context.mode,times,region:REGION,signal,onProgress:(n,total)=>{if(token!==serial||disposed)return;progress.max=total;progress.value=n;status.textContent=`Procesando campos: ${n}/${total}`}});if(token!==serial||disposed)return;render(data,context);status.textContent=data.unavailable?'Servicio no disponible; consulta detenida.':'Evaluación finalizada.'}catch(e){if(token===serial&&!disposed)status.textContent=e.message}finally{if(token===serial&&!disposed){controller=null;run.disabled=false;cancel.disabled=true;progress.hidden=true}}}
+  run.onclick = async () => {
+    const s = selectedSector(), p = selectedProfile(), m = selectedMission()
+    if (!s || !p || !m) return
+    clear()
+    const token = serial
+    controller = new AbortController()
+    run.disabled = true
+    cancel.disabled = false
+    progress.hidden = false
+    const times = horizon(mode.value)
+    const context = {mode: mode.value, times, mission: m.title, sector: s.id, profile: {...p}}
+    status.textContent = 'Consultando campos…'
+    try {
+      const data = await analyzeWindows({
+        sector: s, profile: p, mode: context.mode, times, region: REGION, signal: controller.signal,
+        onProgress(n, total) {
+          if (token !== serial || disposed) return
+          progress.max = total
+          progress.value = n
+          status.textContent = `Procesando campos · ${n}/${total}`
+        }
+      })
+      if (token !== serial || disposed) return
+      captureEvaluation({mission: m, sector: s, profile: p, mode: context.mode, times, data})
+      render(data, context)
+      const link = add(result, 'a', 'Ver informe de esta misión', 'button secondary')
+      link.href = `#sar-informes/${encodeURIComponent(m.id)}`
+      status.textContent = data.unavailable ? 'Servicio no disponible. Consulta detenida.' : 'Evaluación finalizada.'
+    } catch (error) {
+      if (token === serial && !disposed) status.textContent = error.message
+    } finally {
+      if (token === serial && !disposed) {
+        controller = null
+        run.disabled = false
+        cancel.disabled = true
+        progress.hidden = true
+      }
+    }
+  }
   return ()=>{disposed=true;serial++;controller?.abort()}
 }

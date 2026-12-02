@@ -5,7 +5,6 @@ import { resolveMission } from './navigation.mjs'
 const icon = name => `<svg class="icon" aria-hidden="true"><use href="#i-${name}"/></svg>`
 const notice = `<aside class="ag-notice"><strong>Alcance del prototipo</strong><p>Esta interfaz no está conectada con servicios oficiales de emergencia. Usa únicamente datos ficticios. Las estimaciones meteorológicas son herramientas de apoyo y no garantías de seguridad operativa.</p></aside>`
 const link = (href, glyph, title, description) => `<a class="panel ag-sar-link" href="#${href}"><span class="ag-sar-link-icon">${icon(glyph)}</span><span><strong>${title}</strong><small>${description}</small></span>${icon('arrow')}</a>`
-const pending = (glyph, title, description) => `<article class="panel ag-sar-link ag-sar-pending"><span class="ag-sar-link-icon">${icon(glyph)}</span><span><strong>${title}</strong><small>${description}</small><small class="ag-pending-label">Integración pendiente</small></span></article>`
 
 export function renderSarHome(container) {
   container.innerHTML = `<section class="ag-sar-hero"><div><p class="ag-eyebrow">ANDESGUARD AI / ANDESSAR</p><h1 id="page-title" tabindex="-1">Centro de operaciones</h1><p>Planificación y apoyo meteorológico para operaciones de búsqueda y rescate.</p><span class="ag-model-tag">Prototipo en desarrollo</span></div></section>
@@ -48,7 +47,7 @@ export function renderSarMore(container) {
   container.innerHTML = `<section class="ag-sar-page"><p class="eyebrow">ANDESSAR · HERRAMIENTAS</p><h1 id="page-title" tabindex="-1">Más herramientas</h1><p class="ag-muted">Módulos de apoyo y configuración del perfil.</p><div class="ag-sar-links">
     ${link('sar-ventanas','clock','Ventanas operativas','Comparación de intervalos meteorológicos.')}
     ${link('sar-equipos','target','Perfiles de equipos','Restricciones de drones y brigadas terrestres.')}
-    ${pending('download','Informes SAR','Resumen exportable de misiones.')}
+    ${link('sar-informes','download','Informes SAR','Vista previa y exportación de misiones.')}
     <a class="panel ag-sar-link" href="creditos.html"><span class="ag-sar-link-icon">${icon('info')}</span><span><strong>Fuentes y créditos</strong><small>Datos, cartografía y atribuciones.</small></span>${icon('arrow')}</a>
     ${link('perfiles','back','Cambiar perfil','Volver al selector de AndesGuard AI.')}
   </div></section>${notice}`

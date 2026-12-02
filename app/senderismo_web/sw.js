@@ -1,4 +1,4 @@
-const CACHE = 'senda-andesguard-v8-8-map'
+const CACHE = 'senda-andesguard-v8-9-sar-report'
 
 const STATIC = [
   './',
@@ -23,6 +23,9 @@ const STATIC = [
   'sar/operational-windows.mjs',
   'sar/operational-windows-ui.mjs',
   'sar/operational-windows.css',
+  'sar/report.mjs',
+  'sar/report-ui.mjs',
+  'sar/export-file.mjs',
   'sar/mission-store.mjs',
   'sar/mission-ui.mjs',
   'sar/missions.css',
