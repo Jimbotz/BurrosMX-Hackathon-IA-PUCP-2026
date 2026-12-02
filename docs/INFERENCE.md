@@ -1,6 +1,6 @@
 # Inferencia del modelo meteorológico (servicio `app/weather/`)
 
-Estado: fase 2 (servicio reutilizable). Los endpoints `/api/meteo/*` se documentarán en `docs/WEATHER_API.md` en las fases siguientes.
+Estado: fase 3. Servicio reutilizable (fase 2) y endpoints `GET /api/meteo/status` y `POST /api/meteo/puntos` (fase 3), documentados en `docs/WEATHER_API.md`. `grid` y `sectores` corresponden a la fase 4.
 
 ## Modelo en producción: ensamble R13
 
