@@ -66,7 +66,7 @@
 import {
   startTracking, pauseTracking, resumeTracking, stopTracking, getTrackingState, subscribePosition, subscribeState,
 } from './gps.mjs'
-import { createNavigation } from './navigation.mjs'
+import { createNavigation, compass } from './navigation.mjs'
 import {
   saveExpedition, getActiveExpedition, savePosition, listPositions, pendingPositions, watchConnectivity,
   saveIncident, listLocalIncidents,
@@ -90,6 +90,7 @@ const SOS_LABELS = {
 }
 const label = value => LABELS[value] ?? value ?? '—'
 const clock = seconds => new Date(seconds * 1000).toISOString().slice(11, 19)
+const km = metres => (metres / 1000).toFixed(2)
 const fixed = (value, digits, unit) => value === null || value === undefined ? '—' : `${value.toFixed(digits)} ${unit}`
 const simulate = new URLSearchParams(location.search).has('simular')
 
@@ -141,6 +142,8 @@ let overlay = null
 const planned = L.polyline([], { color: '#965018', weight: 4, dashArray: '7 5' }).addTo(map)
 const walked = L.polyline([], { color: '#1f5fbf', weight: 4 }).addTo(map)
 const here = L.circle([0, 0], { radius: 0, color: '#1f5fbf' })
+const wayBack = L.polyline([], { color: '#b3261e', weight: 3, dashArray: '2 6' }).addTo(map)
+let lastDeviation = 'none'
 const latLngs = track => track.map(([lon, lat]) => [lat, lon])
 
 function showRoute(id) {
@@ -198,6 +201,8 @@ async function begin(id, routeId) {
   showRoute(routeId)
   nav = createNavigation({ route: route?.track })
   walked.setLatLngs([])
+  wayBack.setLatLngs([])
+  lastDeviation = 'none'
   sos = null
   await setExpedition({ id, route_id: routeId || null, status: 'active', started_at: new Date().toISOString(), ended_at: null })
   track()
@@ -322,8 +327,13 @@ function listenIncidents() {
 // Estado --------------------------------------------------------------------------------------------
 
 subscribePosition(async position => {
-  nav.update(position)
+  const { deviation, backToRoute } = nav.update(position)
   walked.setLatLngs(nav.tracks().map(latLngs))
+  // Línea hacia el punto más cercano de la ruta mientras hay desvío, y vibración al empezar o empeorar.
+  wayBack.setLatLngs(deviation !== 'none' && backToRoute
+    ? [[position.latitude, position.longitude], [backToRoute.point[1], backToRoute.point[0]]] : [])
+  if (deviation !== lastDeviation && deviation !== 'none') navigator.vibrate?.(deviation === 'alert' ? [400, 150, 400, 150, 400] : 300)
+  lastDeviation = deviation
   here.setLatLng([position.latitude, position.longitude]).setRadius(position.accuracy_m).addTo(map)
   render()
   try {
@@ -352,7 +362,8 @@ function render() {
   const ago = p ? Math.round((Date.now() - Date.parse(p.recorded_at)) / 1000) : null
   const rows = [
     ['Excursión', expedition ? label(expedition.status) : 'sin iniciar'],
-    ['GPS', `${label(gps.status)}${gps.signal ? ` · señal ${label(gps.signal)}` : ''}`],
+    ['GPS', `${label(gps.status)}${gps.signal ? ` · señal ${label(gps.signal)}` : ''}` +
+      (gps.power === 'idle' ? ' · ahorro de batería: sin movimiento, comprueba cada minuto' : '')],
     ['Error', gps.error ? label(gps.error) : '—'],
     ['Conexión', online ? 'con red' : 'sin red (el GPS sigue funcionando)'],
     ['Última ubicación', p ? `hace ${ago} s (${new Date(p.recorded_at).toLocaleTimeString()})` : '—'],
@@ -364,6 +375,11 @@ function render() {
     ['Recorrido', `${(status.distanceM / 1000).toFixed(2)} km en ${clock(status.elapsedS)}`],
     ['Distancia a la ruta', route ? fixed(status.offRouteM, 0, 'm') : 'sin ruta'],
     ['Estado en la ruta', route ? label(status.deviation) : '—'],
+    ['Progreso en la ruta', status.alongM === null ? '—'
+      : `${km(status.alongM)} de ${km(status.routeLengthM)} km (faltan ${km(status.remainingM)})`],
+    ['Para volver a la ruta', status.deviation !== 'none' && status.backToRoute
+      ? `${Math.round(status.backToRoute.distanceM)} m hacia el ${compass(status.backToRoute.bearingDeg)}` : '—'],
+    ['Fuera del sendero desde', status.deviatedSince ? new Date(status.deviatedSince).toLocaleTimeString() : '—'],
     ['Pendientes de enviar', `${pending} posiciones`],
     ['Último envío', syncText()],
     ['Grupo', services ? `${groupMarkers.size} integrantes visibles en el mapa` : '—'],

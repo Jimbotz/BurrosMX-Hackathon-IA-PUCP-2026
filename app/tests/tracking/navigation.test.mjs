@@ -2,7 +2,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { metres } from '../../senderismo_web/trazado.mjs'
-import { createNavigation, distanceToTrack } from '../../senderismo_web/tracking/navigation.mjs'
+import { createNavigation, distanceToTrack, bearing, compass } from '../../senderismo_web/tracking/navigation.mjs'
 
 // Sendero recto hacia el sur por el meridiano -77.6, ~1,1 km.
 const route = [[-77.6, -9.0], [-77.6, -9.01]]
@@ -28,8 +28,12 @@ test('la desviación se confirma con tres lecturas y descuenta la precisión', (
   const nav = createNavigation({ route })
   assert.equal(nav.update(at(east(70), LAT)).deviation, 'none')
   assert.equal(nav.update(at(east(70), LAT)).deviation, 'none')
-  assert.equal(nav.update(at(east(70), LAT)).deviation, 'warning')
-  assert.equal(nav.update(at(LON, LAT)).deviation, 'none')          // vuelve al sendero
+  const warned = nav.update(at(east(70), LAT))
+  assert.equal(warned.deviation, 'warning')
+  assert.equal(warned.deviatedSince, nav.positions().at(-1).recorded_at)
+  assert.equal(nav.update(at(LON, LAT)).deviation, 'warning')       // una lectura de vuelta no basta
+  const back = nav.update(at(LON, LAT))
+  assert.deepEqual([back.deviation, back.deviatedSince], ['none', null])  // dos lecturas: de vuelta en el sendero
 
   for (let i = 0; i < 3; i++) nav.update(at(east(120), LAT))
   assert.equal(nav.getStatus().deviation, 'alert')
@@ -67,4 +71,20 @@ test('distancia y tiempo excluyen pausas; exporta GeoJSON y ruta', () => {
   const saved = nav.toRoute('Nueva')
   assert.equal(saved.track.length, 4)
   assert.equal(saved.distance, Math.round(2 * step / 100) / 10)
+})
+
+test('progreso en la ruta y rumbo para volver', () => {
+  const nav = createNavigation({ route })
+  const total = metres(route[0], route[1])
+  const s = nav.update(at(east(70), LAT))                           // a la mitad, 70 m al este
+  assert.ok(Math.abs(s.routeLengthM - total) < 0.01)
+  assert.ok(Math.abs(s.alongM - total / 2) < 2)
+  assert.ok(Math.abs(s.alongM + s.remainingM - total) < 0.01)
+  assert.ok(Math.abs(s.backToRoute.bearingDeg - 270) < 1)
+  assert.equal(compass(s.backToRoute.bearingDeg), 'oeste')
+  assert.ok(Math.abs(s.backToRoute.point[1] - LAT) < 1e-6)
+
+  assert.equal(compass(bearing([LON, -9.0], [LON, -8.9])), 'norte')
+  assert.equal(compass(bearing([LON, LAT], [LON + 0.01, LAT - 0.01])), 'sureste')
+  assert.deepEqual([createNavigation().update(at(LON, LAT)).backToRoute, createNavigation().getStatus().alongM], [null, null])
 })
