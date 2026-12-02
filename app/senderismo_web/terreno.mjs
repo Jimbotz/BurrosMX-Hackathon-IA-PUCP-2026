@@ -1,5 +1,6 @@
 let library
 let regionInfo
+let textureInfo
 
 function loadLibrary() {
   if (!library) {
@@ -36,8 +37,19 @@ const line = (track, properties) => ({
 })
 
 export async function openTerrain(container, route, routes, options = {}) {
-  const [gl, region] = await Promise.all([loadLibrary(), loadRegion()])
+  if (route && !textureInfo) {
+    textureInfo = fetch('texturas/zonas.json').then(response => {
+      if (!response.ok) throw new Error('No se encontró el catálogo de texturas')
+      return response.json()
+    }).catch(() => {
+      textureInfo = undefined
+      return {}
+    })
+  }
+  const [gl, region, textures] = await Promise.all([loadLibrary(), loadRegion(), route && textureInfo])
   if (!container.isConnected) return
+  const texture = textures?.[route?.areaId]
+  const canZoomToRoute = navigator.onLine || globalThis.Capacitor?.isNativePlatform?.()
   const [west, south, east, north] = region.bounds
   const extent = [[west, south], [east, north]]
   const tileUrl = (kind, format) => new URL(`teselas/${kind}/{z}/{x}/{y}.${format}`, document.baseURI).href
@@ -61,12 +73,13 @@ export async function openTerrain(container, route, routes, options = {}) {
       terrain: { source: 'dem', exaggeration: 1.12 },
     },
     center: [(west + east) / 2, (south + north) / 2],
-    zoom: 9, minZoom: region.minzoom, maxZoom: navigator.onLine ? 17 : 9,
+    zoom: 9, minZoom: region.minzoom, maxZoom: canZoomToRoute ? 16 : 9,
     minPitch: 0, maxPitch: 76,
     renderWorldCopies: false, attributionControl: false, scrollZoom: false,
     // El encuadre en pantallas anchas necesita margen de cámara alrededor de las teselas.
     maxBounds: [[west - .52, south - .25], [east + .52, north + .25]],
-    pixelRatio: Math.min(devicePixelRatio, 1.75)
+    anisotropicFilterPitch: 12,
+    pixelRatio: Math.min(devicePixelRatio, 2)
   })
   map.addControl(new gl.ScaleControl({ unit: 'metric' }), 'bottom-left')
   const markers = []
@@ -101,10 +114,10 @@ export async function openTerrain(container, route, routes, options = {}) {
   function fitTracks(tracks) {
     const bounds = new gl.LngLatBounds()
     tracks.forEach(track => track.forEach(point => bounds.extend(point)))
-    if (!bounds.isEmpty()) frame(bounds, navigator.onLine ? 49 : 28, 14.4)
+    if (!bounds.isEmpty()) frame(bounds, canZoomToRoute ? 40 : 28, 14.4)
   }
   function reset() {
-    if (route && navigator.onLine) {
+    if (route && canZoomToRoute) {
       labels.forEach(marker => { marker.getElement().hidden = true })
       endpoints.forEach(marker => { marker.getElement().hidden = false })
       fitTracks([route.track])
@@ -124,6 +137,13 @@ export async function openTerrain(container, route, routes, options = {}) {
     if (!container.isConnected) {
       map.remove()
       return
+    }
+    if (texture) {
+      map.addSource('textura-destino', {
+        type: 'image', url: `texturas/${route.areaId}.webp`, coordinates: texture.coordinates
+      })
+      map.addLayer({ id: 'textura-destino', type: 'raster', source: 'textura-destino', minzoom: 11.5,
+        paint: { 'raster-fade-duration': 0 } })
     }
     const features = routes.map(item => line(item.track, {
       priority: item.id === route?.id ? 2 : item.areaId === route?.areaId ? 1 : 0

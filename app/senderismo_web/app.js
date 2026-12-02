@@ -147,7 +147,7 @@ function detail(route, planning, regional) {
               <button data-action="zoom-in" aria-label="Acercar relieve">+</button><button data-action="zoom-out" aria-label="Alejar relieve">−</button>
               <button data-action="rotate-map" aria-label="Girar relieve">↻</button>
             </div>
-            <p class="map-attribution"><a href="https://www.openstreetmap.org/copyright">© OpenStreetMap</a> · <a href="creditos.html#satelite">Copernicus Sentinel-2 y DEM</a></p>
+            <p class="map-attribution"><a href="https://www.openstreetmap.org/copyright">© OpenStreetMap</a> · <a href="creditos.html#satelite">Copernicus · INPE</a></p>
           </div>
         </div>
         <div class="map-footer"><div class="map-legend"><span><b class="way-key">A</b> Inicio</span><span><b class="way-key">B</b> Retorno</span>

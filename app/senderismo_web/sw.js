@@ -1,4 +1,4 @@
-const CACHE = 'senda-andesguard-fusion-v3'
+const CACHE = 'senda-andesguard-fusion-v4'
 
 const STATIC = [
   './',
@@ -9,6 +9,7 @@ const STATIC = [
   'rutas.json',
   'creditos.html',
   'region.json',
+  'texturas/zonas.json',
 
   // AndesGuard AI
   'perfiles.mjs',
@@ -86,7 +87,8 @@ const STATIC = [
     'wilcacocha'
   ].flatMap(id => [
     `fotos/${id}.webp`,
-    `mapas/${id}.webp`
+    `mapas/${id}.webp`,
+    `texturas/${id}.webp`
   ])
 ]
 
