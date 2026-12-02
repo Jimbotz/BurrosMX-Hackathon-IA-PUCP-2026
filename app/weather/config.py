@@ -41,6 +41,11 @@ class Config:
     lote_puntos: int = 50
     # Ventana mostrada por defecto
     horizonte_h: int = 72
+    # Límites de /api/meteo/puntos (ver docs/WEATHER_API.md): ~100 puntos × 72 h ≈ 2 MB de JSON; el campo se
+    # calcula una vez por solicitud, así que el coste extra por punto es solo de extracción y serialización.
+    max_puntos: int = field(default_factory=lambda: _env('MAX_POINTS', 100, int))
+    max_horas_puntos: int = field(default_factory=lambda: _env('MAX_FORECAST_HOURS', 72, int))
+    max_cuerpo_bytes: int = field(default_factory=lambda: _env('MAX_BODY_BYTES', 65536, int))
 
 
 # Contexto temporal que necesita el modelo para predecir la hora t con todas sus entradas:

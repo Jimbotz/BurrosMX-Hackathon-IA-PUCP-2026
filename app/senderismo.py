@@ -75,6 +75,9 @@ class App(SimpleHTTPRequestHandler):
             return
         if not url.path.startswith('/api/'):
             return super().do_GET()
+        if url.path.startswith('/api/meteo/'):
+            from weather.api import atender
+            return atender(self, 'GET', url)
         mode = parse_qs(url.query).get('modo', ['vivo'])[0]
         route_id = url.path.removeprefix('/api/pronostico/')
         if route_id not in ROUTES:
@@ -95,6 +98,13 @@ class App(SimpleHTTPRequestHandler):
         except Exception:
             LOG.exception('Falló la inferencia del sendero %s', route_id)
             self.send_json(503, {'error': 'No se pudo ejecutar el modelo. Vuelve a intentarlo.'})
+
+    def do_POST(self):
+        url = urlparse(self.path)
+        if url.path.startswith('/api/meteo/'):
+            from weather.api import atender
+            return atender(self, 'POST', url)
+        self.send_error(501, 'Unsupported method')       # mismo comportamiento que antes para el resto de rutas
 
     def send_tile(self, path):
         match = TILE_PATH.fullmatch(path)

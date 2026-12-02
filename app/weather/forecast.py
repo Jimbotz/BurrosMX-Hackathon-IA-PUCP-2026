@@ -302,7 +302,35 @@ class ServicioMeteo:
         b = self.bloque(modo, inicio, horas, **kw)
         return b, b.indices(inicio, horas)
 
-    # ---- estado (para /api/meteo/status en la fase 3; no ejecuta inferencias ni descargas) ---------------------
+    # ---- consultas sin efectos externos (para /api/meteo/status: nunca descargan ni ejecutan el modelo) ----------
+    def vivo_guardado(self):
+        """GFS vivo en memoria o, tras un reinicio, el guardado en disco. Sin red."""
+        with self._lock:
+            if self._vivo is None: self._vivo = self._cargar_vivo_disco()
+            return self._vivo
+
+    def clave_bloque(self, d):
+        """Clave del bloque de predicción que generaría `bloque()` para el GFS vivo completo `d`."""
+        return C.clave(modelo=self.modelo.version, gfs=d.clave, contenido=d.huella)
+
+    def bloque_cacheado(self, d):
+        """'memoria' | 'disco' | None: dónde está ya calculada la predicción del GFS vivo `d`."""
+        k = self.clave_bloque(d)
+        if k in self.bloques.claves(): return 'memoria'
+        return 'disco' if self.disco.ruta(f'pred_{k}').is_file() else None
+
+    def horas_seguidas(self, d, inicio):
+        """Horas consecutivas con contexto completo desde `inicio` (0 si `inicio` no está o no es válida)."""
+        s = stamp(inicio); v = contexto_completo(d.t)
+        pos = np.where(d.t == s)[0]
+        if not len(pos): return 0
+        h = horas_absolutas(d.t); n = 0
+        for i in range(pos[0], len(d.t)):
+            if not v[i] or (i > pos[0] and h[i] - h[i - 1] != 1): break
+            n += 1
+        return n
+
+    # ---- estado (resumen interno; /api/meteo/status usa weather.api.estado_meteo) ------------------------------
     def estado(self):
         m = self.modelo
         d = self._vivo
