@@ -3,7 +3,7 @@ import { fetchForecast, heading, mountExplorer, mountRanking, optionsFor, source
 import { downloadGpx, roundTrip } from './trazado.mjs'
 import { composerMarkup, mountComposer } from './combinar.mjs'
 import { renderProfiles } from './perfiles.mjs'
-import { renderSarHome, renderSarMissions, renderSarMore } from './sar/index.mjs'
+import { renderSarHome, renderSarMissions, renderSarMore, renderSarSos } from './sar/index.mjs'
 import { isSarPage, createHashGuard } from './sar/navigation.mjs'
 import { mountSearchMap } from './sar/search-map.mjs'
 import { mountOperationalWindows } from './sar/operational-windows-ui.mjs'
@@ -549,7 +549,7 @@ function navigate(focus) {
   selected = routes.get(id) || routes.get(lastRoute)
   if (page === 'ruta' || page === 'planificador') lastRoute = selected.id
   const area = routes.get(selected.areaId)
-  const navPage = ['sar-ventanas','sar-equipos','sar-informes'].includes(page) ? 'sar-mas' : page === 'ruta' ? 'rutas' : page === 'guardadas' ? 'expediciones' :
+  const navPage = ['sar-ventanas','sar-equipos','sar-informes'].includes(page) ? 'sar-mas' : page === 'sar-sos' ? 'sar' : page === 'ruta' ? 'rutas' : page === 'guardadas' ? 'expediciones' :
     ['combinar', 'informe'].includes(page) ? 'planificador' : page
   const subpages = sections.map(([key]) => key)
   document.querySelectorAll('[data-nav]').forEach(link => {
@@ -563,6 +563,9 @@ function navigate(focus) {
       break
     case 'sar':
       renderSarHome(main)
+      break
+    case 'sar-sos':
+      disposeSarMap = renderSarSos(main)
       break
     case 'sar-misiones':
       renderSarMissions(main)

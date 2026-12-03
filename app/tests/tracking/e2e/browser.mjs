@@ -41,10 +41,11 @@ export const waitRow = (page, term, pattern, timeout = 40_000) => page.waitForFu
   new RegExp(source).test([...document.querySelectorAll('#datos dt')].find(d => d.textContent === t)?.nextElementSibling.textContent ?? ''),
 [term, pattern.source], { timeout, polling: 250 })
 
-export async function signIn(page, email, password) {
-  await page.fill('#cuenta [name=email]', email)
-  await page.fill('#cuenta [name=password]', password)
-  await page.click('#cuenta form button:not([name])')
+// root: contenedor del formulario de cuenta (#cuenta en prueba.html, #sos-cuenta en el panel de SOS).
+export async function signIn(page, email, password, root = '#cuenta') {
+  await page.fill(`${root} [name=email]`, email)
+  await page.fill(`${root} [name=password]`, password)
+  await page.click(`${root} form button:not([name])`)
   await page.waitForFunction(() => document.querySelector('.sesion span')?.textContent || document.querySelector('.error-cuenta')?.textContent)
   const error = await page.textContent('.error-cuenta')
   if (error) throw new Error(`No se pudo iniciar sesión con ${email}: ${error}`)

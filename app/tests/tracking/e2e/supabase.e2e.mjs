@@ -23,9 +23,9 @@ test('grupo en tiempo real y SOS: enviado, recibido, atendido y cerrado', { skip
     meteoRequests.push(route.request().postDataJSON())
     return route.fulfill({ json: meteo })
   })
-  assert.match(await signIn(R.page, E2E_RESCUER, E2E_PASSWORD), /\(rescatista\)/)
+  assert.match(await signIn(R.page, E2E_RESCUER, E2E_PASSWORD, '#sos-cuenta'), /\(rescatista\)/)
   await wait(1_500)
-  const before = await R.page.$$eval('#incidentes li', items => items.length)
+  const before = await R.page.$$eval('#sos-incidentes li', items => items.length)
 
   const A = await device(env, 'senderismo_web/tracking/prueba.html', { onError: e => errors.push(e) })
   assert.match(await signIn(A.page, E2E_HIKER_A, E2E_PASSWORD), /\(senderista\)/)
@@ -57,8 +57,8 @@ test('grupo en tiempo real y SOS: enviado, recibido, atendido y cerrado', { skip
   await A.page.waitForFunction(() => /Enviado/.test(document.getElementById('sos-estado').textContent), null, { timeout: 15_000 })
 
   // El rescatista lo recibe sin recargar.
-  await R.page.waitForFunction(n => document.querySelectorAll('#incidentes li').length > n, before, { timeout: 15_000 })
-  const first = R.page.locator('#incidentes li').first()
+  await R.page.waitForFunction(n => document.querySelectorAll('#sos-incidentes li').length > n, before, { timeout: 15_000 })
+  const first = R.page.locator('#sos-incidentes li').first()
   assert.match(await first.innerText(), /Nuevo: sin atender · Lesión/)
 
   // Pronóstico del modelo en el lugar del SOS, pedido con la ubicación del incidente.
@@ -80,6 +80,37 @@ test('grupo en tiempo real y SOS: enviado, recibido, atendido y cerrado', { skip
   moving = false
   await walk
   for (const d of [A, B]) await d.page.click('#finalizar')
+})
+
+test('AndesSAR (#sar-sos): recibe el SOS con el pronóstico, lo atiende y lo cierra', { skip }, async () => {
+  const R = await device(env, 'senderismo_web/#sar-sos', { onError: e => errors.push(e) })
+  await R.page.route('**/api/meteo/puntos', route => route.fulfill({ json: meteo }))
+  assert.match(await signIn(R.page, E2E_RESCUER, E2E_PASSWORD, '#sos-cuenta'), /\(rescatista\)/)
+  await wait(1_500)
+  const before = await R.page.$$eval('#sos-incidentes li', items => items.length)
+
+  const A = await device(env, 'senderismo_web/tracking/prueba.html', { onError: e => errors.push(e) })
+  await signIn(A.page, E2E_HIKER_A, E2E_PASSWORD)
+  await A.page.selectOption('#ruta', 'laguna69')
+  await A.page.click('#iniciar')
+  await A.page.waitForFunction(() => document.getElementById('exp-id').textContent.length === 36)
+  await A.page.selectOption('#motivo', 'Me perdí')
+  await A.page.click('#sos')
+  await A.page.waitForFunction(() => /Enviado/.test(document.getElementById('sos-estado').textContent), null, { timeout: 15_000 })
+
+  await R.page.waitForFunction(n => document.querySelectorAll('#sos-incidentes li').length > n, before, { timeout: 15_000 })
+  const first = R.page.locator('#sos-incidentes li').first()
+  assert.match(await first.innerText(), /Nuevo: sin atender · Me perdí/)
+  await first.locator('.meteo').getByText(/^Pronóstico en el lugar \(.*modelo de 3 km/).waitFor({ timeout: 10_000 })
+
+  // Salir y volver desmonta el panel (tiempo real y mapa) y lo monta de nuevo sin errores.
+  await R.page.evaluate(() => { location.hash = '#sar' })
+  await R.page.getByRole('link', { name: /SOS recibidos/ }).click()
+  await R.page.locator('#sos-incidentes li').first().getByRole('button', { name: 'Atender' }).click()
+  await A.page.waitForFunction(() => /Atendido/.test(document.getElementById('sos-estado').textContent), null, { timeout: 15_000 })
+  await R.page.locator('#sos-incidentes li').first().getByRole('button', { name: 'Cerrar' }).click()
+  await A.page.waitForFunction(() => /Cerrado/.test(document.getElementById('sos-estado').textContent), null, { timeout: 15_000 })
+  await A.page.click('#finalizar')
 })
 
 test('grabar una ruta, guardarla y seguirla como ruta planeada', { skip }, async () => {

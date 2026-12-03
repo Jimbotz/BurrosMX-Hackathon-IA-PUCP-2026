@@ -1,5 +1,5 @@
 // Shared SAR navigation. No dependency on Android APIs.
-export const SAR_PAGES = Object.freeze(['sar','sar-misiones','sar-mapa','sar-meteo','sar-mas','sar-ventanas','sar-equipos','sar-informes'])
+export const SAR_PAGES = Object.freeze(['sar','sar-sos','sar-misiones','sar-mapa','sar-meteo','sar-mas','sar-ventanas','sar-equipos','sar-informes'])
 export const isSarPage = page => SAR_PAGES.includes(page)
 const KEY = 'andesguard:sar:selected-mission:v1'
 let remembered = null

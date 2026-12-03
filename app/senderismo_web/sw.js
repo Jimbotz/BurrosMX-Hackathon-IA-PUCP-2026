@@ -49,6 +49,8 @@ const STATIC = [
   'tracking/navigation.mjs',
   'tracking/offline.mjs',
   'tracking/tracking-ui.mjs',
+  'tracking/sos-panel.mjs',
+  'tracking/sos-panel.css',
   'services/auth.mjs',
   'services/expeditions.mjs',
   'services/incidents.mjs',

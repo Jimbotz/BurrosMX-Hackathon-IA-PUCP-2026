@@ -1,6 +1,8 @@
 import { mountMissionManager } from './mission-ui.mjs'
 import { createMissionStore, MISSION_STATES } from './mission-store.mjs'
 import { resolveMission } from './navigation.mjs'
+import { REGION } from './search-geometry.mjs'
+import { mountSosPanel } from '../tracking/sos-panel.mjs'
 
 const icon = name => `<svg class="icon" aria-hidden="true"><use href="#i-${name}"/></svg>`
 const notice = `<aside class="ag-notice"><strong>Alcance del prototipo</strong><p>Esta interfaz no está conectada con servicios oficiales de emergencia. Usa únicamente datos ficticios. Las estimaciones meteorológicas son herramientas de apoyo y no garantías de seguridad operativa.</p></aside>`
@@ -11,11 +13,12 @@ export function renderSarHome(container) {
   <section class="ag-dashboard-stats" aria-label="Indicadores locales">
     <article class="ag-stat"><span>Misiones activas</span><strong id="ag-active-missions">—</strong><small>Actualmente en curso</small></article>
     <article class="ag-stat"><span>Sectores guardados</span><strong id="ag-sector-count">—</strong><small>En todas las misiones locales</small></article>
-    <article class="ag-stat"><span>Incidentes SOS</span><strong>—</strong><small>Servicio sin conectar</small></article>
+    <article class="ag-stat"><span>Incidentes SOS</span><strong>—</strong><small>Ver en «SOS recibidos»</small></article>
     <article class="ag-stat"><span>Motor meteorológico</span><strong>IA / GFS</strong><small>Capas y ventanas por sector</small></article>
   </section>
   <section class="panel ag-selected-mission"><p class="eyebrow">MISIÓN SELECCIONADA</p><h2 id="ag-current-title">Sin misión</h2><p class="ag-muted" id="ag-current-detail">Crea una misión ficticia para comenzar.</p><a id="ag-current-link" href="#sar-misiones" class="button primary">Gestionar misiones</a></section>
   <section class="ag-sar-actions ag-sar-compact"><p class="eyebrow">HERRAMIENTAS OPERATIVAS</p><h2>Accesos rápidos</h2><div class="ag-sar-links">
+    ${link('sar-sos','pin','SOS recibidos','Alertas de senderistas en tiempo real, con el pronóstico en el lugar.')}
     ${link('sar-misiones','bookmark','Misiones','Crear, editar y consultar incidentes ficticios.')}
     ${link('sar-mapa','map','Mapa operativo','Delimitar áreas y generar sectores.')}
     ${link('sar-meteo','cloud','Análisis meteorológico','Capas y estadísticas por sector.')}
@@ -36,6 +39,18 @@ export function renderSarHome(container) {
   } catch {
     container.querySelector('#ag-current-detail').textContent = 'No se pudo acceder al almacenamiento local.'
   }
+}
+
+// SOS enviados desde Senda (Supabase, tiempo real). Devuelve la función que desmonta el panel y su mapa.
+export function renderSarSos(container) {
+  container.innerHTML = `<section class="ag-sar-page"><p class="eyebrow">ANDESSAR · SOS DE SENDERISTAS</p><h1 id="page-title" tabindex="-1">SOS recibidos</h1><p class="ag-muted">Alertas enviadas desde Senda en tiempo real, con el pronóstico del modelo en el lugar. Inicia sesión con una cuenta rescatista.</p><div id="ag-sos"></div></section>${notice}`
+  const [west, south, east, north] = REGION
+  const bounds = L.latLngBounds([south, west], [north, east])
+  return mountSosPanel(container.querySelector('#ag-sos'), {
+    bounds,
+    baseLayer: L => L.tileLayer('teselas/satelite/{z}/{x}/{y}.webp', { bounds, minZoom: 7, maxNativeZoom: 13, maxZoom: 16, noWrap: true,
+      attribution: 'Copernicus Sentinel-2 · <a href="creditos.html">Fuentes y créditos</a>' }),
+  })
 }
 
 export function renderSarMissions(container) {

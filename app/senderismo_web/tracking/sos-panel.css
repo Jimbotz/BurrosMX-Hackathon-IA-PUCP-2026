@@ -1,0 +1,19 @@
+/* Panel de SOS (tracking/sos-panel.mjs): AndesSAR #sar-sos y tracking/sar-prueba.html. */
+.sos-cuenta .cuenta { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; margin: 10px 0; }
+.sos-cuenta label { display: grid; gap: 2px; }
+.sos-cuenta input, .sos-cuenta button, .sos-acciones button {
+  font: inherit; padding: 8px 12px; border-radius: 8px; border: 1px solid var(--line, #888); background: var(--white, #fff); color: inherit;
+}
+.sos-aviso:not(:empty), .sos-cuenta .error-cuenta:not(:empty) {
+  padding: 8px 10px; border-radius: 8px; background: var(--accent, #fff4d6); color: var(--accent-ink, inherit);
+}
+.sos-mapa { height: 40vh; min-height: 220px; border-radius: 8px; background: #e8e4da; }
+.sos-incidentes { list-style: none; padding: 0; }
+.sos-incidente { border: 1px solid var(--line, #ccc); border-radius: 8px; padding: 10px; margin: 8px 0; background: var(--white, #fff); }
+.sos-incidente.sent { border-color: #b3261e; border-width: 2px; }
+.sos-incidente.closed { opacity: .6; }
+.sos-incidente p { margin: 4px 0; }
+.sos-estado { font-weight: 700; }
+.sos-acciones { display: flex; flex-wrap: wrap; gap: 8px; }
+.sos-incidente .meteo { background: #eef4fb; border-radius: 6px; padding: 6px 8px; margin: 6px 0; }
+.sos-incidente .meteo p { margin: 2px 0; }
