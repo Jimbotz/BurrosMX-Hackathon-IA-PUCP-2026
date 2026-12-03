@@ -13,7 +13,7 @@ Rama: `feature/gps-backend`. PR previsto hacia `propuesta_andesguard`.
 | Esquema de base de datos y RLS | Hecho y aplicado en el proyecto de prueba | `supabase/migrations/` |
 | Cuentas, sincronización, grupos y SOS | Hecho | `app/senderismo_web/services/` |
 | Grabar ruta nueva y reutilizarla como ruta planeada | Hecho | `services/routes.mjs`, botón *Guardar como ruta* |
-| Pronóstico del modelo en el lugar del SOS | Hecho; falta probarlo con la API real | `services/weather.mjs`, `tracking/sar-prueba.html` |
+| Pronóstico del modelo en el lugar del SOS | Hecho y probado con la API real | `services/weather.mjs`, `tracking/sar-prueba.html` |
 
 ## Contrato de datos
 
@@ -304,6 +304,10 @@ node --test "<repo>/app/tests/tracking/e2e/local.e2e.mjs"
 **Pronóstico en el lugar del SOS:**
 - La API meteorológica solo existe en el servidor de Python: `python app/senderismo.py`, de la rama `feature/weather-ai`, con `data/static.npz` de Kaggle.
 - Con `serve.mjs`, el recuadro del pronóstico dice *no disponible*.
+- En Windows, hasta que se corrija en `feature/weather-ai`, el servidor necesita tres cosas:
+  - **`PYTHONUTF8=1`:** sin esto, el registro de modelos se lee con otra codificación, la identidad del modelo cambia y el modelo no se activa.
+  - **Saltos de línea originales:** con `core.autocrlf=true`, Git cambia el informe de validación y su sha256 deja de coincidir. Se arregla con un `.gitattributes` que marque `models/**` como `-text`.
+  - **`.mjs` como JavaScript:** el servidor toma el tipo del registro de Windows, que puede decir `text/plain`. Entonces el navegador no carga ni esta página ni la app principal.
 - `supabase.e2e.mjs` contesta la consulta con una respuesta real documentada en `docs/WEATHER_API.md` (`app/tests/tracking/fixtures/meteo-puntos.json`). Así comprueba lo que ve el rescatista.
 
 **Base de datos y permisos:** `supabase/tests/rls.test.mjs` corre la migración en PGlite, un Postgres embebido, sin Supabase ni Docker. Las instrucciones están al inicio del archivo.
@@ -338,7 +342,7 @@ Se hizo contra el proyecto de Supabase de prueba, con tres navegadores Edge inde
 | Seguimiento del grupo | A ve a B y B ve a A en el mapa, en tiempo real |
 | A pulsa SOS (motivo: Lesión) | Pasa de *Pendiente* a *Enviado* cuando el servidor confirma |
 | R (rescatista) con `sar-prueba.html` abierto | Recibe el SOS sin recargar, con nombre, motivo, ubicación ±10 m y batería |
-| R ve el pronóstico en el lugar del SOS (3 de diciembre; con la respuesta documentada de la API, no con la API en vivo) | Condiciones actuales, mínima y viento máximo de las próximas horas, y altura de la celda de 3 km |
+| R ve el pronóstico en el lugar del SOS (3 de diciembre, servidor de `feature/weather-ai` con el modelo `r13-796695d7915f` y GFS en vivo) | «modelo de 3 km, celda a 4254 m · Ahora: 4 °C · viento 10 km/h · humedad 48 % · Mínima: 3 °C a las 05:00» |
 | R pulsa *Seguir al grupo* | Ve las posiciones de A y B |
 | R pulsa *Atender* y luego *Cerrar* | A ve *Atendido* y después *Cerrado* sin recargar |
 | R con rol de senderista (antes de asignarle el rol) | No ve el SOS de otra excursión |
