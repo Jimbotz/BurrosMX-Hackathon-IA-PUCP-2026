@@ -57,7 +57,7 @@ def sha(p): return hashlib.sha256(Path(p).read_bytes()).hexdigest()
 
 def rss_hwm_mb(pid):
     try:
-        for ln in Path(f'/proc/{pid}/status').read_text().splitlines():
+        for ln in Path(f'/proc/{pid}/status').read_text(encoding='utf-8').splitlines():
             if ln.startswith('VmHWM:'): return round(int(ln.split()[1]) / 1024, 1)
     except OSError: return None
 
@@ -144,7 +144,7 @@ class Ensayo:
         print(('  OK  ' if cond else '  FALLA ') + nombre + (f' — {str(detalle)[:400]}' if detalle is not None and not cond else ''), flush=True)
         return cond
 
-    def leer_reg(self): return json.loads(self.reg.read_text())
+    def leer_reg(self): return json.loads(self.reg.read_text(encoding='utf-8'))
 
     def escribir_reg(self, r): self.reg.write_text(json.dumps(r, indent=1, ensure_ascii=False) + '\n')
 
@@ -163,7 +163,7 @@ class Ensayo:
 
     # ---- preparación -----------------------------------------------------------------------------------------------
     def preparar(self):
-        prod = json.loads(REG_PROD.read_text())
+        prod = json.loads(REG_PROD.read_text(encoding='utf-8'))
         r13 = prod['modelos']['r13']
         cand = copy.deepcopy(r13)
         cand.update(
@@ -280,7 +280,7 @@ class Ensayo:
         for modo, extra in (('estatica', []), ('inferencia', ['--inferencia'])):
             dest = self.tmp / f'validacion_{id}_{modo}.json'
             code, so, se, dur = cli(['weather.validar_modelo', id, '--registro', str(self.reg), '--salida', str(dest)] + extra, self.env)
-            out[modo] = dict(codigo_salida=code, duracion_s=dur, informe=json.loads(dest.read_text()) if dest.exists() else None, stderr=se[-500:])
+            out[modo] = dict(codigo_salida=code, duracion_s=dur, informe=json.loads(dest.read_text(encoding='utf-8')) if dest.exists() else None, stderr=se[-500:])
         return out
 
     def ejecutar(self):
@@ -427,7 +427,7 @@ class Ensayo:
         self.ok('err_carga sin evidencia operativa: activar lo rechaza y el registro no cambia', code == 1 and sha(self.reg) == h)
         inf_err = self.tmp / 'validacion_err_carga_inferencia.json'
         code, so, se, _ = cli(['weather.validar_modelo', 'err_carga', '--registro', str(self.reg), '--inferencia', '--salida', str(inf_err)], self.env)
-        inf = json.loads(inf_err.read_text()) if inf_err.exists() else {}
+        inf = json.loads(inf_err.read_text(encoding='utf-8')) if inf_err.exists() else {}
         self.inf['rechazos']['err_carga_validacion'] = dict(codigo_salida=code, ok=inf.get('ok'), estatica_ok=not inf.get('errores'),
                                                             validacion_operativa=inf.get('validacion_operativa'), inferencia=inf.get('inferencia'))
         self.ok('err_carga: estática OK pero la validación operativa falla (exit 1)', code == 1 and not inf.get('errores')

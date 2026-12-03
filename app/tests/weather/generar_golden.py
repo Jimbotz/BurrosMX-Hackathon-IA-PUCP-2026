@@ -44,9 +44,9 @@ def huellas_numericas(carpeta):
     """sha256 de los campos numéricos (sin metadatos de tiempo), estables entre ejecuciones."""
     out = {}
     for rid in RUTAS:
-        r = json.loads((carpeta / f'pronostico_{rid}_historico.json').read_text())
+        r = json.loads((carpeta / f'pronostico_{rid}_historico.json').read_text(encoding='utf-8'))
         out[f'pronostico_{rid}'] = hashlib.sha256(json.dumps([r['puntos'], r['ia'], r['gfs']]).encode()).hexdigest()
-    q = json.loads((carpeta / 'quema_salidas_2024-07-15.json').read_text())
+    q = json.loads((carpeta / 'quema_salidas_2024-07-15.json').read_text(encoding='utf-8'))
     out['quema_2024-07-15'] = hashlib.sha256(json.dumps([q['horas'], q['localidades'], q['mapa']], ensure_ascii=False).encode()).hexdigest()
     return out
 
@@ -69,7 +69,7 @@ def main():
         ejecutar_base(base, salida)
     h = huellas_numericas(salida)
     if REF.is_file():
-        esperado = json.loads(REF.read_text())['golden_sha256_numerico']
+        esperado = json.loads(REF.read_text(encoding='utf-8'))['golden_sha256_numerico']
         malos = [k for k in esperado if esperado[k] != h.get(k)]
         print('Golden idéntico a la fase 1.' if not malos else f'Golden DISTINTO en: {malos}')
         sys.exit(1 if malos else 0)

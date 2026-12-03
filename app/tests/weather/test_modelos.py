@@ -98,7 +98,7 @@ class TestRegistroR13(unittest.TestCase):
     """Trazabilidad corregida: el activo es el R13 compacto, sin métricas propias; las históricas van aparte."""
     @classmethod
     def setUpClass(cls):
-        cls.reg = json.loads((ROOT / 'models' / 'registry.json').read_text())
+        cls.reg = json.loads((ROOT / 'models' / 'registry.json').read_text(encoding='utf-8'))
         cls.r13 = cls.reg['modelos']['r13']
 
     def test_identidad_inequivoca(self):
@@ -122,7 +122,7 @@ class TestRegistroR13(unittest.TestCase):
         self.assertEqual(ref['ensamble_r13_36_miembros']['lb_publico'], 0.50752)
 
     def test_hashes_declarados_coinciden_con_referencia_fase1(self):
-        ref = json.loads((ROOT / 'app' / 'tests' / 'weather' / 'referencia_fase1.json').read_text())['checkpoints']
+        ref = json.loads((ROOT / 'app' / 'tests' / 'weather' / 'referencia_fase1.json').read_text(encoding='utf-8'))['checkpoints']
         for m, d in self.r13['miembros'].items():
             self.assertEqual(d['artefactos']['model.pt']['sha256'], ref[m]['sha256'], m)
 
@@ -148,7 +148,7 @@ class TestRegistroR13(unittest.TestCase):
         self.assertIs(act['permitida'], True); self.assertEqual(act['model_version_validada'], 'r13-796695d7915f')
         self.assertEqual(EnsambleFamilias('r13', self.r13, data_dir=DATA).version, 'r13-796695d7915f')
         self.assertEqual(M.motivos_activacion(self.r13, 'r13-796695d7915f'), [])
-        inf = json.loads((ROOT / act['informe_operativo']['archivo']).read_text())
+        inf = json.loads((ROOT / act['informe_operativo']['archivo']).read_text(encoding='utf-8'))
         self.assertEqual((inf['tipo'], inf['model_version'], inf['validacion_operativa'], inf['inferencia']['ok']),
                          ('estatica+inferencia', 'r13-796695d7915f', True, True))
         self.assertEqual(inf['inferencia']['forma_salida'], [87, 70, 35, 4]); self.assertEqual(inf['inferencia']['no_finitos'], 0)
@@ -156,7 +156,7 @@ class TestRegistroR13(unittest.TestCase):
 
     def test_plantilla_existe_y_se_rechaza(self):
         p = ROOT / 'models' / 'templates' / 'modelo_final.manifest.template.json'
-        spec = json.loads(p.read_text())
+        spec = json.loads(p.read_text(encoding='utf-8'))
         self.assertTrue(spec['plantilla'])
         inf = M.validar('plantilla', spec, ROOT, DATA)
         self.assertIn('plantilla', {e['codigo'] for e in inf.errores})
@@ -473,11 +473,11 @@ class TestSeleccionActivacion(ConSintetico):
 
     def test_activar_revertir_y_rechazo_no_toca_el_registro(self):
         self.assertEqual(ACT.activar('b', self.ruta, self.raiz, DATA)['activo'], 'b')
-        reg = json.loads(self.ruta.read_text()); self.assertEqual((reg['activo'], reg['anterior']), ('b', 'a'))
-        antes = self.ruta.read_text()
+        reg = json.loads(self.ruta.read_text(encoding='utf-8')); self.assertEqual((reg['activo'], reg['anterior']), ('b', 'a'))
+        antes = self.ruta.read_text(encoding='utf-8')
         for i in ('roto', 'plantilla', 'no_autorizado', 'zzz'):
             with self.assertRaises(ACT.ErrorActivacion, msg=i): ACT.activar(i, self.ruta, self.raiz, DATA)
-        self.assertEqual(self.ruta.read_text(), antes)
+        self.assertEqual(self.ruta.read_text(encoding='utf-8'), antes)
         self.assertEqual(ACT.revertir(self.ruta, self.raiz, DATA)['activo'], 'a')
         self.assertEqual(self.sel().id, 'a')
         e = ACT.estado(self.ruta, self.raiz, DATA)['modelos']
@@ -487,7 +487,7 @@ class TestSeleccionActivacion(ConSintetico):
         with self.assertRaises(ACT.ErrorActivacion): ACT.revertir(self.ruta, self.raiz, DATA)
 
     def poner(self, **modelos):
-        reg = json.loads(self.ruta.read_text()); reg['modelos'].update(modelos); self.ruta.write_text(json.dumps(reg))
+        reg = json.loads(self.ruta.read_text(encoding='utf-8')); reg['modelos'].update(modelos); self.ruta.write_text(json.dumps(reg))
         return self.ruta.read_bytes()
 
     def rechazado_en_todas_partes(self, i, texto=None):
@@ -518,7 +518,7 @@ class TestSeleccionActivacion(ConSintetico):
     def test_informe_alterado_estatico_o_fallido_no_autoriza(self):
         R = self.raiz; base = {k: v for k, v in self.reg['modelos']['a'].items() if k != 'activacion'}
         alterado = autorizar(R, 'alterado', base)
-        f = R / alterado['activacion']['informe_operativo']['archivo']; f.write_text(f.read_text().replace('"ok": true', '"ok": true '))
+        f = R / alterado['activacion']['informe_operativo']['archivo']; f.write_text(f.read_text(encoding='utf-8').replace('"ok": true', '"ok": true '))
         self.poner(alterado=alterado,
                    estatico=autorizar(R, 'estatico', base, tipo='estatica', validacion_operativa=False, inferencia=None),
                    fallido=autorizar(R, 'fallido', base, ok=False, validacion_operativa=False, inferencia=dict(ok=False, error='x')))
@@ -543,7 +543,7 @@ class TestSeleccionActivacion(ConSintetico):
         for f, nuevo in (('pesos.npy', lambda p: np.save(p, np.full(4, 1.7, np.float32))),
                          ('stats.npz', lambda p: np.savez(p, mu=np.ones(4, np.float32)))):
             p = R / 'models' / 'sint' / 'a' / f; viejo = p.read_bytes(); nuevo(p)
-            reg = json.loads(self.ruta.read_text()); reg['modelos']['a']['miembros']['a']['artefactos'][f]['sha256'] = sha(p)
+            reg = json.loads(self.ruta.read_text(encoding='utf-8')); reg['modelos']['a']['miembros']['a']['artefactos'][f]['sha256'] = sha(p)
             self.ruta.write_text(json.dumps(reg))               # hash declarado al día: la estática pasa, la autorización no
             self.assertTrue(M.validar('a', reg['modelos']['a'], R, DATA).ok)
             with self.assertRaises(ActivacionRechazada, msg=f) as c: self.sel(id='a')
@@ -683,7 +683,7 @@ class TestIdentidadCompleta(ConSintetico):
         self.assertEqual(self.v(spec), v2)
 
     def test_r13_documentacion_no_altera_la_identidad(self):
-        r13 = json.loads((ROOT / 'models' / 'registry.json').read_text())['modelos']['r13']
+        r13 = json.loads((ROOT / 'models' / 'registry.json').read_text(encoding='utf-8'))['modelos']['r13']
         v0 = EnsambleFamilias('r13', r13, data_dir=DATA).version
         doc = json.loads(json.dumps(r13))
         doc.update(descripcion='x', nombre='y', estado='candidato', metricas_verificadas=dict(cv=1), referencia_historica=None,
@@ -758,7 +758,7 @@ class TestRegistroAtomico(ConSintetico):
         ACT.activar('b', ruta, self.raiz, DATA); self.assertEqual(list(self.raiz.glob('.registry-*')), [])
         with mock.patch('weather.activar.os.replace', side_effect=OSError('x')):
             with self.assertRaises(OSError): ACT.revertir(ruta, self.raiz, DATA)
-        self.assertEqual(json.loads(ruta.read_text())['activo'], 'b')
+        self.assertEqual(json.loads(ruta.read_text(encoding='utf-8'))['activo'], 'b')
         self.assertEqual(ACT.main(['--registro', str(ruta), 'no_existe']), 1)
 
 
@@ -789,7 +789,7 @@ class TestSeguridad(ConSintetico):
 
     def test_cargador_debe_ser_codigo_declarado_y_del_repositorio(self):
         spec = dict(version_manifiesto=2, carpeta='models/senderismo', miembros={'full_r8_warp_oro': json.loads(
-            (ROOT / 'models' / 'registry.json').read_text())['modelos']['r13']['miembros']['full_r8_warp_oro']},
+            (ROOT / 'models' / 'registry.json').read_text(encoding='utf-8'))['modelos']['r13']['miembros']['full_r8_warp_oro']},
             combinacion=dict(estrategia='media_miembros'), datos_estaticos=dict(sha256=SHA_STATIC), **CONTRATO)
         spec['arquitectura'] = dict(adaptador='corrida_torch', cargador='json.JSONDecoder', codigo=['modelo.py'])
         self.assertIn('cargador_no_declarado', {e['codigo'] for e in M.validar('x', spec, ROOT, DATA).errores})

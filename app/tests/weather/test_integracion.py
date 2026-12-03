@@ -37,7 +37,7 @@ class TestIntegracion(unittest.TestCase):
     def test_paridad_senda_todas_las_rutas(self):
         for rid in self.S.ROUTES:
             r = json.loads(json.dumps(self.S.route_forecast(rid, 'historico')))
-            g = json.loads((GOLDEN / f'pronostico_{rid}_historico.json').read_text())
+            g = json.loads((GOLDEN / f'pronostico_{rid}_historico.json').read_text(encoding='utf-8'))
             self.assertEqual(r['puntos'], g['puntos'], rid)
             for k in ('ia', 'gfs'):
                 self.assertEqual(np.array(r[k]).shape, np.array(g[k]).shape)
@@ -49,7 +49,7 @@ class TestIntegracion(unittest.TestCase):
     @unittest.skipUnless((GOLDEN / 'quema_salidas_2024-07-15.json').is_file(), 'sin golden de la fase 1')
     def test_paridad_quema_segura(self):
         o = json.loads(json.dumps(self.Q.salidas('historico', '2024-07-15'), ensure_ascii=False))
-        g = json.loads((GOLDEN / 'quema_salidas_2024-07-15.json').read_text())
+        g = json.loads((GOLDEN / 'quema_salidas_2024-07-15.json').read_text(encoding='utf-8'))
         for k in ('horas', 'localidades', 'mapa'): self.assertEqual(o[k], g[k], k)
         self.assertEqual(set(o['meta']), set(g['meta']))
         for k in set(g['meta']) - INTENCIONALES_QUEMA: self.assertEqual(o['meta'][k], g['meta'][k], f'meta/{k}')
@@ -86,7 +86,7 @@ class TestIntegracion(unittest.TestCase):
 
     def test_intercambio_de_modelo_por_registro(self):
         from weather.inference import desde_registro
-        reg = json.loads((ROOT / 'models' / 'registry.json').read_text())
+        reg = json.loads((ROOT / 'models' / 'registry.json').read_text(encoding='utf-8'))
         reg['modelos']['r13_copia'] = dict(reg['modelos']['r13']); reg['activo'] = 'r13_copia'
         d = tempfile.mkdtemp(); p = os.path.join(d, 'registry.json')
         with open(p, 'w') as f: json.dump(reg, f)
@@ -126,7 +126,7 @@ class TestIntegracion(unittest.TestCase):
         self.assertEqual(st, 200); self.assertIn('application/json', h['Content-Type'])
         r = json.loads(body)
         if (GOLDEN / 'pronostico_laguna69_historico.json').is_file():
-            g = json.loads((GOLDEN / 'pronostico_laguna69_historico.json').read_text())
+            g = json.loads((GOLDEN / 'pronostico_laguna69_historico.json').read_text(encoding='utf-8'))
             self.assertEqual(r['ia'], g['ia']); self.assertEqual(r['gfs'], g['gfs'])
         self.assertEqual(self._get(base + '/api/pronostico/no-existe')[0], 404)
         self.assertEqual(self._get(base + '/api/pronostico/laguna69?modo=otro')[0], 400)
