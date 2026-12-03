@@ -2,66 +2,117 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Prueba de seguimiento GPS · Senda</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0d1b34">
+<title>Seguimiento · Senda</title>
 <link rel="stylesheet" href="../vendor/leaflet.css">
+<link rel="stylesheet" href="../tema.css">
+<link rel="stylesheet" href="seguimiento.css">
 <script src="../vendor/leaflet.js"></script>
 <script src="../vendor/supabase.js"></script>
-<!-- Página de prueba del módulo de seguimiento, independiente de index.html.
+<!-- Seguimiento GPS de Senda, independiente de index.html.
      El GPS exige HTTPS o localhost. Agrega ?simular a la URL para recorrer la ruta sin moverte.
      Las funciones en línea necesitan services/config.mjs; sin él la página funciona solo en el dispositivo. -->
-<style>
-  body { font: 15px/1.4 system-ui, sans-serif; margin: 0; padding: 12px; max-width: 640px; margin-inline: auto; }
-  h1 { font-size: 1.2rem; margin: 0 0 8px; }
-  #mapa { height: 45vh; min-height: 240px; border-radius: 8px; background: #e8e4da; }
-  .controles, .cuenta { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; align-items: center; }
-  button, select, input { font: inherit; padding: 10px 14px; border-radius: 8px; border: 1px solid #888; background: #fff; }
-  button:disabled { opacity: .4; }
-  button.principal { background: #1f5f3f; color: #fff; border-color: #1f5f3f; }
-  button.sos { background: #b3261e; color: #fff; border-color: #b3261e; font-weight: 700; min-width: 96px; }
-  dl { display: grid; grid-template-columns: max-content 1fr; gap: 4px 12px; margin: 0; }
-  dt { color: #555; }
-  dd { margin: 0; font-variant-numeric: tabular-nums; }
-  code { word-break: break-all; }
-  #aviso:not(:empty), .error-cuenta:not(:empty) { padding: 8px 10px; border-radius: 8px; background: #fff4d6; margin-bottom: 8px; }
-  .warning { color: #8a5a00; font-weight: 600; }
-  .alert { color: #b3261e; font-weight: 700; }
-</style>
 </head>
-<body>
-<h1>Prueba de seguimiento GPS</h1>
-<a href="../#mas">Volver a Senda</a>
-<p id="aviso" role="status"></p>
-<section id="cuenta" aria-label="Cuenta" hidden></section>
-<div id="mapa"></div>
-<div class="controles">
-  <label>Ruta planeada <select id="ruta"><option value="">Sin ruta</option></select></label>
-  <label id="simulacion" hidden><input type="checkbox" id="desvio"> Simular desvío de ~130 m</label>
-</div>
-<div class="controles">
-  <button id="iniciar" class="principal">Iniciar</button>
-  <button id="pausar">Pausar</button>
-  <button id="reanudar">Reanudar</button>
-  <button id="finalizar">Finalizar</button>
-  <button id="gpx">Descargar GPX</button>
-  <button id="geojson">Descargar GeoJSON</button>
-  <button id="guardar-ruta" hidden>Guardar como ruta</button>
-</div>
-<div class="controles" id="grupo" hidden>
-  <span>Id de la excursión: <code id="exp-id">—</code></span>
-  <button id="copiar">Copiar id</button>
-  <label>Unirse a <input id="unirse-id" placeholder="id que te compartieron" size="16"></label>
-  <button id="unirse">Unirse</button>
-  <label><input type="checkbox" id="compartir" checked> Compartir mi ubicación con el grupo</label>
-</div>
-<div class="controles" id="sos-panel" hidden>
-  <select id="motivo" aria-label="Motivo de la emergencia">
-    <option>Lesión</option><option>Me perdí</option><option>Mal tiempo</option><option>Otro</option>
-  </select>
-  <button id="sos" class="sos">SOS</button>
-  <span id="sos-estado" role="status"></span>
-</div>
-<dl id="datos" aria-live="polite"></dl>
+<body class="seguimiento">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M20 12H5m6-6-6 6 6 6"/></symbol>
+  <symbol id="i-gps" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="8"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3"/></symbol>
+  <symbol id="i-nube" viewBox="0 0 24 24"><path d="M7 18h11a4 4 0 1 0-.8-7.9A5.5 5.5 0 0 0 6.4 11 3.5 3.5 0 0 0 7 18Z"/></symbol>
+  <symbol id="i-bateria" viewBox="0 0 24 24"><rect x="2" y="7" width="17" height="10" rx="2"/><path d="M22 11v2M6 11v2"/></symbol>
+  <symbol id="i-grupo" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3 20a6 6 0 0 1 12 0m1-9a3 3 0 1 0 0-6m2 15a6 6 0 0 0-3-5.2"/></symbol>
+</svg>
+
+<header class="seg-cabecera">
+  <a href="../#mas" class="seg-volver" aria-label="Volver a Senda"><svg class="icon"><use href="#i-back"/></svg></a>
+  <h1>Seguimiento</h1>
+</header>
+
+<main>
+  <p id="aviso" class="seg-aviso" role="status"></p>
+
+  <section id="estado" class="seg-estado" data-nivel="neutro" aria-live="polite">
+    <p class="seg-etiqueta"><span class="faro" aria-hidden="true"></span><span id="estado-etiqueta"></span></p>
+    <p class="seg-dato" id="estado-dato"></p>
+    <p class="seg-detalle" id="estado-detalle"></p>
+  </section>
+  <ul class="seg-chips" id="chips" aria-label="Estado del teléfono"></ul>
+
+  <div id="mapa"></div>
+
+  <section class="seg-tarjeta">
+    <label class="seg-campo" id="campo-ruta">Ruta <select id="ruta"><option value="">Sin ruta</option></select></label>
+    <label id="simulacion" hidden><input type="checkbox" id="desvio"> Simular desvío de ~130 m</label>
+    <div class="seg-botones">
+      <button id="iniciar" class="principal">Iniciar</button>
+      <button id="pausar">Pausar</button>
+      <button id="reanudar" class="principal">Reanudar</button>
+      <button id="finalizar">Finalizar</button>
+    </div>
+    <div class="seg-botones" id="exportar">
+      <button id="gpx">Descargar GPX</button>
+      <button id="geojson">GeoJSON</button>
+      <button id="guardar-ruta" hidden>Guardar como ruta</button>
+    </div>
+  </section>
+
+  <section id="sos-panel" class="seg-tarjeta seg-sos-estado" hidden>
+    <p class="eyebrow">Tu SOS</p>
+    <p id="sos-estado" role="status"></p>
+    <ol class="pasos" id="sos-pasos"><li>Enviado</li><li>Atendido</li><li>Cerrado</li></ol>
+  </section>
+
+  <section id="grupo" class="seg-tarjeta" hidden>
+    <p class="eyebrow">Grupo</p>
+    <div id="grupo-codigo" class="seg-codigo">
+      <code id="exp-id">—</code>
+      <button id="copiar">Copiar código</button>
+    </div>
+    <button id="abrir-unirse">Unirme a un grupo</button>
+    <label class="seg-check"><input type="checkbox" id="compartir" checked> Compartir mi ubicación</label>
+  </section>
+
+  <section id="cuenta-tarjeta" class="seg-tarjeta seg-cuenta" aria-label="Cuenta" hidden>
+    <p class="eyebrow" id="cuenta-titulo">Inicia sesión para el SOS y el grupo</p>
+    <div id="cuenta"></div>
+  </section>
+
+  <details class="seg-tarjeta seg-detalles">
+    <summary>Datos del GPS</summary>
+    <dl id="datos"></dl>
+  </details>
+</main>
+
+<button id="abrir-sos" class="seg-sos" hidden>SOS</button>
+
+<dialog id="hoja-sos" class="hoja" aria-labelledby="hoja-sos-titulo">
+  <form method="dialog">
+    <span class="agarre" aria-hidden="true"></span>
+    <h2 id="hoja-sos-titulo">¿Enviar SOS?</h2>
+    <p class="seg-muted">Los rescatistas recibirán tu ubicación.</p>
+    <fieldset class="opciones">
+      <legend>Motivo</legend>
+      <label class="opcion"><input type="radio" name="motivo" value="Lesión" checked> Lesión</label>
+      <label class="opcion"><input type="radio" name="motivo" value="Me perdí"> Me perdí</label>
+      <label class="opcion"><input type="radio" name="motivo" value="Mal tiempo"> Mal tiempo</label>
+      <label class="opcion"><input type="radio" name="motivo" value="Otro"> Otro</label>
+    </fieldset>
+    <button id="sos" class="seg-enviar-sos">Enviar SOS</button>
+    <button value="cancelar" formnovalidate>Cancelar</button>
+  </form>
+</dialog>
+
+<dialog id="hoja-unirse" class="hoja" aria-labelledby="hoja-unirse-titulo">
+  <form method="dialog">
+    <span class="agarre" aria-hidden="true"></span>
+    <h2 id="hoja-unirse-titulo">Unirme a un grupo</h2>
+    <label class="seg-campo">Código del grupo <input id="unirse-id" autocomplete="off" spellcheck="false"></label>
+    <button id="unirse" class="principal">Unirme</button>
+    <button value="cancelar" formnovalidate>Cancelar</button>
+  </form>
+</dialog>
+
+<p id="toast" class="toast" role="status"></p>
 
 <script type="module">
 import {
@@ -85,16 +136,29 @@ const LABELS = {
   none: 'en el sendero', warning: 'advertencia: posible desvío', alert: 'alerta: fuera del sendero',
 }
 const SOS_LABELS = {
-  pending: 'Pendiente: guardado en el teléfono, sin confirmación del servidor',
-  sent: 'Enviado: el servidor lo recibió',
-  acknowledged: 'Atendido: un rescatista lo confirmó',
-  closed: 'Cerrado',
+  pending: 'Guardado en el teléfono. Se enviará cuando haya señal.',
+  sent: 'Enviado. Esperando a un rescatista.',
+  acknowledged: 'Atendido: un rescatista lo recibió.',
+  closed: 'Cerrado.',
 }
+const SOS_STEPS = ['sent', 'acknowledged', 'closed']
+const SIGNAL = { ok: 'GPS bueno', weak: 'GPS débil', lost: 'Sin señal GPS' }
 const label = value => LABELS[value] ?? value ?? '—'
 const clock = seconds => new Date(seconds * 1000).toISOString().slice(11, 19)
 const km = metres => (metres / 1000).toFixed(2)
+const km1 = metres => (metres / 1000).toFixed(1)
 const fixed = (value, digits, unit) => value === null || value === undefined ? '—' : `${value.toFixed(digits)} ${unit}`
 const simulate = new URLSearchParams(location.search).has('simular')
+
+let toastTimer = null
+function toast(text) {
+  $('toast').textContent = text
+  clearTimeout(toastTimer)
+  toastTimer = setTimeout(() => { $('toast').textContent = '' }, 4_000)
+}
+
+// Hojas inferiores: se cierran al tocar fuera (el formulario ocupa toda la hoja). Sin return: false cancelaría el clic.
+for (const sheet of document.querySelectorAll('dialog.hoja')) sheet.onclick = event => { if (event.target === sheet) sheet.close() }
 
 // Servicios en línea: opcionales, para que la página siga funcionando sin config.mjs o sin servidor.
 let services = null
@@ -141,10 +205,10 @@ const groupMarkers = new Map()
 
 const map = L.map('mapa').setView([-9.3, -77.5], 9)
 let overlay = null
-const planned = L.polyline([], { color: '#965018', weight: 4, dashArray: '7 5' }).addTo(map)
-const walked = L.polyline([], { color: '#1f5fbf', weight: 4 }).addTo(map)
-const here = L.circle([0, 0], { radius: 0, color: '#1f5fbf' })
-const wayBack = L.polyline([], { color: '#b3261e', weight: 3, dashArray: '2 6' }).addTo(map)
+const planned = L.polyline([], { color: '#a8692f', weight: 4, dashArray: '7 5' }).addTo(map)
+const walked = L.polyline([], { color: '#27497f', weight: 4 }).addTo(map)
+const here = L.circle([0, 0], { radius: 0, color: '#27497f' })
+const wayBack = L.polyline([], { color: '#e5484d', weight: 3, dashArray: '2 6' }).addTo(map)
 let lastDeviation = 'none'
 const latLngs = track => track.map(([lon, lat]) => [lat, lon])
 
@@ -156,6 +220,7 @@ function showRoute(id) {
   planned.setLatLngs(route ? latLngs(route.track) : [])
   if (route?.areaId) overlay = L.imageOverlay(`../mapas/${route.areaId}.webp`, route.bounds).addTo(map).bringToBack()
   if (route) map.fitBounds(route.bounds ?? planned.getBounds())
+  render()
 }
 $('ruta').onchange = () => showRoute($('ruta').value)
 
@@ -206,6 +271,7 @@ async function begin(id, routeId) {
   wayBack.setLatLngs([])
   lastDeviation = 'none'
   sos = null
+  $('aviso').textContent = ''
   await setExpedition({ id, route_id: routeId || null, status: 'active', started_at: new Date().toISOString(), ended_at: null })
   track()
   followGroup()
@@ -219,6 +285,7 @@ $('pausar').onclick = async () => {
 }
 $('reanudar').onclick = async () => {
   nav.startSegment()
+  $('aviso').textContent = ''
   // Tras recuperar la excursión o un error de permiso, el GPS está detenido y hay que volver a iniciarlo.
   if (getTrackingState().status === 'paused') {
     resumeTracking()
@@ -241,7 +308,7 @@ async function exportTrack(extension, mime, contents) {
   render()
   try {
     const status = await exportAppFile(`recorrido-${stamp()}.${extension}`, mime, contents)
-    $('aviso').textContent = exportMessages[status] ?? ''
+    if (exportMessages[status]) toast(exportMessages[status])
   } catch (error) {
     $('aviso').textContent = `No se pudo exportar el recorrido. ${error.message}`
   } finally {
@@ -258,7 +325,7 @@ $('guardar-ruta').onclick = async () => {
   try {
     await services.saveRoute(nav.toRoute(name))
     await loadMyRoutes()
-    $('aviso').textContent = `Ruta «${name}» guardada. Ya puedes elegirla en «Ruta planeada».`
+    toast(`Ruta «${name}» guardada`)
   } catch (error) {
     $('aviso').textContent = `No se pudo guardar la ruta (necesita conexión y sesión): ${error.message}`
   }
@@ -266,14 +333,15 @@ $('guardar-ruta').onclick = async () => {
 
 // Grupo ---------------------------------------------------------------------------------------------
 
-$('copiar').onclick = () => navigator.clipboard.writeText(expedition.id)
+$('copiar').onclick = () => navigator.clipboard.writeText(expedition.id).then(() => toast('Código copiado'), () => {})
+$('abrir-unirse').onclick = () => $('hoja-unirse').showModal()
 $('unirse').onclick = async () => {
   try {
     const shared = await services.joinExpedition({ expeditionId: $('unirse-id').value.trim(), sharing: $('compartir').checked })
     await begin(shared.id, shared.route_id)
-    $('aviso').textContent = ''
+    toast('Te uniste al grupo')
   } catch (error) {
-    $('aviso').textContent = `No se pudo unir a la excursión: ${error.message}`
+    $('aviso').textContent = `No se pudo unir al grupo: ${error.message}`
   }
 }
 $('compartir').onchange = () => expedition && services.setSharing(expedition.id, $('compartir').checked)
@@ -311,14 +379,16 @@ async function followGroup() {
   }
 }
 
-// SOS -----------------------------------------------------------------------------------------------
+// SOS: la hoja inferior es la confirmación. --------------------------------------------------------
 
+$('abrir-sos').onclick = () => $('hoja-sos').showModal()
 $('sos').onclick = async () => {
-  if (!confirm('¿Enviar una solicitud de ayuda al equipo de rescate?')) return
   const position = getTrackingState().lastPosition ?? nav.positions().at(-1) ?? null
+  const reason = $('hoja-sos').querySelector('form').elements.motivo.value
   sos = { status: 'pending' }
   render()
-  sos = await services.createIncident({ expeditionId: expedition.id, reason: $('motivo').value, position })
+  sos = await services.createIncident({ expeditionId: expedition.id, reason, position })
+  toast(sos.status === 'sent' ? 'SOS enviado' : 'SOS guardado: se enviará cuando haya señal')
   render()
 }
 
@@ -367,64 +437,103 @@ function syncText() {
   return `enviadas ${lastSync.sent} a las ${lastSync.at.toLocaleTimeString()}`
 }
 
+// Tarjeta de estado: nivel de riesgo (bajo/medio/alto), un dato grande y una línea de detalle.
+function statusCard(gps, status, open) {
+  const walkedText = `${km1(status.distanceM)} km · ${clock(status.elapsedS)}`
+  const back = status.backToRoute && `${Math.round(status.backToRoute.distanceM)} m hacia el ${compass(status.backToRoute.bearingDeg)}`
+  if (!open) {
+    return expedition?.status === 'finished'
+      ? ['neutro', 'Excursión finalizada', `${km1(status.distanceM)} km`, clock(status.elapsedS)]
+      : ['neutro', 'Listo para salir', route?.name ?? 'Elige una ruta', '']
+  }
+  if (gps.error) return ['medio', 'Sin GPS', label(gps.error), walkedText]
+  if (expedition.status === 'paused') return ['neutro', 'En pausa', route && status.remainingM !== null ? `Faltan ${km1(status.remainingM)} km` : `${km1(status.distanceM)} km`, walkedText]
+  if (!route) return ['neutro', 'Registrando', `${km1(status.distanceM)} km`, clock(status.elapsedS)]
+  if (status.deviation === 'alert') return ['alto', 'Fuera del sendero', back ?? '—', `Desde las ${new Date(status.deviatedSince).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`]
+  if (status.deviation === 'warning') return ['medio', 'Posible desvío', back ?? '—', 'Vuelve al sendero']
+  if (status.remainingM === null) return ['bajo', 'Buscando tu posición', '…', '']
+  return ['bajo', 'En el sendero', `Faltan ${km1(status.remainingM)} km`, walkedText]
+}
+
+function chip(icon, text, tone = '') {
+  const li = Object.assign(document.createElement('li'), { className: `seg-chip ${tone}` })
+  li.innerHTML = `<svg class="icon" aria-hidden="true"><use href="#i-${icon}"/></svg>`
+  li.append(text)
+  return li
+}
+
 function render() {
   const gps = getTrackingState()
   const status = nav.getStatus()
   const p = gps.lastPosition ?? nav.positions().at(-1)
-  const ago = p ? Math.round((Date.now() - Date.parse(p.recorded_at)) / 1000) : null
+  const open = Boolean(expedition && expedition.status !== 'finished')
+
+  const [level, title, datum, detail] = statusCard(gps, status, open)
+  $('estado').dataset.nivel = level
+  $('estado').classList.toggle('vivo', gps.status === 'tracking')
+  $('estado-etiqueta').textContent = title
+  $('estado-dato').textContent = datum
+  $('estado-detalle').textContent = detail
+
+  const chips = []
+  if (open && gps.signal) chips.push(chip('gps', gps.power === 'idle' ? 'Ahorro de batería' : SIGNAL[gps.signal], gps.signal === 'ok' ? '' : 'medio'))
+  if (!online) chips.push(chip('nube', 'Sin red', 'medio'))
+  else if (open && me && pending) chips.push(chip('nube', `${pending} por enviar`))
+  if (open && p?.battery_percent != null) chips.push(chip('bateria', `${p.battery_percent} %`, p.battery_percent <= 20 ? 'alto' : ''))
+  if (groupMarkers.size) chips.push(chip('grupo', `${groupMarkers.size} en el grupo`))
+  $('chips').replaceChildren(...chips)
+
+  // Filas de "Datos del GPS" (las pruebas e2e las leen por su título).
   const rows = [
     ['Excursión', expedition ? label(expedition.status) : 'sin iniciar'],
     ['GPS', `${label(gps.status)}${gps.signal ? ` · señal ${label(gps.signal)}` : ''}` +
       (gps.power === 'idle' ? ' · ahorro de batería: sin movimiento, comprueba cada minuto' : '')],
-    ['Error', gps.error ? label(gps.error) : '—'],
-    ['Conexión', online ? 'con red' : 'sin red (el GPS sigue funcionando)'],
-    ['Última ubicación', p ? `hace ${ago} s (${new Date(p.recorded_at).toLocaleTimeString()})` : '—'],
-    ['Posición', p ? `${p.latitude.toFixed(6)}, ${p.longitude.toFixed(6)} ± ${Math.round(p.accuracy_m)} m` : '—'],
-    ['Altitud', fixed(p?.altitude_m, 0, 'm')],
-    ['Velocidad', fixed(p?.speed_mps, 1, 'm/s')],
-    ['Rumbo', fixed(p?.heading_deg, 0, '°')],
-    ['Batería', p?.battery_percent === null || !p ? '—' : `${p.battery_percent} %`],
-    ['Recorrido', `${(status.distanceM / 1000).toFixed(2)} km en ${clock(status.elapsedS)}`],
-    ['Distancia a la ruta', route ? fixed(status.offRouteM, 0, 'm') : 'sin ruta'],
+    ['Recorrido', `${km(status.distanceM)} km en ${clock(status.elapsedS)}`],
     ['Estado en la ruta', route ? label(status.deviation) : '—'],
     ['Progreso en la ruta', status.alongM === null ? '—'
       : `${km(status.alongM)} de ${km(status.routeLengthM)} km (faltan ${km(status.remainingM)})`],
     ['Para volver a la ruta', status.deviation !== 'none' && status.backToRoute
       ? `${Math.round(status.backToRoute.distanceM)} m hacia el ${compass(status.backToRoute.bearingDeg)}` : '—'],
     ['Fuera del sendero desde', status.deviatedSince ? new Date(status.deviatedSince).toLocaleTimeString() : '—'],
+    ['Posición', p ? `${p.latitude.toFixed(6)}, ${p.longitude.toFixed(6)} ± ${Math.round(p.accuracy_m)} m` : '—'],
+    ['Altitud', fixed(p?.altitude_m, 0, 'm')],
     ['Pendientes de enviar', `${pending} posiciones`],
     ['Último envío', syncText()],
     ['Grupo', services ? `${groupMarkers.size} integrantes visibles en el mapa` : '—'],
   ]
-  $('datos').replaceChildren(...rows.flatMap(([term, value]) => {
-    const dd = Object.assign(document.createElement('dd'), { textContent: value })
-    if (term === 'Estado en la ruta') dd.className = status.deviation
-    return [Object.assign(document.createElement('dt'), { textContent: term }), dd]
-  }))
-  const open = expedition && expedition.status !== 'finished'
-  $('iniciar').disabled = open
-  $('ruta').disabled = open
-  $('pausar').disabled = gps.status !== 'tracking'
-  $('reanudar').disabled = !open || gps.status === 'tracking'
-  $('finalizar').disabled = !open
-  $('gpx').disabled = $('geojson').disabled = exporting || !nav.tracks().length
-  $('guardar-ruta').disabled = !nav.tracks().length || !me
+  $('datos').replaceChildren(...rows.flatMap(([term, value]) => [
+    Object.assign(document.createElement('dt'), { textContent: term }),
+    Object.assign(document.createElement('dd'), { textContent: value }),
+  ]))
+
+  // Solo se muestran los botones que sirven en este momento.
+  const tracks = nav.tracks().length > 0
+  $('campo-ruta').hidden = $('iniciar').hidden = open
+  $('pausar').hidden = gps.status !== 'tracking'
+  $('reanudar').hidden = !open || gps.status === 'tracking'
+  $('finalizar').hidden = !open
+  $('exportar').hidden = open || !tracks
+  $('gpx').disabled = $('geojson').disabled = exporting
+  $('guardar-ruta').hidden = !services || !me
   $('exp-id').textContent = expedition?.id ?? '—'
-  $('copiar').disabled = !expedition
-  $('unirse').disabled = open || !me
-  $('sos').disabled = !open
-  $('sos-estado').textContent = sos
-    ? `${SOS_LABELS[sos.status]}${sos.status === 'pending' && sos.last_error ? ` (${sos.last_error})` : ''}`
-    : ''
+  $('grupo').hidden = !services || !me
+  $('grupo-codigo').hidden = !open
+  $('abrir-unirse').hidden = open
+  $('abrir-sos').hidden = !services || !open
+  $('sos-panel').hidden = !sos
+  $('sos-estado').textContent = sos ? SOS_LABELS[sos.status] : ''
+  const step = SOS_STEPS.indexOf(sos?.status)
+  $('sos-pasos').querySelectorAll('li').forEach((li, i) => li.classList.toggle('hecho', i <= step))
 }
 setInterval(render, 1_000)
 
-if (!isSecureContext) $('aviso').textContent = 'El GPS solo funciona con HTTPS o en localhost. Abre esta página de forma segura.'
+if (!isSecureContext) $('aviso').textContent = 'El GPS solo funciona con HTTPS o en localhost.'
 
 if (services) {
-  for (const id of ['cuenta', 'grupo', 'sos-panel', 'guardar-ruta']) $(id).hidden = false
+  $('cuenta-tarjeta').hidden = false
   mountAccount($('cuenta'), services, user => {
     me = user
+    $('cuenta-titulo').hidden = Boolean(user)
     loadMyRoutes()
     followGroup()
     listenIncidents()
