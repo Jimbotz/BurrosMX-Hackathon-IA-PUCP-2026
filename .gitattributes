@@ -1,0 +1,4 @@
+# Archivos con sha256 fijado en models/registry.json o en la identidad del modelo (app/weather/manifiesto.py):
+# Git no debe convertir sus saltos de línea al hacer checkout (core.autocrlf en Windows), o el modelo no se activa.
+models/** -text
+modelo*.py -text
