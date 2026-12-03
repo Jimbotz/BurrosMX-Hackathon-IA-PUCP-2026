@@ -315,7 +315,7 @@ python3.13 -m venv ~/.venv-weather
 ## Ejecutar las pruebas
 
 ```bash
-cd app && python -m unittest discover -s tests/weather -p "test_*.py"   # 185 pruebas (fase 6B: 125 + 60 de test_modelos.py)
+cd app && python -m unittest discover -s tests/weather -p "test_*.py"   # 194 pruebas (125 + 69 de test_modelos.py; 9 añadidas en la fase 6C)
 ```
 
 ```bash
