@@ -1,40 +1,33 @@
-/* Tema «andino moderno». Se carga después del resto de hojas: redefine las variables que ya usan
-   estilos.css, andesguard.css y sar/*.css, y ajusta forma, tipografía y movimiento sin tocarlas.
-   Rojo, ámbar y verde (--alto, --medio, --bajo) se usan solo para niveles de riesgo. */
+/* Tema «andino moderno» con la paleta verde y crema de Senda. Se carga después del resto de hojas y ajusta
+   forma, tipografía y movimiento sin tocar estilos.css, andesguard.css ni sar/*.css. */
 :root {
-  --noche: #0d1b34;
-  --cordillera: #1b3563;
-  --cordillera2: #27497f;
-  --hielo: #eaf2f9;
+  /* Paleta de Senda (la misma de estilos.css), repetida aquí para las páginas que no cargan estilos.css. */
+  --green-dark: #103d32;
+  --green: #175343;
+  --green-light: #23705a;
+  --soft: #eaf0e5;
+  --accent: #f7e8cf;
+  --accent-ink: #67451b;
+  --paper: #f8f7f1;
+  --white: #fffef9;
+  --ink: #172d24;
+  --line: #dce1d6;
+  --muted: #4f6358;
   --chacra: #2e8b57;
   --tierra: #a8692f;
-  --bg: #f3f6f9;
-  --card: #ffffff;
-  --text: #0f1b2d;
-  --line: #e3e9f0;
-  --muted: #5d6b7e;
+  /* Rojo, ámbar y verde solo para niveles de riesgo. */
   --alto: #e5484d;
   --medio: #f59f0a;
   --medio-texto: #3b2600;
   --bajo: #2fa36b;
   --curva: cubic-bezier(.2, .8, .2, 1);
-  --sombra: 0 1px 2px #0f1b2d0f, 0 8px 24px #0f1b2d0f;
+  --sombra: 0 1px 2px #172d240f, 0 8px 24px #172d240f;
   --fuente: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-
-  /* Variables existentes de la app, con la paleta nueva. */
-  --ink: var(--text);
-  --green: var(--cordillera);
-  --green-dark: var(--noche);
-  --paper: var(--bg);
-  --white: var(--card);
-  --soft: var(--hielo);
-  --accent: var(--hielo);
-  --accent-ink: var(--cordillera);
   --round: 20px;
 
   /* Cordillera con picos nevados: con suelo (cabecera) y sin suelo (tarjetas oscuras). */
-  --sierra: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 60' preserveAspectRatio='none'%3E%3Cpath fill='%2327497f' d='M0 44 40 22l30 12 40-24 40 20 40-14 40 16 40-24 40 20 40-10 50 16v26H0z'/%3E%3Cpath fill='%23fff' d='m110 10-8 5 5-1 3 3 4-3 4 1zm160-2-8 5 5-1 3 3 4-3 4 1z'/%3E%3Cpath fill='%231b3563' d='m0 50 30-14 30 10 35-22 35 20 40-14 40 18 40-22 40 20 40-12 40 12 30-6v20H0z'/%3E%3Cpath fill='%23fff' d='m95 24-8 5 5-1 3 3 4-3 4 1zm155 2-8 5 5-1 3 3 4-3 4 1zm-80 4-6 4 6-1 6 1z'/%3E%3Cpath fill='%23f3f6f9' d='M0 56q100-6 200-1t200-1v6H0z'/%3E%3C/svg%3E");
-  --sierra-sola: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 60' preserveAspectRatio='none'%3E%3Cpath fill='%2327497f' d='M0 44 40 22l30 12 40-24 40 20 40-14 40 16 40-24 40 20 40-10 50 16v26H0z'/%3E%3Cpath fill='%23fff' d='m110 10-8 5 5-1 3 3 4-3 4 1zm160-2-8 5 5-1 3 3 4-3 4 1z'/%3E%3Cpath fill='%231b3563' d='m0 50 30-14 30 10 35-22 35 20 40-14 40 18 40-22 40 20 40-12 40 12 30-6v20H0z'/%3E%3Cpath fill='%23fff' d='m95 24-8 5 5-1 3 3 4-3 4 1zm155 2-8 5 5-1 3 3 4-3 4 1zm-80 4-6 4 6-1 6 1z'/%3E%3C/svg%3E");
+  --sierra: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 60' preserveAspectRatio='none'%3E%3Cpath fill='%2323705a' d='M0 44 40 22l30 12 40-24 40 20 40-14 40 16 40-24 40 20 40-10 50 16v26H0z'/%3E%3Cpath fill='%23fff' d='m110 10-8 5 5-1 3 3 4-3 4 1zm160-2-8 5 5-1 3 3 4-3 4 1z'/%3E%3Cpath fill='%23175343' d='m0 50 30-14 30 10 35-22 35 20 40-14 40 18 40-22 40 20 40-12 40 12 30-6v20H0z'/%3E%3Cpath fill='%23fff' d='m95 24-8 5 5-1 3 3 4-3 4 1zm155 2-8 5 5-1 3 3 4-3 4 1zm-80 4-6 4 6-1 6 1z'/%3E%3Cpath fill='%23f8f7f1' d='M0 56q100-6 200-1t200-1v6H0z'/%3E%3C/svg%3E");
+  --sierra-sola: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 60' preserveAspectRatio='none'%3E%3Cpath fill='%2323705a' d='M0 44 40 22l30 12 40-24 40 20 40-14 40 16 40-24 40 20 40-10 50 16v26H0z'/%3E%3Cpath fill='%23fff' d='m110 10-8 5 5-1 3 3 4-3 4 1zm160-2-8 5 5-1 3 3 4-3 4 1z'/%3E%3Cpath fill='%23175343' d='m0 50 30-14 30 10 35-22 35 20 40-14 40 18 40-22 40 20 40-12 40 12 30-6v20H0z'/%3E%3Cpath fill='%23fff' d='m95 24-8 5 5-1 3 3 4-3 4 1zm155 2-8 5 5-1 3 3 4-3 4 1zm-80 4-6 4 6-1 6 1z'/%3E%3C/svg%3E");
 
   font: 400 15px/1.5 var(--fuente);
 }
@@ -48,16 +41,16 @@ h1 { font-size: clamp(1.75rem, 5vw, 2.4rem); letter-spacing: -.03em; }
 h2 { font-size: clamp(1.25rem, 3.4vw, 1.6rem); letter-spacing: -.02em; }
 h3 { font-size: 1.1rem; font-weight: 700; letter-spacing: -.01em; }
 .eyebrow { font-size: 12px; font-weight: 600; letter-spacing: .06em; color: var(--muted); }
-.ag-eyebrow { font-size: 12px; font-weight: 600; letter-spacing: .06em; color: #b8c9e4; }
+.ag-eyebrow { font-size: 12px; font-weight: 600; letter-spacing: .06em; color: #cfe3c9; }
 
 /* El foco del teclado se ve solo con teclado; los títulos que reciben foco al navegar no se marcan. */
-:focus-visible { outline: 3px solid var(--cordillera2); outline-offset: 3px; }
+:focus-visible { outline: 3px solid var(--green-light); outline-offset: 3px; }
 [tabindex="-1"]:focus-visible { outline: none; }
 
 /* Arriba, la noche andina. */
 .site-header {
   position: relative; border: 0; color: #fff; padding-bottom: 34px;
-  background: var(--sierra) bottom / 100% 40px no-repeat, var(--noche);
+  background: var(--sierra) bottom / 100% 40px no-repeat, var(--green-dark);
 }
 .site-header .logo, .site-header .header-location { color: #fff; }
 .logo { font-size: 1.25rem; font-weight: 750; letter-spacing: -.02em; }
@@ -65,26 +58,26 @@ h3 { font-size: 1.1rem; font-weight: 700; letter-spacing: -.01em; }
 .header-inner { min-height: 60px; }
 
 /* Abajo, el día: tarjetas blancas sin bordes duros. */
-body { background: var(--bg); }
+body { background: var(--paper); }
 .route-card, .panel, .empty, .ag-profile-card, .ag-stat, .ag-selected-mission, .ag-model-info, .hero, .rank-card {
-  border-color: transparent; border-radius: 20px; background: var(--card); box-shadow: var(--sombra);
+  border-color: transparent; border-radius: 20px; background: var(--white); box-shadow: var(--sombra);
 }
-.rank-card.rank-worst { background: var(--card); }
-.rank-why, .rank-empty { background: var(--hielo); border-radius: 14px; }
+.rank-card.rank-worst { background: var(--white); }
+.rank-why, .rank-empty { background: var(--soft); border-radius: 14px; }
 .site-footer { border-top: 0; }
 
 /* Tarjetas oscuras: intro de perfiles y de AndesSAR. */
 .ag-welcome, .ag-sar-hero {
-  background: var(--sierra-sola) bottom / 100% 48px no-repeat, linear-gradient(160deg, var(--noche), var(--cordillera));
+  background: var(--sierra-sola) bottom / 100% 48px no-repeat, linear-gradient(160deg, var(--green-dark), var(--green));
   border-radius: 20px; box-shadow: var(--sombra); padding-bottom: 64px;
 }
 .ag-welcome h1, .ag-sar-hero h1 { font-size: 32px; letter-spacing: -.03em; margin-bottom: .6rem; }
-.ag-description, .ag-sar-hero p:not(.ag-eyebrow) { color: #d4def0; font-size: 15px; }
+.ag-description, .ag-sar-hero p:not(.ag-eyebrow) { color: #e6efe0; font-size: 15px; }
 .ag-model-tag { border-radius: 99px; border-color: #ffffff40; color: #fff; }
-.ag-stat strong { color: var(--text); }
-.ag-action-number { background: var(--hielo); color: var(--cordillera); }
-.ag-sar-button { background: var(--noche); color: #fff; }
-.ag-sar-button:hover { background: var(--cordillera); }
+.ag-stat strong { color: var(--ink); }
+.ag-action-number { background: var(--soft); color: var(--green); }
+.ag-sar-button { background: var(--green-dark); color: #fff; }
+.ag-sar-button:hover { background: var(--green); }
 .ag-profile-label, .ag-sar-label { color: var(--muted); }
 
 /* Selector de perfiles: intro sin foto y opciones grandes de toda la fila. */
@@ -94,51 +87,51 @@ body { background: var(--bg); }
 .ag-profile-grid { grid-template-columns: minmax(0, 1fr); gap: .75rem; margin-top: .9rem; }
 .ag-profile-option {
   flex-direction: row; align-items: center; gap: .9rem; padding: .7rem .9rem .7rem .7rem;
-  color: var(--text); text-decoration: none; border: 2px solid transparent;
+  color: var(--ink); text-decoration: none; border: 2px solid transparent;
   transition: transform .2s var(--curva), border-color .2s;
 }
-.ag-profile-option:hover { border-color: var(--hielo); }
+.ag-profile-option:hover { border-color: var(--soft); }
 .ag-profile-option:active { transform: scale(.98); }
 .ag-profile-option .ag-profile-image { width: 76px; height: 76px; aspect-ratio: 1; border-radius: 14px; flex: none; }
 .ag-profile-option .ag-profile-content { padding: 0; gap: .1rem; }
 .ag-profile-option .ag-profile-label { font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
 .ag-profile-title { font-size: 1.15rem; font-weight: 750; letter-spacing: -.02em; }
 .ag-profile-text { color: var(--muted); font-size: 14px; }
-.ag-profile-option > .icon { color: var(--cordillera); margin-left: auto; }
-.ag-model-info { justify-content: center; padding: 1.1rem; margin-top: .9rem; background: var(--card); }
-.ag-resolution strong { font-size: 1.9rem; font-weight: 800; letter-spacing: -.03em; color: var(--cordillera); }
+.ag-profile-option > .icon { color: var(--green); margin-left: auto; }
+.ag-model-info { justify-content: center; padding: 1.1rem; margin-top: .9rem; background: var(--white); }
+.ag-resolution strong { font-size: 1.9rem; font-weight: 800; letter-spacing: -.03em; color: var(--green); }
 .ag-resolution > span { color: var(--chacra); font-size: 1.4rem; }
 
 /* Botones, chips y campos. */
 .button, .icon-button { border-radius: 14px; font-weight: 650; transition: transform .2s var(--curva), background .2s; }
 .button:active, .icon-button:active, .bottom-nav a:active, .map-toggle button:active { transform: scale(.96); }
-.primary { background: var(--cordillera); }
-.primary:hover { background: var(--cordillera2); }
-.secondary, .icon-button { background: var(--hielo); color: var(--cordillera); border-color: transparent; }
-.secondary:hover, .icon-button:hover { background: #dce9f5; }
+.primary { background: var(--green); }
+.primary:hover { background: var(--green-light); }
+.secondary, .icon-button { background: var(--soft); color: var(--green); border-color: transparent; }
+.secondary:hover, .icon-button:hover { background: #dde8d6; }
 .difficulty, .ag-model-tag, .chip { border-radius: 99px; }
 .field select, input, select, textarea { border-radius: 12px; }
-input:focus, select:focus, textarea:focus { border-color: var(--cordillera2); }
-.map-toggle { background: var(--hielo); border: 0; border-radius: 14px; padding: 3px; }
-.map-toggle button { border-radius: 11px; color: var(--cordillera); transition: background .25s var(--curva); }
-.map-toggle button[aria-pressed="true"] { background: var(--card); box-shadow: var(--sombra); }
+input:focus, select:focus, textarea:focus { border-color: var(--green-light); }
+.map-toggle { background: var(--soft); border: 0; border-radius: 14px; padding: 3px; }
+.map-toggle button { border-radius: 11px; color: var(--green); transition: background .25s var(--curva); }
+.map-toggle button[aria-pressed="true"] { background: var(--white); box-shadow: var(--sombra); }
 .map-toggle button:hover { background: #ffffff99; }
-.leaflet-bar a { color: var(--cordillera); }
-.regional-label, .regional-pin, .map-pin, .way-key { background: var(--cordillera); }
+.leaflet-bar a { color: var(--green); }
+.regional-label, .regional-pin, .map-pin, .way-key { background: var(--green); }
 
 /* Barra inferior flotante de vidrio. */
 body { padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
 html { scroll-padding-bottom: calc(110px + env(safe-area-inset-bottom, 0px)); }
 .bottom-nav {
   inset: auto 12px calc(12px + env(safe-area-inset-bottom, 0px)); padding: 6px 0; border: 0; border-radius: 22px;
-  background: #ffffffeb; -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); box-shadow: 0 1px 2px #0f1b2d14, 0 10px 30px #0f1b2d24;
+  background: #ffffffeb; -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); box-shadow: 0 1px 2px #172d2414, 0 10px 30px #172d2424;
 }
 .bottom-nav .bottom-inner { width: calc(100% - 12px); }
 .bottom-nav a { border-radius: 16px; min-height: 52px; font-weight: 600; font-size: 12px; transition: transform .2s var(--curva), background .2s; }
-.bottom-nav a:hover, .bottom-nav a[aria-current] { color: var(--cordillera); background: var(--hielo); }
+.bottom-nav a:hover, .bottom-nav a[aria-current] { color: var(--green); background: var(--soft); }
 
-/* Avisos del prototipo: sobrios, sin color de riesgo. */
-.ag-notice { background: var(--hielo); color: var(--cordillera); border-radius: 16px; }
+/* Avisos del prototipo: crema, sin color de riesgo. */
+.ag-notice { background: var(--accent); color: var(--accent-ink); border-radius: 16px; }
 
 /* Movimiento: cada pantalla sube y aparece; las listas, escalonadas. */
 @keyframes sube { from { opacity: 0; transform: translateY(12px); } }

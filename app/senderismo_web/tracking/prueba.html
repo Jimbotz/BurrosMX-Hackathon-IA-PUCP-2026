@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0d1b34">
+<meta name="theme-color" content="#103d32">
 <title>Seguimiento · Senda</title>
 <link rel="stylesheet" href="../vendor/leaflet.css">
 <link rel="stylesheet" href="../tema.css">
@@ -205,9 +205,9 @@ const groupMarkers = new Map()
 
 const map = L.map('mapa').setView([-9.3, -77.5], 9)
 let overlay = null
-const planned = L.polyline([], { color: '#a8692f', weight: 4, dashArray: '7 5' }).addTo(map)
-const walked = L.polyline([], { color: '#27497f', weight: 4 }).addTo(map)
-const here = L.circle([0, 0], { radius: 0, color: '#27497f' })
+const planned = L.polyline([], { color: '#965018', weight: 4, dashArray: '7 5' }).addTo(map)
+const walked = L.polyline([], { color: '#1f5fbf', weight: 4 }).addTo(map)
+const here = L.circle([0, 0], { radius: 0, color: '#1f5fbf' })
 const wayBack = L.polyline([], { color: '#e5484d', weight: 3, dashArray: '2 6' }).addTo(map)
 let lastDeviation = 'none'
 const latLngs = track => track.map(([lon, lat]) => [lat, lon])
