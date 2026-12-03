@@ -83,7 +83,7 @@ function catalog(onlySaved) {
     </section>`
     return
   }
-  main.innerHTML = `${heading('Rutas de Áncash', 'Elige un destino para ver su sendero y sus variantes cartografiadas.', '01 / Elige un sendero')}
+  main.innerHTML = `${heading('Rutas de Áncash')}
     <section class="catalog catalog-only" aria-label="Destinos">
       <p class="route-count">${list.length} destinos · Ida y vuelta</p>
       <div class="cards">${list.map(routeCard).join('')}</div>
@@ -93,9 +93,8 @@ function catalog(onlySaved) {
 function home() {
   main.innerHTML = `<section class="hero" aria-labelledby="page-title">
     <div class="hero-copy">
-      <p class="eyebrow">${icon('pin')} Áncash, Perú</p>
       <h1 id="page-title" tabindex="-1">Explora a tu ritmo.</h1>
-      <p class="hero-description">Encuentra un sendero en los Andes y compara horarios con el pronóstico de montaña de BurrosMX.</p>
+      <p class="hero-description">Elige un sendero y la mejor hora para salir.</p>
       <div class="hero-actions">
         <a class="button primary" href="#ventanas">Comparar hoy ${icon('arrow')}</a>
         <a class="button secondary" href="#rutas">Explorar rutas</a>
@@ -129,7 +128,7 @@ function detail(route, planning, regional) {
     <div class="route-layout">
       <section class="map-panel panel" aria-labelledby="map-title" data-regional="${regional}">
         <div class="panel-header">
-          <div><p class="eyebrow">02 / Revisa el recorrido</p><h2 id="map-title">Mapa del sendero</h2></div>
+          <div><h2 id="map-title">Mapa del sendero</h2></div>
           <div class="map-tools">
             <div class="map-toggle" role="group" aria-label="Vista del mapa">
               <button data-action="map-3d" aria-pressed="${mapMode === '3d'}">3D</button>
@@ -168,6 +167,7 @@ function detail(route, planning, regional) {
         <button class="button primary plan-cta" data-action="planner" aria-controls="pronostico" aria-expanded="false">
           ${icon('cloud')} Planear con el clima ${icon('arrow')}
         </button>
+        <a class="button secondary track-cta" href="tracking/prueba.html#${route.id}">${icon('target')} Seguir con GPS y SOS</a>
         <a class="official" href="${route.official}" target="_blank" rel="noopener">Consultar acceso al sendero ${icon('up')}</a>
       </section>
     </div>
@@ -184,7 +184,7 @@ function detail(route, planning, regional) {
     </details>
     <section id="pronostico" class="planner panel" hidden aria-labelledby="weather-title">
       <div class="panel-header">
-        <div><p class="eyebrow">03 / Compara horarios</p><h2 id="weather-title" tabindex="-1">Planea tu salida</h2></div>
+        <div><h2 id="weather-title" tabindex="-1">Planea tu salida</h2></div>
         <button class="button secondary close-planner" data-action="close">Cerrar</button>
       </div>
       <div class="weather-body">
@@ -327,7 +327,7 @@ function profilePoint(input) {
 function compose(routeId) {
   const all = [...routes.values()]
   main.innerHTML = `<a class="back-link" href="#planificador/${routeId}">${icon('back')} Planificador</a>
-    ${heading('Combinar rutas', 'Explora toda la zona, coloca varias caminatas en un plan o conecta puntos del mismo sendero.', 'Planificador de rutas')}
+    ${heading('Combinar rutas', 'Varias caminatas en un plan o puntos del mismo sendero.')}
     <div id="compose">${composerMarkup(all)}</div>`
   const active = request = new AbortController()
   mountComposer(main.querySelector('#compose'), all, routeId, active.signal)
@@ -442,19 +442,19 @@ function expedition(route, params) {
 }
 
 const sections = [
-  ['meteo', 'Explorador meteo', 'Temperatura, humedad y viento en cada punto de la ruta.', 'cloud'],
-  ['comparar', 'GFS vs. IA', 'Compara las dos resoluciones al mismo lugar y hora.', 'layers'],
-  ['expediciones', 'Expediciones', 'Vuelve a los trazados que guardaste en este dispositivo.', 'bookmark'],
-  ['modelo', 'Acerca del modelo', 'Consulta qué datos usa BurrosMX y cómo calcula el pronóstico.', 'info'],
+  ['meteo', 'Explorador meteo', 'Clima en cada punto de la ruta', 'cloud'],
+  ['comparar', 'GFS vs. IA', '27 km frente a 3 km', 'layers'],
+  ['expediciones', 'Expediciones', 'Tus rutas guardadas', 'bookmark'],
+  ['modelo', 'Acerca del modelo', 'Cómo se calcula el pronóstico', 'info'],
 ]
 
 function more() {
-  main.innerHTML = `${heading('Más secciones', 'Explora el pronóstico, el modelo y tus rutas guardadas.', 'Senda')}
-    <div class="section-links">${sections.map(([id, name, copy, symbol]) => `
+  main.innerHTML = `${heading('Más secciones')}
+    <div class="section-links">
+    <a href="tracking/prueba.html" class="panel"><span class="section-link-icon">${icon('target')}</span>
+    <div><h2>Seguimiento GPS</h2><p>Avisos de desvío y SOS</p></div>${icon('arrow')}</a>${sections.map(([id, name, copy, symbol]) => `
     <a href="#${id}" class="panel"><span class="section-link-icon">${icon(symbol)}</span>
-    <div><h2>${name}</h2><p>${copy}</p></div>${icon('arrow')}</a>`).join('')}
-    <a href="tracking/prueba.html" class="panel"><span class="section-link-icon">${icon('route')}</span>
-    <div><h2>Seguimiento GPS</h2><p>Prueba el registro de un recorrido y su exportación.</p></div>${icon('arrow')}</a></div>`
+    <div><h2>${name}</h2><p>${copy}</p></div>${icon('arrow')}</a>`).join('')}</div>`
 }
 
 function model() {
@@ -471,7 +471,7 @@ function model() {
 }
 
 function windows() {
-  main.innerHTML = `${heading('Ventanas de salida', 'Compara qué caminata tiene la menor exposición estimada hoy y cuál enfrenta condiciones menos favorables.', 'Pronóstico de montaña')}
+  main.innerHTML = `${heading('Ventanas de salida', 'La caminata con menos frío y viento.')}
     <section id="ranking-global" class="panel sectional-panel">
       ${sourceField('ventanas-fuente')}<p role="status" class="weather-status"></p><div data-ranking></div>
     </section>`
@@ -481,9 +481,7 @@ function windows() {
 
 function explorer(route, compare) {
   main.innerHTML = `${heading(compare ? 'GFS vs. IA' : 'Explorador meteo',
-      compare ? 'Consulta las diferencias entre GFS y BurrosMX a la misma hora y punto.' :
-        'Revisa condiciones estimadas en puntos reales del sendero y selecciona la hora de paso.',
-      'Pronóstico de montaña')}
+      compare ? 'El mismo punto y hora a 27 km y a 3 km.' : 'Toca un punto del sendero.')}
     <div class="explorer-layout">
       <section class="panel map-panel" aria-label="Mapa meteorológico">
         <div class="panel-header"><h2>${route.name}</h2></div>
@@ -492,7 +490,7 @@ function explorer(route, compare) {
           ${compare ? '<div id="mapa-ia" aria-hidden="true"></div><div class="reveal-divider" aria-hidden="true"></div><span class="reveal-gfs">GFS · 27 km</span><span class="reveal-ia">IA · 3 km</span>' : ''}
         </div>
         ${compare ? `<div class="reveal-control"><label for="model-reveal">Desliza para comparar GFS e IA</label><input id="model-reveal" type="range" min="12" max="88" value="50"></div>` : ''}
-        <p class="map-legend">${compare ? 'Misma escala de color para ambas estimaciones.' : 'Toca un punto para consultar sus condiciones.'}</p></section>
+        ${compare ? '<p class="map-legend">Misma escala de color en ambas.</p>' : ''}</section>
       <section id="explorer" class="panel sectional-panel" aria-label="Pronóstico del sendero">
         <div class="field"><label for="explorer-destino">Destino</label><select id="explorer-destino">${optionsFor(destinations(), route.areaId)}</select></div>
         ${sourceField('explorer-fuente')}<p role="status" class="weather-status"></p><div data-explorer></div>

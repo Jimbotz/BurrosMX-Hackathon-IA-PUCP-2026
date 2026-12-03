@@ -143,3 +143,16 @@ main > * { animation: sube .4s var(--curva) both; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* Explicaciones de método y límites: a un toque, cerradas por defecto. */
+.ag-limits, .rank-method { margin-top: .8rem; }
+.ag-limits summary, .rank-method summary { cursor: pointer; font-weight: 650; color: var(--green); }
+.ag-limits p, .rank-method p { margin: .5rem 0 0; }
+
+/* Explorador meteo: el dato primero y grande; los controles después. */
+#explorer .readings { margin-bottom: 1rem; }
+#explorer .readings dd { font-size: 1.6rem; font-weight: 800; letter-spacing: -.02em; }
+
+/* Ficha de ruta: el seguimiento con SOS a la vista, debajo de «Planear con el clima». */
+.track-cta { width: 100%; justify-content: center; margin-top: .6rem; }
+.weather-status:empty { display: none; }

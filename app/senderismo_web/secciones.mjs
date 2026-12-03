@@ -55,7 +55,7 @@ export const optionsFor = (routes, selected) => routes.map(route =>
 ).join('')
 
 export const heading = (title, copy, eyebrow) => `<header class="section-title">
-  <p class="eyebrow">${eyebrow}</p><h1 id="page-title" tabindex="-1">${title}</h1><p>${copy}</p>
+  ${eyebrow ? `<p class="eyebrow">${eyebrow}</p>` : ''}<h1 id="page-title" tabindex="-1">${title}</h1>${copy ? `<p>${copy}</p>` : ''}
 </header>`
 
 function why(best, worst) {
@@ -112,7 +112,7 @@ export function mountRanking(root, candidates, signal, scoped = false) {
       ${unavailable.length ? `<details class="no-windows"><summary>${unavailable.length} ${unavailable.length === 1 ? 'opción sin horario' : 'opciones sin horario'}</summary>
         <ul>${unavailable.map(route => `<li>${scoped ? route.wayName : route.name} · necesita ${elapsed(route.minutes)} para ida y vuelta.</li>`).join('')}</ul></details>` : ''}
       ${!worst && current === today && next ? '<button class="button secondary next-day">Ver horarios de mañana</button>' : ''}
-      <p class="small-note">Cada opción se compara en su mejor horario disponible. Se pide partir desde las 06:00 y terminar hasta las 17:00, hora de Perú. El índice suma los grados por debajo de 8 °C y el viento máximo dividido entre 5. La lluvia, los rayos y las ráfagas quedan fuera del modelo.</p>`
+      <details class="small-note rank-method"><summary>¿Cómo se compara?</summary><p>Cada opción se compara en su mejor horario disponible. Se pide partir desde las 06:00 y terminar hasta las 17:00, hora de Perú. El índice suma los grados por debajo de 8 °C y el viento máximo dividido entre 5. La lluvia, los rayos y las ráfagas quedan fuera del modelo.</p></details>`
     result.querySelector('.next-day')?.addEventListener('click', () => {
       dateInput.value = next.value
       render()
@@ -141,7 +141,7 @@ export function mountRanking(root, candidates, signal, scoped = false) {
     current = mode === 'vivo' ? today : availableDates[0]
     const notice = data.find(entry => entry.data.meta.aviso)?.data.meta.aviso
     status.textContent = [
-      mode === 'historico' ? 'Ejemplo de julio de 2024.' : notice || 'Pronóstico en vivo · hora de Perú.',
+      mode === 'historico' ? 'Ejemplo de julio de 2024.' : notice,
       data.length < answers.length ? `Datos disponibles para ${data.length} de ${answers.length} opciones.` : ''
     ].filter(Boolean).join(' ')
     content.innerHTML = `<label class="field" for="${root.id}-dia">Día de salida
@@ -175,7 +175,7 @@ function modelChart(data, index, variable) {
       <path d="M0 5H100M0 20H100M0 37H100" stroke="#d0ded0" stroke-width=".3"/>
       <polyline points="${points(lines[0])}" fill="none" stroke="#86511d" stroke-width="2" vector-effect="non-scaling-stroke"/>
       <polyline points="${points(lines[1])}" fill="none" stroke="#17644a" stroke-width="2" vector-effect="non-scaling-stroke"/>
-    </svg></div><p class="small-note">Serie de 72 h · verde IA · ocre GFS. Consulta el selector de hora para leer los valores exactos.</p>`
+    </svg></div><p class="small-note">72 h · verde IA · ocre GFS</p>`
 }
 
 export function mountExplorer(root, route, signal, mapValues, compare) {
@@ -203,14 +203,14 @@ export function mountExplorer(root, route, signal, mapValues, compare) {
       const data = await fetchForecast(route.id, mode, signal)
       if (signal.aborted || id !== generation) return
       status.textContent = data.meta.aviso || `${data.meta.fuente} · ${dateLabel(data.meta.horas[0].slice(0, 10))}`
-      result.innerHTML = `<div class="schedule-controls">
+      result.innerHTML = `<div class="readings" aria-live="polite"></div><div class="meteo-plot"></div><div class="schedule-controls">
         <label for="variable">Variable<select id="variable">${Object.entries(variables).map(([key, item]) => `<option value="${key}">${item.label}</option>`).join('')}</select></label>
         <label for="meteo-hora">Hora en Perú<select id="meteo-hora">${data.meta.horas.map((hour, i) => `<option value="${i}">${hour.slice(8, 10)}/${hour.slice(5, 7)} · ${timeLabel(hour)}</option>`).join('')}</select></label>
         <label for="meteo-punto">Punto del sendero<select id="meteo-punto">${data.puntos.map((point, i) => `<option value="${i}">${n.format(point[3] / 1000)} km · ${n.format(point[2])} m</option>`).join('')}</select></label>
         </div><div class="timeline">
           <button class="button secondary timeline-play">Reproducir</button>
           <div><label for="meteo-range">Línea de tiempo</label><input type="range" id="meteo-range" min="0" max="${data.meta.horas.length - 1}" value="0"></div>
-        </div><div class="readings" aria-live="polite"></div><div class="meteo-plot"></div>`
+        </div>`
       const hour = result.querySelector('#meteo-hora')
       const point = result.querySelector('#meteo-punto')
       const range = result.querySelector('#meteo-range')

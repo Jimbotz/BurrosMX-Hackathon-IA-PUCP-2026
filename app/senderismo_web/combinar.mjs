@@ -33,7 +33,6 @@ export function composerMarkup(routes) {
       <details class="panel compose-card" open>
         <summary>1. Organizar varias caminatas</summary>
         <div class="compose-body">
-          <p>Agrega rutas como etapas. Entre destinos separados, planifica el traslado por separado.</p>
           <form id="stage-form" class="compose-form">
             <div class="field"><label for="stage-route">Ruta que vas a agregar</label><select id="stage-route">${names}</select></div>
             <button class="button primary">Agregar etapa</button>

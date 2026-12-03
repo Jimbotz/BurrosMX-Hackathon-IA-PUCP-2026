@@ -560,6 +560,9 @@ if (saved) {
   await refreshSos()
   followGroup()
   $('aviso').textContent = `Excursión recuperada con ${positions.length} posiciones. Pulsa Reanudar para seguir.`
+} else if (location.hash.length > 1) {
+  // Desde la ficha de una ruta (prueba.html#laguna69): la ruta llega elegida.
+  showRoute(decodeURIComponent(location.hash.slice(1)))
 }
 render()
 </script>
