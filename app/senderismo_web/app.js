@@ -120,10 +120,11 @@ function detail(route, planning, regional) {
       <label for="plan-destino">Destino</label><select id="plan-destino">${optionsFor(destinations(), route.areaId)}</select></div>
       <a class="button secondary" href="#combinar/${route.id}">${icon('route')} Combinar rutas</a></div>` : `<a class="back-link" href="#rutas">${icon('back')} Todas las rutas</a>`}
     <header class="route-heading">
-      <div><p class="eyebrow">${icon('pin')} ${route.area}</p><h1 id="page-title" tabindex="-1">${route.name}</h1></div>
-      <button class="button secondary save-button" aria-pressed="${saved.has(route.id)}" data-action="save">
-        ${icon('bookmark')} Guardar ruta
-      </button>
+      <div><p class="eyebrow">${icon('pin')} ${route.area}</p>
+        <div class="route-title"><h1 id="page-title" tabindex="-1">${route.name}</h1>
+          <button class="icon-button save-button" aria-pressed="${saved.has(route.id)}" data-action="save" aria-label="Guardar ruta">
+            ${icon('bookmark')}
+          </button></div></div>
     </header>
     <div class="route-layout">
       <section class="map-panel panel" aria-labelledby="map-title" data-regional="${regional}">

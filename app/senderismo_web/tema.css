@@ -156,3 +156,17 @@ main > * { animation: sube .4s var(--curva) both; }
 /* Ficha de ruta: el seguimiento con SOS a la vista, debajo de «Planear con el clima». */
 .track-cta { width: 100%; justify-content: center; margin-top: .6rem; }
 .weather-status:empty { display: none; }
+
+/* Ficha de ruta: guardar es un círculo junto al nombre; la etiqueta aparece al pasar el mouse o con el teclado. */
+.route-title { display: flex; align-items: center; gap: .9rem; }
+.save-button { position: relative; flex: none; width: 48px; height: 48px; padding: 0; border-radius: 50%; display: grid; place-items: center; }
+.save-button[aria-pressed="true"] { background: var(--green); color: #fff; }
+.save-button[aria-pressed="true"] .icon { fill: currentColor; }
+.save-button::after {
+  content: 'Guardar ruta'; position: absolute; left: 50%; translate: -50% 0; top: calc(100% + 8px); z-index: 5; white-space: nowrap;
+  padding: 6px 12px; border-radius: 99px; background: var(--green-dark); color: #fff; font-size: 13px; font-weight: 600;
+  opacity: 0; transform: translateY(-4px); pointer-events: none; transition: opacity .2s, transform .2s var(--curva);
+}
+.save-button[aria-pressed="true"]::after { content: 'Ruta guardada'; }
+.save-button:hover::after, .save-button:focus-visible::after { opacity: 1; transform: none; }
+.route-title h1 { min-width: 0; }
