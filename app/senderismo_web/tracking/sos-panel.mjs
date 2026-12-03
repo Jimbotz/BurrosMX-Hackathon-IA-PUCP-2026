@@ -23,6 +23,7 @@ const n0 = v => Math.round(v)
 
 // options.baseLayer(L) → capa base del mapa; options.bounds → encuadre inicial (si no, la Cordillera Blanca).
 export function mountSosPanel(root, { L = globalThis.L, baseLayer, bounds } = {}) {
+  root.classList.add('sos-panel')
   root.innerHTML = `
     <section id="sos-cuenta" class="sos-cuenta" aria-label="Cuenta"></section>
     <p id="sos-aviso" class="sos-aviso" role="status"></p>
