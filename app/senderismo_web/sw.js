@@ -1,4 +1,4 @@
-const CACHE = 'senda-andesguard-fusion-v5'
+const CACHE = 'senda-andesguard-fusion-v6'
 
 const STATIC = [
   './',
@@ -55,6 +55,7 @@ const STATIC = [
   'services/routes.mjs',
   'services/supabase.mjs',
   'services/sync.mjs',
+  'services/weather.mjs',
   'vendor/supabase.js',
 
   // PWA
