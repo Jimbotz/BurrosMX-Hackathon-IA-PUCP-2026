@@ -41,7 +41,7 @@ export function renderSarHome(container) {
 
 // SOS enviados desde Senda (Supabase, tiempo real). Devuelve la función que desmonta el panel y su mapa.
 export function renderSarSos(container) {
-  container.innerHTML = `<section class="ag-sar-page"><p class="eyebrow">ANDESSAR · SOS DE SENDERISTAS</p><h1 id="page-title" tabindex="-1">SOS recibidos</h1><div id="ag-sos"></div></section>${notice}`
+  container.innerHTML = `<section class="ag-sar-page"><h1 id="page-title" tabindex="-1">SOS recibidos</h1><div id="ag-sos"></div></section>`
   const [west, south, east, north] = REGION
   const bounds = L.latLngBounds([south, west], [north, east])
   return mountSosPanel(container.querySelector('#ag-sos'), {
@@ -52,16 +52,16 @@ export function renderSarSos(container) {
 }
 
 export function renderSarMissions(container) {
-  container.innerHTML = `<section class="ag-sar-page"><p class="eyebrow">ANDESSAR · GESTIÓN LOCAL</p><h1 id="page-title" tabindex="-1">Misiones SAR</h1><button id="ag-create-mission" type="button" class="button primary">+ Nueva misión</button><section id="ag-missions" class="ag-missions" aria-label="Gestión de misiones"></section></section>${notice}`
+  container.innerHTML = `<section class="ag-sar-page"><h1 id="page-title" tabindex="-1">Misiones SAR</h1><button id="ag-create-mission" type="button" class="button primary">+ Nueva misión</button><section id="ag-missions" class="ag-missions" aria-label="Gestión de misiones"></section></section>`
   mountMissionManager(container)
 }
 
 export function renderSarMore(container) {
-  container.innerHTML = `<section class="ag-sar-page"><p class="eyebrow">ANDESSAR · HERRAMIENTAS</p><h1 id="page-title" tabindex="-1">Más herramientas</h1><div class="ag-sar-links">
+  container.innerHTML = `<section class="ag-sar-page"><h1 id="page-title" tabindex="-1">Más herramientas</h1><div class="ag-sar-links">
     ${link('sar-ventanas','clock','Ventanas operativas','Mejor intervalo para operar')}
     ${link('sar-equipos','target','Perfiles de equipos','Drones y brigadas')}
     ${link('sar-informes','download','Informes SAR','Exportar misiones')}
     <a class="panel ag-sar-link" href="creditos.html"><span class="ag-sar-link-icon">${icon('info')}</span><span><strong>Fuentes y créditos</strong><small>Datos y atribuciones</small></span>${icon('arrow')}</a>
     ${link('perfiles','back','Cambiar perfil','Senderista o rescate')}
-  </div></section>${notice}`
+  </div></section>`
 }
