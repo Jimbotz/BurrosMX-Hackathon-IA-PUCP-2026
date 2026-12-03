@@ -1,13 +1,14 @@
 # Inferencia del modelo meteorológico (servicio `app/weather/`)
 
-Estado: fase 5. Servicio reutilizable (fase 2), endpoints `GET /api/meteo/status` y `POST /api/meteo/puntos` (fase 3) y `GET /api/meteo/grid` y `POST /api/meteo/sectores` (fase 4), documentados en `docs/WEATHER_API.md`. La fase 5 añade la política de la caché en disco, dependencias fijadas, compresión HTTP, métricas y pruebas de carga (`docs/WEATHER_BENCHMARKS.md`).
+Estado: fase 6B. Servicio reutilizable (fase 2), endpoints `GET /api/meteo/status` y `POST /api/meteo/puntos` (fase 3) y `GET /api/meteo/grid` y `POST /api/meteo/sectores` (fase 4), documentados en `docs/WEATHER_API.md`. La fase 5 añade la política de la caché en disco, dependencias fijadas, compresión HTTP, métricas y pruebas de carga (`docs/WEATHER_BENCHMARKS.md`). La fase 6B generaliza la carga en manifiestos, adaptadores y estrategias de combinación intercambiables (`docs/MODEL_INTEGRATION.md`) y corrige la trazabilidad del modelo (`docs/MODEL_AUDIT.md`).
 
-## Modelo en producción: ensamble R13
+## Modelo en producción (provisional): R13 compacto
 
-- Registro: `models/registry.json` (modelo activo `r13`). Para cambiar de modelo basta con registrar otro y elegirlo con `activo` o `ANDESGUARD_MODEL`. Los consumidores no cambian.
-- 5 familias con promedio simple. La U-Net ConvNeXt destilada entra como la media de 3 semillas (0, 1, 2). Las demás familias usan la semilla 0.
-- Los pesos están en `models/senderismo/<miembro>/{model.pt, stats.npz, args.json}` y se cargan con `modelo_r12.Corrida12`.
-- Versión del modelo: `r13-<sha256[:12]>` de los 21 archivos de pesos, estadísticas y configuración. Se calcula sin cargar torch.
+- **Qué es:** 7 checkpoints FULL en 5 familias, con promedio simple de familias. La U-Net ConvNeXt destilada entra como la media de 3 semillas (0, 1, 2) y las demás familias usan la semilla 0. Es el modelo **provisional** del producto hasta que el equipo defina el final.
+- **Qué NO es:** no es el ensamble R13 de 36 miembros enviado a Kaggle (pesos adaptativos por hora × altura, con miembros CPU `n_*` y sin `full_r8_warp_oro`). **El R13 compacto no tiene score de Kaggle propio ni validación supervisada verificada.** El LB 0,50752 y el CV F0 0,4954 son de ese otro ensamble y solo aparecen en `referencia_historica` del registro, rotulados como tales (`docs/MODEL_AUDIT.md`).
+- **Registro:** `models/registry.json` (id interno `r13`, nombre «R13 compacto», `estado: provisional`, esquema de manifiesto v2 con los sha256 de sus 21 artefactos). Se selecciona con `activo` o `ANDESGUARD_MODEL`; activación y recuperación en `docs/MODEL_INTEGRATION.md`.
+- **Carga:** pesos en `models/senderismo/<miembro>/{model.pt, stats.npz, args.json}`, con el adaptador `corrida12` (`modelo_r12.Corrida12`). La combinación usa la estrategia `media_familias`, con `desv` = std entre familias.
+- **Versión** (`model_version`): desde la fase 6B es `r13-<huella de inferencia[:12]>` = `r13-796695d7915f`. La huella cubre pesos, estadísticas, configuración, `static.npz`, código de `modelo*.py`, combinación y preprocesado. La identidad anterior (solo pesos, estadísticas y configuración) sigue publicada como `weights_fingerprint` = `r13-2a08b3eb4286`. Las predicciones son idénticas bit a bit antes y después del cambio.
 
 | Miembro | Parámetros | Semilla | sha256 (`model.pt`) |
 |---|---|---|---|
@@ -19,7 +20,7 @@ Estado: fase 5. Servicio reutilizable (fase 2), endpoints `GET /api/meteo/status
 | full_r11_pyramid_distill | 414,052 | 0 | 0b1e2098… |
 | full_r8_warp_oro | 259,206 | 0 | d1594070… |
 
-Los sha256 completos están en `app/tests/weather/referencia_fase1.json`.
+Los sha256 completos están en `models/registry.json` (`miembros.<m>.artefactos`) y en `app/tests/weather/referencia_fase1.json`.
 
 ## Contrato de entrada y salida
 
@@ -314,7 +315,7 @@ python3.13 -m venv ~/.venv-weather
 ## Ejecutar las pruebas
 
 ```bash
-cd app && python -m unittest discover -s tests/weather -p "test_*.py"   # 125 pruebas (fase 5)
+cd app && python -m unittest discover -s tests/weather -p "test_*.py"   # 185 pruebas (fase 6B: 125 + 60 de test_modelos.py)
 ```
 
 ```bash
