@@ -24,6 +24,8 @@ export const wait = ms => new Promise(resolve => setTimeout(resolve, ms))
 // Un "dispositivo": contexto aislado (su propio almacenamiento y sesión) con ubicación simulada.
 export async function device(env, path, { latitude = -9.046841, longitude = -77.60952, onError } = {}) {
   const context = await env.browser.newContext({ permissions: ['geolocation'], geolocation: { latitude, longitude, accuracy: 10 } })
+  // Batería llena: con la batería real de la máquina en ≤ 20 % el ahorro de energía espacia las lecturas y cambia los tiempos.
+  await context.addInitScript(() => Object.defineProperty(navigator, 'getBattery', { value: async () => ({ level: 1, charging: true }) }))
   const page = await context.newPage()
   page.on('pageerror', error => onError?.(error))
   page.on('dialog', dialog => dialog.accept(dialog.type() === 'prompt' ? dialog.defaultValue() : undefined))
