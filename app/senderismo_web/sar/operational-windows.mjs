@@ -53,7 +53,7 @@ export async function analyzeWindows({sector,profile,mode,times,region,signal,fe
             interpolated: grid.meta.interpolated,
             resolution: grid.meta.resolution_km,
             model: grid.meta.model_version,
-            gfs_source: grid.meta.gfs_source,
+            gfs_source: grid.meta.gfs_source ?? grid.meta.data_source, // data_source: nombre en app/weather (WEATHER_API.md)
             notice: grid.meta.notice
           }
         }

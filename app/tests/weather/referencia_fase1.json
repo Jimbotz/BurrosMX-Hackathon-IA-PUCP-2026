@@ -1,0 +1,115 @@
+{
+ "descripcion": "Referencia de la fase 1 (auditoría y validación, 2 dic 2026). Solo huellas y métricas medidas; no contiene datos oficiales.",
+ "commit_base": "b920eae224b39d9181388171aa9ca396b5b9879b",
+ "regenerar": "python app/tests/weather/generar_golden.py  (requiere data/static.npz y data/test.npz)",
+ "datos_oficiales_sha256": {
+  "static.npz": "0e181ff372a9a33fdbbcede81da6ddd2da8208f15b94594d78d3f10464852165",
+  "test.npz": "97894492e5caae72e45b09f0d4d8bd87e03c12e5029f33d276b353870aa5c0bd"
+ },
+ "datos_oficiales_bytes": {
+  "static.npz": 10216,
+  "test.npz": 1367964
+ },
+ "versiones": {
+  "python": "3.13.18",
+  "torch": "2.14.1+cpu",
+  "numpy": "2.5.5",
+  "pandas": "3.1.2",
+  "hilos_torch": 4
+ },
+ "checkpoints": {
+  "full_r12_moe_unet_distill": {
+   "sha256": "7d46012225446cd7aa5721fef7c249e1e9e1b242a4716b698e9d20911aa1711d",
+   "parametros": 1832328,
+   "semilla": 0,
+   "bytes_pt": 7371051,
+   "bytes_stats": 1031820
+  },
+  "full_r13_moe_unet_distill_s1": {
+   "sha256": "03611b38140650e567e0a7c4b0515669f1962860c04af566c90222f7b255d0a4",
+   "parametros": 1832328,
+   "semilla": 1,
+   "bytes_pt": 7371051,
+   "bytes_stats": 1031820
+  },
+  "full_r13_moe_unet_distill_s2": {
+   "sha256": "b6b01d2ea993b8044d473c4806bb707ed5b504323d2231d948ddf0cfaa2414e1",
+   "parametros": 1832328,
+   "semilla": 2,
+   "bytes_pt": 7371051,
+   "bytes_stats": 1031820
+  },
+  "full_r11_operator_distill": {
+   "sha256": "7a373bb4b7d2a373c19543f980f845267fb7702627d946decdc29fe2e8f9a541",
+   "parametros": 301444,
+   "semilla": 0,
+   "bytes_pt": 1217295,
+   "bytes_stats": 1031820
+  },
+  "full_r11_dilated_distill": {
+   "sha256": "b432ed6d7a617af0becca5ed6a0a2452ec8dd3f16256e80332fb3347eac54c21",
+   "parametros": 342436,
+   "semilla": 0,
+   "bytes_pt": 1384029,
+   "bytes_stats": 1031820
+  },
+  "full_r11_pyramid_distill": {
+   "sha256": "0b1e209883756aff28b25e5fbee59df4e046d16ed0ce39c92a105f5ac5b552f9",
+   "parametros": 414052,
+   "semilla": 0,
+   "bytes_pt": 1672693,
+   "bytes_stats": 1031820
+  },
+  "full_r8_warp_oro": {
+   "sha256": "d159407076d9b4c3a7feb79623029eb640f4365fc3c339c7f4135618e6742d44",
+   "parametros": 259206,
+   "semilla": 0,
+   "bytes_pt": 1047267,
+   "bytes_stats": 1031380
+  }
+ },
+ "golden_sha256_numerico": {
+  "pronostico_laguna69": "02fb0aaae23a8ddd1908eea44e93f1385dd24696c78d77eb4c3f2b6105ec7425",
+  "pronostico_churup": "b436831b32698ea36c584fafa0d8b8918d64fd09883eb115c9cd74748474fb89",
+  "pronostico_churup-mirador": "cc48ec9c74e15b32c522b70200d5147508f0970d327536bc9bb78f47eb760ee9",
+  "pronostico_paron": "16f28894288fa4e57904efafa74dc82f086eee04bd9b7f9e6aae5bd89cc60551",
+  "pronostico_wilcacocha": "8d5e14418b82c405aa365ba6e3e0ae5059d903f45d9800afaabaa83c05826fc6",
+  "pronostico_wilcacocha-camino": "de41643d1592fcd04e73565ed8106262ddcf494a9dee5ff6c25d81e9d6a4422f",
+  "pronostico_pastoruri": "c25e6aab1ca5ca158ceca52cd1fd948bd2508b881d09648f61b31330a690df9f",
+  "quema_2024-07-15": "ca50e12da9e4caf6d352e035b9a6bcaa5b9d16ef1981472cae77ffd1e9add009"
+ },
+ "metricas_fase1": {
+  "carga_total_s": 0.17,
+  "inferencia_123h_s": 5.47,
+  "s_por_24h": 1.07,
+  "por_modelo_s": {
+   "full_r12_moe_unet_distill": 1.41,
+   "full_r13_moe_unet_distill_s1": 1.29,
+   "full_r13_moe_unet_distill_s2": 1.16,
+   "full_r11_operator_distill": 0.35,
+   "full_r11_dilated_distill": 0.45,
+   "full_r11_pyramid_distill": 0.47,
+   "full_r8_warp_oro": 0.34
+  },
+  "rss_inicio_mb": 243.5,
+  "rss_tras_carga_mb": 295.9,
+  "rss_max_mb": 483.1,
+  "senda_primera_ruta_s": 7.41,
+  "quema_salidas_s": 5.3,
+  "cpu": "4 hilos (contenedor remoto)"
+ },
+ "verificacion_fase1": {
+  "forma": [
+   123,
+   70,
+   35,
+   4
+  ],
+  "rangos_ok": true,
+  "gfs_lat0": -7.25,
+  "wrf_lats_ascendente": true,
+  "corr_T_dem": -0.8574179016381961,
+  "corr_T_dem_volteado": -0.18190394847889219
+ },
+ "open_meteo_fase1": "1 descarga completa OK (2.4 s, 132 h, sin huecos); 2 descargas siguientes -> HTTP 429; Senda vivo falló sin caché."
+}

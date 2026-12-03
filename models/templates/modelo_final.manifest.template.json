@@ -1,0 +1,58 @@
+{
+ "_PLANTILLA": "ESTO ES UNA PLANTILLA. No describe artefactos reales, no está en models/registry.json y la validación la rechaza (plantilla = true). Copiar a models/<id>/manifest.json, rellenar SOLO con datos verificados y seguir docs/MODEL_INTEGRATION.md («Integrar el modelo final paso a paso»).",
+ "plantilla": true,
+ "version_manifiesto": 2,
+ "nombre": "<nombre legible, p. ej. «Ensamble final del equipo»>",
+ "estado": "plantilla",
+ "clase": "ensamble",
+ "descripcion": "<qué es, qué miembros tiene y cómo se combinan; debe ser el mismo modelo (mismos pesos) que la submission final de Kaggle>",
+ "arquitectura": {
+  "adaptador": "<corrida12 | corrida14 | corrida_torch | cpu_r14 | cpu_r6 | cpu_r7>",
+  "cargador": "<modulo.Clase, p. ej. modelo_r14.Corrida14; con corrida_torch es obligatorio>",
+  "codigo": ["<archivos .py de la raíz del repo que importa el cargador; sus sha256 entran en model_version>"],
+  "configuracion": "args.json de cada miembro",
+  "normalizacion": "stats.npz de cada miembro",
+  "dependencias": ["<módulos de Python extra que no estén en requirements-weather.lock.txt, p. ej. scipy>"]
+ },
+ "carpeta": "models/<id>",
+ "familias": {
+  "<familia A>": ["<miembro_1>", "<miembro_2>"],
+  "<familia B>": ["<miembro_3>"]
+ },
+ "miembros": {
+  "<miembro_1>": {
+   "adaptador": "<opcional: sobrescribe arquitectura.adaptador para este miembro (miembros CPU, especialistas)>",
+   "carpeta": "<opcional: por defecto <carpeta>/<miembro_1>>",
+   "variables_usadas": ["RH", "T", "U", "V"],
+   "permitir_pickle": false,
+   "semilla": null,
+   "parametros": null,
+   "artefactos": {
+    "model.pt": {"sha256": "<sha256 de 64 hex>", "bytes": null},
+    "stats.npz": {"sha256": "<sha256 de 64 hex>", "bytes": null},
+    "args.json": {"sha256": "<sha256 de 64 hex>", "bytes": null}
+   }
+  }
+ },
+ "combinacion": {
+  "estrategia": "<media_familias | media_miembros | ponderada | por_variable | adaptativa_hora_altura | adaptativa_regimen_hora_altura>",
+  "fuente": "<plan exportado por el equipo, p. ej. train/runs/r16_plan.json en la rama X @ commit Y>",
+  "weights": "<según la estrategia: (K) | (4,K) | (8,3,4,K) | (4,8,3,4,K); orden de K = orden de «miembros»>",
+  "bias": "<(4) | (8,3,4) | (4,8,3,4) en unidades físicas; obligatorio en las adaptativas>",
+  "threshold": "<solo adaptativa_regimen_hora_altura: umbral de viento del régimen, m/s>",
+  "elevation_edges": [1000, 3000]
+ },
+ "entrada": {"forma": [17, 13, 4], "variables": ["RH", "T", "U", "V"], "unidades": {"RH": "%", "T": "K", "U": "m/s", "V": "m/s"}, "orientacion": {"fila0": "norte", "col0": "oeste"}, "tiempo": "YYYYMMDDHH UTC"},
+ "salida": {"forma": [70, 35, 4], "variables": ["RH", "T", "U", "V"], "unidades": {"RH": "%", "T": "K", "U": "m/s", "V": "m/s"}, "orientacion": {"fila0": "sur", "col0": "oeste"}, "tiempo": "YYYYMMDDHH UTC"},
+ "contexto_temporal": {"pasado_h": 15, "futuro_h": 15, "init_h": 12},
+ "datos_estaticos": {"archivo": "data/static.npz", "sha256": "<sha256 de static.npz usado al entrenar>"},
+ "metricas_verificadas": {
+  "_nota": "Solo métricas medidas para ESTE modelo (mismos pesos y combinación). Si no hay, dejar null.",
+  "cv": {"protocolo": "<p. ej. forward F2 ajuste / F1 selección / F0 diagnóstico>", "f1": null, "f0": null, "f2_late": null, "fuente": "<informe/CSV y commit>"}
+ },
+ "kaggle": {"submission": "<nombre del archivo o id de la submission>", "score_publico": null, "score_privado": null, "fecha": null},
+ "validacion": {"estado": "pendiente", "informe_estatico": null, "informe_inferencia": null},
+ "origen": {"verificado": false, "rama": "<rama de entrenamiento>", "commit_codigo": "<sha del commit que entrenó y exportó>", "obtencion_pesos": "<cómo se obtuvieron los pesos (ZIP, S3…) sin credenciales en el repo>"},
+ "referencia_historica": null,
+ "activacion": {"permitida": false, "model_version_validada": null, "informe_operativo": null, "motivo": "<quién la autoriza y tras qué informe>", "_nota": "Para activar son obligatorios permitida = true, model_version_validada = identidad actual e informe_operativo = {archivo: models/validaciones/<model_version>.json, sha256} de weather.validar_modelo --inferencia (docs/MODEL_INTEGRATION.md §13.6)."}
+}

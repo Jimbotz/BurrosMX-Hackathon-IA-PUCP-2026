@@ -1,0 +1,295 @@
+{
+ "version_esquema": 2,
+ "descripcion": "Registro de modelos meteorológicos de AndesGuard AI. Esquema y procedimiento: docs/MODEL_INTEGRATION.md. Selección: ANDESGUARD_MODEL > «activo». Solo se registran modelos cuyos artefactos existen; las plantillas viven en models/templates/ y no se pueden activar.",
+ "activo": "r13",
+ "anterior": null,
+ "modelos": {
+  "r13": {
+   "version_manifiesto": 2,
+   "nombre": "R13 compacto",
+   "estado": "provisional",
+   "clase": "ensamble_familias",
+   "descripcion": "R13 compacto: 7 checkpoints en 5 familias; promedio simple de familias, donde la U-Net ConvNeXt destilada entra como la media de sus 3 semillas. Modelo PROVISIONAL del producto mientras el equipo define el modelo final. NO es el ensamble R13 de 36 miembros que se envió a Kaggle.",
+   "arquitectura": {
+    "adaptador": "corrida12",
+    "cargador": "modelo_r12.Corrida12",
+    "codigo": [
+     "modelo.py",
+     "modelo_r6.py",
+     "modelo_r7.py",
+     "modelo_r8.py",
+     "modelo_r9.py",
+     "modelo_r12.py"
+    ],
+    "configuracion": "args.json de cada miembro (opciones R6–R12 de exp_r8)",
+    "normalizacion": "stats.npz de cada miembro (mu_x, sd_x, mu_y, sd_y, base, scale, static)",
+    "dependencias": []
+   },
+   "carpeta": "models/senderismo",
+   "cargador": "modelo_r12.Corrida12",
+   "familias": {
+    "U-Net destilada (3 semillas)": [
+     "full_r12_moe_unet_distill",
+     "full_r13_moe_unet_distill_s1",
+     "full_r13_moe_unet_distill_s2"
+    ],
+    "Operador destilado": [
+     "full_r11_operator_distill"
+    ],
+    "Dilated destilado": [
+     "full_r11_dilated_distill"
+    ],
+    "Pyramid destilado": [
+     "full_r11_pyramid_distill"
+    ],
+    "Warp + orografía": [
+     "full_r8_warp_oro"
+    ]
+   },
+   "miembros": {
+    "full_r12_moe_unet_distill": {
+     "familia": "U-Net destilada (3 semillas)",
+     "semilla": 0,
+     "parametros": 1832328,
+     "artefactos": {
+      "model.pt": {
+       "sha256": "7d46012225446cd7aa5721fef7c249e1e9e1b242a4716b698e9d20911aa1711d",
+       "bytes": 7371051
+      },
+      "stats.npz": {
+       "sha256": "c020bf12aac2308d139cf96de5051e9bca970f060f853d1390a6c5bda95bf464",
+       "bytes": 1031820
+      },
+      "args.json": {
+       "sha256": "40d0c53d17fb873e2a855fb6b5552b829e43a582b92ba84bb36bd049566cade6",
+       "bytes": 1021
+      }
+     }
+    },
+    "full_r13_moe_unet_distill_s1": {
+     "familia": "U-Net destilada (3 semillas)",
+     "semilla": 1,
+     "parametros": 1832328,
+     "artefactos": {
+      "model.pt": {
+       "sha256": "03611b38140650e567e0a7c4b0515669f1962860c04af566c90222f7b255d0a4",
+       "bytes": 7371051
+      },
+      "stats.npz": {
+       "sha256": "c020bf12aac2308d139cf96de5051e9bca970f060f853d1390a6c5bda95bf464",
+       "bytes": 1031820
+      },
+      "args.json": {
+       "sha256": "5a829a814c1db642b9f1b8ef3040ed7c6f3565faf0a0f5d7cc17034a95b248e2",
+       "bytes": 1024
+      }
+     }
+    },
+    "full_r13_moe_unet_distill_s2": {
+     "familia": "U-Net destilada (3 semillas)",
+     "semilla": 2,
+     "parametros": 1832328,
+     "artefactos": {
+      "model.pt": {
+       "sha256": "b6b01d2ea993b8044d473c4806bb707ed5b504323d2231d948ddf0cfaa2414e1",
+       "bytes": 7371051
+      },
+      "stats.npz": {
+       "sha256": "c020bf12aac2308d139cf96de5051e9bca970f060f853d1390a6c5bda95bf464",
+       "bytes": 1031820
+      },
+      "args.json": {
+       "sha256": "31e70455ef2ccb6a7881310ca5d5557ad08cad4b7eddc1ee50b36175c8b47546",
+       "bytes": 1024
+      }
+     }
+    },
+    "full_r11_operator_distill": {
+     "familia": "Operador destilado",
+     "semilla": 0,
+     "parametros": 301444,
+     "artefactos": {
+      "model.pt": {
+       "sha256": "7a373bb4b7d2a373c19543f980f845267fb7702627d946decdc29fe2e8f9a541",
+       "bytes": 1217295
+      },
+      "stats.npz": {
+       "sha256": "c020bf12aac2308d139cf96de5051e9bca970f060f853d1390a6c5bda95bf464",
+       "bytes": 1031820
+      },
+      "args.json": {
+       "sha256": "7ce8de549076d503590895e21fa3d6c527b978b602b109241fed05c0d1735fc4",
+       "bytes": 975
+      }
+     }
+    },
+    "full_r11_dilated_distill": {
+     "familia": "Dilated destilado",
+     "semilla": 0,
+     "parametros": 342436,
+     "artefactos": {
+      "model.pt": {
+       "sha256": "b432ed6d7a617af0becca5ed6a0a2452ec8dd3f16256e80332fb3347eac54c21",
+       "bytes": 1384029
+      },
+      "stats.npz": {
+       "sha256": "c020bf12aac2308d139cf96de5051e9bca970f060f853d1390a6c5bda95bf464",
+       "bytes": 1031820
+      },
+      "args.json": {
+       "sha256": "d64b4df6b038d2633168abac948bbf936bc83a62fa5a8a7e834cae45153662ad",
+       "bytes": 974
+      }
+     }
+    },
+    "full_r11_pyramid_distill": {
+     "familia": "Pyramid destilado",
+     "semilla": 0,
+     "parametros": 414052,
+     "artefactos": {
+      "model.pt": {
+       "sha256": "0b1e209883756aff28b25e5fbee59df4e046d16ed0ce39c92a105f5ac5b552f9",
+       "bytes": 1672693
+      },
+      "stats.npz": {
+       "sha256": "c020bf12aac2308d139cf96de5051e9bca970f060f853d1390a6c5bda95bf464",
+       "bytes": 1031820
+      },
+      "args.json": {
+       "sha256": "5599cb0db6046db14f66628f44dffe83f960cbb1d3c98387699b4f5fd3a5f13c",
+       "bytes": 974
+      }
+     }
+    },
+    "full_r8_warp_oro": {
+     "familia": "Warp + orografía",
+     "semilla": 0,
+     "parametros": 259206,
+     "artefactos": {
+      "model.pt": {
+       "sha256": "d159407076d9b4c3a7feb79623029eb640f4365fc3c339c7f4135618e6742d44",
+       "bytes": 1047267
+      },
+      "stats.npz": {
+       "sha256": "adc8ce400f53e11062ccd4dbc80e2a482dc1f04a439f641b3e293b8c7f00d4c5",
+       "bytes": 1031380
+      },
+      "args.json": {
+       "sha256": "b33ebcb7ad2d004537a7620719e0bfb3c84496df325ae22269491fcd38140b06",
+       "bytes": 823
+      }
+     }
+    }
+   },
+   "combinacion": {
+    "estrategia": "media_familias",
+    "desv": "std entre las 5 familias (indicador de desacuerdo, no incertidumbre calibrada)"
+   },
+   "entrada": {
+    "forma": [
+     17,
+     13,
+     4
+    ],
+    "variables": [
+     "RH",
+     "T",
+     "U",
+     "V"
+    ],
+    "unidades": {
+     "RH": "%",
+     "T": "K",
+     "U": "m/s",
+     "V": "m/s"
+    },
+    "orientacion": {
+     "fila0": "norte",
+     "col0": "oeste"
+    },
+    "tiempo": "YYYYMMDDHH UTC"
+   },
+   "salida": {
+    "forma": [
+     70,
+     35,
+     4
+    ],
+    "variables": [
+     "RH",
+     "T",
+     "U",
+     "V"
+    ],
+    "unidades": {
+     "RH": "%",
+     "T": "K",
+     "U": "m/s",
+     "V": "m/s"
+    },
+    "orientacion": {
+     "fila0": "sur",
+     "col0": "oeste"
+    },
+    "tiempo": "YYYYMMDDHH UTC"
+   },
+   "contexto_temporal": {
+    "pasado_h": 15,
+    "futuro_h": 15,
+    "init_h": 12,
+    "nota": "lags ±3 h con medias de ±12 h y las 00 UTC del día; igual que app/weather/config.py"
+   },
+   "datos_estaticos": {
+    "archivo": "data/static.npz",
+    "sha256": "0e181ff372a9a33fdbbcede81da6ddd2da8208f15b94594d78d3f10464852165",
+    "nota": "dataset oficial de la competencia; no versionado"
+   },
+   "metricas_verificadas": null,
+   "kaggle": {
+    "submission": null,
+    "score_publico": null,
+    "score_privado": null,
+    "nota": "Este ensamble compacto nunca se envió a Kaggle: no tiene score propio."
+   },
+   "validacion": {
+    "estado": "sin_validacion_supervisada",
+    "detalle": "No hay CV por folds ni score Kaggle de esta combinación de 7 checkpoints. Los checkpoints son FULL (entrenados con todos los datos de entrenamiento), así que evaluarlos en F0/F1/F2 sería en muestra. Solo se verificaron carga, formas, rangos físicos, orientación y paridad de predicción entre versiones del servicio (fases 1–6B).",
+    "verificaciones_tecnicas": [
+     "carga estricta de los 7 checkpoints (fase 1)",
+     "paridad bit a bit fase 1 -> 5 -> 6B",
+     "rangos físicos y orientación (fase 1)"
+    ]
+   },
+   "origen": {
+    "verificado": false,
+    "commit_pesos": "86b990d (pesos añadidos al repo con Senda, 30 nov 2026)",
+    "codigo_entrenamiento": "exp_r8 / líneas R8–R13 (sha del commit de entrenamiento no registrado)"
+   },
+   "referencia_historica": {
+    "advertencia": "NO SON MÉTRICAS DE ESTE MODELO. Corresponden al ensamble R13 de 36 miembros con pesos adaptativos por hora × altura (incluye miembros CPU n_* y no incluye full_r8_warp_oro), que es el que se envió a Kaggle. Se conservan solo como contexto histórico.",
+    "ensamble_r13_36_miembros": {
+     "lb_publico": 0.50752,
+     "cv_f1": 0.494901,
+     "cv_f0": 0.495372,
+     "fuente": "docs/versiones/r13_checkpoint/r8_final_report.csv (rama ml/burrosmx-r16), docs/INVESTIGACION_R8_R9.md, docs/AUDITORIA_R14.md"
+    },
+    "unet_3_semillas": {
+     "lb_publico": 0.49606,
+     "cv_f0": 0.4907,
+     "fuente": "app/quema_segura.py (KAGGLE) y docs/INVESTIGACION_R8_R9.md; checkpoints por fold distintos de los FULL desplegados"
+    }
+   },
+   "activacion": {
+    "permitida": true,
+    "model_version_validada": "r13-796695d7915f",
+    "informe_operativo": {
+     "archivo": "models/validaciones/r13-796695d7915f.json",
+     "sha256": "a30f8ac6d65a410b74d8b2a5c855e69efa3c1c1240af92ebff8a32e45e080f1e"
+    },
+    "motivo": "Modelo provisional autorizado por el equipo para el desarrollo (fases 1–6C). La autorización se vincula a la validación operativa real de la fase 6C (weather.validar_modelo r13 --inferencia: carga de los 7 miembros e inferencia de 87 h con el GFS de data/test.npz, 0 no finitos, unidades compatibles). Esa prueba es técnica, no mide precisión.",
+    "fecha": "2026-12-03",
+    "origen_informe": "Fase 6C, app/tests/weather/ensayo_sustitucion.py sobre feature/weather-ai @ 76e9a44, con un registro temporal cuya entrada r13 era copia de esta (misma identidad)."
+   }
+  }
+ }
+}

@@ -43,8 +43,9 @@ LONS = np.round(np.arange(-79.0, -76.0 + 1e-9, 0.25), 2)    # 13, columna 0 = oe
 assert len(LATS) == 17 and len(LONS) == 13
 
 
-def _fetch_chunk(lats, lons, past_hours, forecast_hours, start_date=None, end_date=None,
-                 retries=5, sin_ajuste_altitud=False):
+def chunk_request(lats, lons, past_hours, forecast_hours, start_date=None, end_date=None,
+                  sin_ajuste_altitud=False):
+    """(url, params) de una consulta a Open-Meteo para un lote de puntos. La usa también app/weather/."""
     params = {
         "latitude": ",".join(str(a) for a in lats),
         "longitude": ",".join(str(b) for b in lons),
@@ -61,6 +62,45 @@ def _fetch_chunk(lats, lons, past_hours, forecast_hours, start_date=None, end_da
     else:            # pronóstico actual
         url = API
         params.update(past_hours=past_hours, forecast_hours=forecast_hours)
+    return url, params
+
+
+def grid_points():
+    """Los 221 puntos (lat, lon) de la grilla GFS en orden fila (norte -> sur), columna (oeste -> este)."""
+    LA, LO = np.meshgrid(LATS, LONS, indexing="ij")
+    return list(zip(LA.ravel().tolist(), LO.ravel().tolist()))
+
+
+def assemble(responses):
+    """[(lat, lon, json_punto), ...] de Open-Meteo -> (X (H,17,13,4) RH %, T K, U, V m/s ; times 'YYYYMMDDHH' UTC).
+    Descarta las horas incompletas (con NaN)."""
+    series, times = {}, None
+    for a, b, j in responses:
+        h = j["hourly"]
+        if times is not None and times != h["time"]:
+            raise RuntimeError("Los puntos del GFS no tienen las mismas horas.")
+        times = h["time"]
+        ws = np.array(h["wind_speed_10m"], dtype=float)
+        wd = np.deg2rad(np.array(h["wind_direction_10m"], dtype=float))
+        series[(a, b)] = np.stack([
+            np.array(h["relative_humidity_2m"], dtype=float),
+            np.array(h["temperature_2m"], dtype=float) + 273.15,   # °C -> K
+            -ws * np.sin(wd),                                       # U (oeste -> este)
+            -ws * np.cos(wd),                                       # V (sur -> norte)
+        ], axis=1)
+
+    X = np.stack([np.stack([series[(LATS[r], LONS[c])] for c in range(13)], axis=1)
+                  for r in range(17)], axis=1).astype(np.float32)       # (H, 17, 13, 4)
+    t = np.array([s.replace("-", "").replace("T", "")[:10] for s in times])
+
+    # Horas incompletas (pasa a veces en el último tramo del pronóstico): se descartan
+    ok = ~np.isnan(X).any(axis=(1, 2, 3))
+    return X[ok], t[ok]
+
+
+def _fetch_chunk(lats, lons, past_hours, forecast_hours, start_date=None, end_date=None,
+                 retries=5, sin_ajuste_altitud=False):
+    url, params = chunk_request(lats, lons, past_hours, forecast_hours, start_date, end_date, sin_ajuste_altitud)
     for intento in range(retries):
         r = requests.get(url, params=params, timeout=60)
         if r.status_code == 200:
@@ -93,36 +133,16 @@ def get_gfs_forecast(forecast_hours=48, past_hours=2, start_date=None, end_date=
             d = np.load(cache_path)
             return d["X"], d["times"]
 
-    LA, LO = np.meshgrid(LATS, LONS, indexing="ij")
-    pts = list(zip(LA.ravel().tolist(), LO.ravel().tolist()))
-    series, times = {}, None
+    pts = grid_points()
+    responses = []
     for i in range(0, len(pts), chunk):
         sub = pts[i:i + chunk]
         js = _fetch_chunk([a for a, _ in sub], [b for _, b in sub], past_hours, forecast_hours,
                           start_date, end_date, retries=retries, sin_ajuste_altitud=sin_ajuste_altitud)
         if start_date and i + chunk < len(pts):
             time.sleep(5)   # rangos largos pesan más en el límite de la API
-        for (a, b), j in zip(sub, js):
-            h = j["hourly"]
-            if times is not None and times != h["time"]:
-                raise RuntimeError("Los puntos del GFS no tienen las mismas horas.")
-            times = h["time"]
-            ws = np.array(h["wind_speed_10m"], dtype=float)
-            wd = np.deg2rad(np.array(h["wind_direction_10m"], dtype=float))
-            series[(a, b)] = np.stack([
-                np.array(h["relative_humidity_2m"], dtype=float),
-                np.array(h["temperature_2m"], dtype=float) + 273.15,   # °C -> K
-                -ws * np.sin(wd),                                       # U (oeste -> este)
-                -ws * np.cos(wd),                                       # V (sur -> norte)
-            ], axis=1)
-
-    X = np.stack([np.stack([series[(LATS[r], LONS[c])] for c in range(13)], axis=1)
-                  for r in range(17)], axis=1).astype(np.float32)       # (H, 17, 13, 4)
-    t = np.array([s.replace("-", "").replace("T", "")[:10] for s in times])
-
-    # Horas incompletas (pasa a veces en el último tramo del pronóstico): se descartan
-    ok = ~np.isnan(X).any(axis=(1, 2, 3))
-    X, t = X[ok], t[ok]
+        responses += [(a, b, j) for (a, b), j in zip(sub, js)]
+    X, t = assemble(responses)
 
     if cache_path and not start_date:
         np.savez_compressed(cache_path, X=X, times=t)
