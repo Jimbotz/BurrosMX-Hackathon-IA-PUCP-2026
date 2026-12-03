@@ -7,8 +7,8 @@
   "start_url": "./#perfiles",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#f8f7f1",
-  "theme_color": "#175343",
+  "background_color": "#f3f6f9",
+  "theme_color": "#0d1b34",
   "icons": [
     {
       "src": "icono-192.png",
