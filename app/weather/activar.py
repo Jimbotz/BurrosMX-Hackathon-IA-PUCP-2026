@@ -6,8 +6,14 @@
   python -m weather.activar --revertir          # vuelve al modelo anterior (también validado)
 
 Reglas:
-  - Solo se activa un modelo registrado, que no sea plantilla, con activacion.permitida = true (decisión humana
-    tras revisar el informe de weather.validar_modelo) y que supere la validación estática en este momento.
+  - Solo se activa un modelo registrado, que no sea plantilla, que supere la validación estática en este momento y
+    cuya autorización humana sea completa (obligatorio desde la fase 6C):
+      activacion.permitida = true (explícito; si falta, no está autorizado),
+      activacion.model_version_validada = identidad actual exacta,
+      activacion.informe_operativo = {archivo, sha256} de un informe de weather.validar_modelo --inferencia exitoso
+      para esa misma model_version.
+    El informe deja de valer si cambian pesos, código, estadísticas, combinación o preprocesado (cambia la identidad).
+    Las mismas reglas aplican al arrancar el servicio, con ANDESGUARD_MODEL y con ANDESGUARD_MODEL_FALLBACK.
   - Si algo falla, el registro no se toca y el comando termina con código 1 y el motivo.
   - Tras activar o revertir hay que reiniciar el servicio (app/senderismo.py). ANDESGUARD_MODEL, si está definida,
     tiene prioridad sobre «activo» (útil para probar sin tocar el registro: ANDESGUARD_MODEL=r13).
@@ -34,11 +40,13 @@ def activable(reg, id, raiz=ROOT, data_dir=None):
     if id not in reg['modelos']: return False, [f'{id!r} no está en el registro.']
     try: spec = M.cargar_spec(reg['modelos'][id], raiz)
     except (OSError, ValueError) as e: return False, [f'manifiesto ilegible o no autorizado: {e}']
-    motivos = []
-    if spec.get('plantilla') or spec.get('estado') == 'plantilla': motivos.append('es una plantilla')
-    if not (spec.get('activacion') or {}).get('permitida', True): motivos.append('activacion.permitida = false')
     inf = M.validar(id, spec, raiz, data_dir or config().data_dir)
-    motivos += [e['mensaje'] for e in inf.errores]
+    version = None
+    if inf.ok:
+        from .inference import EnsambleFamilias          # identidad actual (hashes; no carga torch ni infiere)
+        try: version = EnsambleFamilias(id, spec, raiz=raiz, data_dir=data_dir).version
+        except (ValueError, KeyError, TypeError, OSError) as e: return False, [f'manifiesto inválido: {e}']
+    motivos = M.motivos_activacion(spec, version, raiz=raiz) + [e['mensaje'] for e in inf.errores]
     return not motivos, motivos
 
 
@@ -81,7 +89,12 @@ def estado(registro=None, raiz=ROOT, data_dir=None):
     modelos = {}
     for i in reg['modelos']:
         ok, motivos = activable(reg, i, raiz, data_dir)
-        modelos[i] = dict(activable=ok, motivos=motivos)
+        try: act = M.cargar_spec(reg['modelos'][i], raiz).get('activacion') or {}
+        except (OSError, ValueError): act = {}
+        # La evidencia es obligatoria: «vinculada» solo si el informe enlazado se verificó para la identidad actual
+        modelos[i] = dict(activable=ok, motivos=motivos, validacion_operativa_vinculada=ok,
+                          model_version_validada=act.get('model_version_validada'),
+                          informe_operativo=(act.get('informe_operativo') or {}).get('archivo'))
     return dict(activo=reg.get('activo'), anterior=reg.get('anterior'), ANDESGUARD_MODEL=config().modelo or None,
                 ANDESGUARD_MODEL_FALLBACK=config().modelo_respaldo or None, modelos=modelos)
 

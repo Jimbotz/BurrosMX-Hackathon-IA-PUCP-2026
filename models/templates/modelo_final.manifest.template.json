@@ -54,5 +54,5 @@
  "validacion": {"estado": "pendiente", "informe_estatico": null, "informe_inferencia": null},
  "origen": {"verificado": false, "rama": "<rama de entrenamiento>", "commit_codigo": "<sha del commit que entrenó y exportó>", "obtencion_pesos": "<cómo se obtuvieron los pesos (ZIP, S3…) sin credenciales en el repo>"},
  "referencia_historica": null,
- "activacion": {"permitida": false, "motivo": "<quién la autoriza y tras qué informe>"}
+ "activacion": {"permitida": false, "model_version_validada": null, "informe_operativo": null, "motivo": "<quién la autoriza y tras qué informe>", "_nota": "Para activar son obligatorios permitida = true, model_version_validada = identidad actual e informe_operativo = {archivo: models/validaciones/<model_version>.json, sha256} de weather.validar_modelo --inferencia (docs/MODEL_INTEGRATION.md §13.6)."}
 }

@@ -16,6 +16,10 @@ checkpoints de procedencia desconocida): tiempo de carga, tiempo de inferencia, 
 forma de salida, valores no finitos y compatibilidad de unidades (rangos físicos). Usa el GFS oficial de
 data/test.npz SOLO como entrada de prueba: test.npz no tiene etiquetas y esto NO es evidencia de precisión.
 
+El informe lleva `model_version` (identidad exacta) y `validacion_operativa` (true solo si la inferencia pasó con esa
+identidad). La autorización del registro debe enlazarlo: activacion.model_version_validada + activacion.informe_operativo
+{archivo, sha256} (ver docs/MODEL_INTEGRATION.md, sección 13.6). La validación estática sola nunca autoriza.
+
 Código de salida: 0 si todo pasa, 1 si hay errores.
 """
 import argparse
@@ -79,8 +83,15 @@ def prueba_inferencia(id, spec, raiz, data_dir, horas=48):
 
 def validar_uno(id, spec, raiz=ROOT, data_dir=None, inferencia=False, horas=48):
     data_dir = data_dir or config().data_dir
-    inf = M.validar(id, spec, raiz, data_dir)
-    out = inf.como_dict()
+    import time as _t
+    t0 = _t.time(); inf = M.validar(id, spec, raiz, data_dir)
+    out = inf.como_dict(); out['estatica_s'] = round(_t.time() - t0, 3)
+    # Identidad exacta a la que se refiere el informe (para activacion.model_version_validada)
+    try: out['model_version'] = f'{id}-{M.huella(spec, raiz, data_dir)[:12]}' if inf.ok else None
+    except (OSError, ValueError) as e: out['model_version'] = None; out.setdefault('avisos', []).append(dict(codigo='huella', mensaje=str(e)))
+    out['tipo'] = 'estatica+inferencia' if inferencia else 'estatica'
+    out['generado_utc'] = _t.strftime('%Y-%m-%dT%H:%M:%SZ', _t.gmtime())
+    out['validacion_operativa'] = False      # solo True si la prueba de inferencia pasa (abajo); la estática no basta
     if inferencia:
         if not inf.ok:
             out['inferencia'] = dict(ok=False, omitida='La validación estática falló: no se cargan pesos.')
@@ -93,6 +104,7 @@ def validar_uno(id, spec, raiz=ROOT, data_dir=None, inferencia=False, horas=48):
             try: out['inferencia'] = prueba_inferencia(id, spec, raiz, data_dir, horas)
             except Exception as e: out['inferencia'] = dict(ok=False, error=f'{type(e).__name__}: {e}')
         out['ok'] = out['ok'] and out['inferencia'].get('ok', False)
+        out['validacion_operativa'] = bool(out['ok'] and out['inferencia'].get('version') == out['model_version'])
     return out
 
 
@@ -115,7 +127,17 @@ def main(argv=None):
         modelos = {i: M.cargar_spec(reg['modelos'][i], ROOT) for i in ids}
     informes = [validar_uno(i, s, inferencia=a.inferencia, horas=a.horas) for i, s in modelos.items()]
     texto = json.dumps(informes if len(informes) > 1 else informes[0], indent=2, ensure_ascii=False)
-    if a.salida: Path(a.salida).write_text(texto + '\n')
+    if a.salida:
+        Path(a.salida).write_text(texto + '\n')
+        if len(informes) == 1 and informes[0]['validacion_operativa']:
+            # Ayuda para la autorización HUMANA (no la aplica): vincula esta identidad con este informe exacto
+            import hashlib
+            mv = informes[0]['model_version']; destino = f'{M.DIR_VALIDACIONES}/{mv}.json'
+            act = dict(permitida=True, model_version_validada=mv,
+                       informe_operativo=dict(archivo=destino, sha256=hashlib.sha256(Path(a.salida).read_bytes()).hexdigest()))
+            print(f'Validación operativa OK. Para autorizarla (decisión humana), copia {a.salida} SIN MODIFICARLO a '
+                  f'{destino} (el sha256 no cambia) y añade al modelo en el registro:\n'
+                  + json.dumps(dict(activacion=act), indent=1, ensure_ascii=False), file=sys.stderr)
     print(texto)
     return 0 if all(r['ok'] for r in informes) else 1
 

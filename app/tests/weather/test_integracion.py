@@ -88,7 +88,20 @@ class TestIntegracion(unittest.TestCase):
         from weather.inference import desde_registro
         reg = json.loads((ROOT / 'models' / 'registry.json').read_text())
         reg['modelos']['r13_copia'] = dict(reg['modelos']['r13']); reg['activo'] = 'r13_copia'
-        p = os.path.join(tempfile.mkdtemp(), 'registry.json')
+        d = tempfile.mkdtemp(); p = os.path.join(d, 'registry.json')
+        with open(p, 'w') as f: json.dump(reg, f)
+        # La autorización del r13 está vinculada a SU identidad: la copia (otro id, otra model_version) se rechaza
+        from weather.inference import ActivacionRechazada
+        with self.assertRaises(ActivacionRechazada): desde_registro(p)
+        # Informe operativo SIMULADO para la copia (registro temporal, ruta absoluta): solo prueba el intercambio
+        import hashlib
+        from weather.inference import EnsambleFamilias
+        v = EnsambleFamilias('r13_copia', reg['modelos']['r13_copia']).version
+        inf = os.path.join(d, 'informe.json')
+        with open(inf, 'w') as f: json.dump(dict(tipo='estatica+inferencia', ok=True, validacion_operativa=True, model_version=v,
+                                                 inferencia=dict(ok=True, version=v), simulado_para_pruebas=True), f)
+        reg['modelos']['r13_copia']['activacion'] = dict(permitida=True, model_version_validada=v, informe_operativo=dict(
+            archivo=inf, sha256=hashlib.sha256(open(inf, 'rb').read()).hexdigest()))
         with open(p, 'w') as f: json.dump(reg, f)
         m = desde_registro(p)
         self.assertEqual(m.id, 'r13_copia'); self.assertTrue(m.version.startswith('r13_copia-'))

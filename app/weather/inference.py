@@ -245,11 +245,10 @@ def _construir(reg, id, raiz, **kw):
     if id not in reg['modelos']: raise ModeloNoRegistrado(f'El modelo {id!r} no está en el registro.')
     try: spec = M.cargar_spec(reg['modelos'][id], raiz)
     except (OSError, ValueError) as e: raise ActivacionRechazada(f'Manifiesto de {id!r} ilegible o no autorizado: {e}') from e
-    if spec.get('plantilla') or spec.get('estado') == 'plantilla':
-        raise ActivacionRechazada(f'{id!r} es una plantilla de manifiesto, no un modelo activable.')
-    if not (spec.get('activacion') or {}).get('permitida', True):
-        raise ActivacionRechazada(f'La activación de {id!r} no está autorizada en el registro (activacion.permitida = false): '
-                                  'ejecuta la validación previa (python -m weather.validar_modelo) y autorízala explícitamente.')
+    motivos = M.motivos_activacion(spec, raiz=raiz)
+    if motivos:
+        raise ActivacionRechazada(f'{id!r} no puede activarse: ' + '; '.join(motivos) + '. Valida con '
+                                  'python -m weather.validar_modelo y autoriza explícitamente en el registro.')
     clase = spec.get('clase', 'ensamble_familias')
     if clase not in CLASES: raise ActivacionRechazada(f'Clase de modelo desconocida para {id!r}: {clase!r}.')
     try: m = CLASES[clase](id, spec, raiz=raiz, **kw)
@@ -257,6 +256,8 @@ def _construir(reg, id, raiz, **kw):
     inf = m.validar()
     if not inf.ok:
         raise ActivacionRechazada(f'{id!r} no supera la validación estática: ' + '; '.join(e['mensaje'] for e in inf.errores))
+    motivos = M.motivos_activacion(spec, m.version, raiz=raiz)
+    if motivos: raise ActivacionRechazada(f'{id!r} no puede activarse: ' + '; '.join(motivos))
     return m
 
 

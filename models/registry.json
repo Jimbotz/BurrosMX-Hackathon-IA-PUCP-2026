@@ -281,7 +281,14 @@
    },
    "activacion": {
     "permitida": true,
-    "motivo": "Modelo provisional autorizado por el equipo para el desarrollo (fases 1–6B)."
+    "model_version_validada": "r13-796695d7915f",
+    "informe_operativo": {
+     "archivo": "models/validaciones/r13-796695d7915f.json",
+     "sha256": "a30f8ac6d65a410b74d8b2a5c855e69efa3c1c1240af92ebff8a32e45e080f1e"
+    },
+    "motivo": "Modelo provisional autorizado por el equipo para el desarrollo (fases 1–6C). La autorización se vincula a la validación operativa real de la fase 6C (weather.validar_modelo r13 --inferencia: carga de los 7 miembros e inferencia de 87 h con el GFS de data/test.npz, 0 no finitos, unidades compatibles). Esa prueba es técnica, no mide precisión.",
+    "fecha": "2026-12-03",
+    "origen_informe": "Fase 6C, app/tests/weather/ensayo_sustitucion.py sobre feature/weather-ai @ 76e9a44, con un registro temporal cuya entrada r13 era copia de esta (misma identidad)."
    }
   }
  }

@@ -255,6 +255,74 @@ def huella(spec, raiz=ROOT, data_dir=None):
     return hashlib.sha256(json.dumps(ident, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
 
 
+DIR_VALIDACIONES = 'models/validaciones'   # informes operativos autorizados del registro de producción
+
+
+def _informe_operativo(act, raiz):
+    """(informe, motivos). Lee y verifica el informe de validación operativa al que apunta la autorización.
+
+    `activacion.informe_operativo = {"archivo": ..., "sha256": ...}`. En el registro de producción, `archivo` es una
+    ruta relativa bajo models/ (models/validaciones/<model_version>.json). Una ruta absoluta solo se acepta para
+    registros temporales (ensayos): el archivo es un JSON de datos, nunca código. El sha256 fija el informe exacto que
+    revisó la persona que autorizó: si el archivo cambia, la autorización deja de valer."""
+    ref = act.get('informe_operativo')
+    if not isinstance(ref, dict) or not ref.get('archivo') or not ref.get('sha256'):
+        return None, ['sin informe de validación operativa vinculado (activacion.informe_operativo = {archivo, sha256})']
+    try:
+        ruta = Path(ref['archivo']) if Path(ref['archivo']).is_absolute() else ruta_modelos(raiz, ref['archivo'], 'informe_operativo')
+        datos = ruta.read_bytes()
+    except (RutaNoAutorizada, OSError) as e:
+        return None, [f'informe de validación operativa no disponible: {e}']
+    if hashlib.sha256(datos).hexdigest() != str(ref['sha256']).lower():
+        return None, [f'el informe de validación operativa {ref["archivo"]} no coincide con el sha256 autorizado (fue modificado o es otro)']
+    try: inf = json.loads(datos)
+    except ValueError as e: return None, [f'informe de validación operativa ilegible: {e}']
+    if not isinstance(inf, dict): return None, ['informe de validación operativa con formato inválido']
+    return inf, []
+
+
+def motivos_activacion(spec, version=None, raiz=ROOT):
+    """Motivos por los que un modelo NO puede activarse por decisión de registro (lista vacía = autorizado).
+
+    Política obligatoria (fase 6C):
+    - No es una plantilla.
+    - `activacion.permitida` es exactamente true (si falta, no está autorizado).
+    - `activacion.model_version_validada` existe y coincide EXACTAMENTE con la identidad de inferencia actual
+      (`version`). Cambiar pesos, estadísticas, configuración, static.npz, código, combinación o preprocesado cambia
+      `model_version` y anula la autorización anterior.
+    - `activacion.informe_operativo` apunta a un informe de `weather.validar_modelo --inferencia` cuyo sha256 coincide,
+      con `tipo = estatica+inferencia`, `ok`, `validacion_operativa` e `inferencia.ok` en true y la misma
+      `model_version`. El campo `model_version_validada` por sí solo NO prueba que se ejecutara una inferencia: lo
+      prueba (como registro firmado por hash, no criptográficamente) el informe enlazado.
+    Con `version=None` se comprueba todo salvo la coincidencia con la identidad actual (se hace tras construir).
+    No repite la inferencia: solo lee el informe (unos KB) en cada arranque."""
+    motivos = []
+    if spec.get('plantilla') or spec.get('estado') == 'plantilla': motivos.append('es una plantilla de manifiesto')
+    act = spec.get('activacion') or {}
+    if act.get('permitida') is not True:
+        motivos.append('sin autorización explícita (activacion.permitida debe ser true; si falta, no está autorizado)')
+    vv = act.get('model_version_validada')
+    if not vv:
+        motivos.append('sin evidencia operativa vinculada (falta activacion.model_version_validada): la validación '
+                       'estática no basta; ejecuta weather.validar_modelo --inferencia --salida y autoriza esa model_version')
+    elif version and vv != version:
+        motivos.append(f'la validación operativa autorizada corresponde a {vv}, pero la identidad actual es {version} '
+                       '(cambiaron pesos, código, combinación o preprocesado): hay que volver a validar y autorizar')
+    if act.get('permitida') is True and vv:
+        inf, m = _informe_operativo(act, raiz); motivos += m
+        if inf is not None:
+            fallos = [k for k, ok in (('tipo = estatica+inferencia', inf.get('tipo') == 'estatica+inferencia'),
+                                      ('ok', inf.get('ok') is True), ('validacion_operativa', inf.get('validacion_operativa') is True),
+                                      ('inferencia.ok', (inf.get('inferencia') or {}).get('ok') is True)) if not ok]
+            if fallos: motivos.append(f'el informe enlazado no acredita una validación operativa exitosa ({", ".join(fallos)})')
+            if inf.get('model_version') != vv:
+                motivos.append(f'el informe enlazado corresponde a {inf.get("model_version")}, no a la model_version_validada {vv}')
+            elif not fallos and (inf.get('inferencia') or {}).get('version') != vv:
+                motivos.append(f'la inferencia del informe enlazado se ejecutó con otra identidad '
+                               f'({(inf.get("inferencia") or {}).get("version")}), no con {vv}')
+    return motivos
+
+
 def huella_pesos_legada(miembros):
     """Algoritmo de `model_version` de las fases 1–5 (solo model.pt/stats.npz/args.json): se conserva como
     `weights_fingerprint` para trazabilidad con la caché y los documentos anteriores (r13-2a08b3eb4286)."""

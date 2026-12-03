@@ -63,6 +63,20 @@ def fabricar(raiz, escalas=None, familias=None, combinacion=None, hashes=True, *
     return spec
 
 
+def autorizar(raiz, id, spec, **informe):
+    """Autorización completa (fase 6C) para un modelo SINTÉTICO: escribe un informe operativo SIMULADO para su identidad
+    actual en raiz/models/validaciones/ y lo enlaza con su sha256. `informe` sobrescribe campos del informe (para probar
+    informes inválidos). No ejecuta inferencia: solo sirve para probar la política del registro."""
+    spec = json.loads(json.dumps(spec)); v = EnsambleFamilias(id, spec, raiz=raiz, data_dir=DATA).version
+    inf = dict(id=id, ok=True, errores=[], tipo='estatica+inferencia', model_version=v, validacion_operativa=True,
+               inferencia=dict(ok=True, version=v), simulado_para_pruebas=True); inf.update(informe)
+    d = Path(raiz) / 'models' / 'validaciones'; d.mkdir(parents=True, exist_ok=True)
+    f = d / f'{v}.json'; f.write_text(json.dumps(inf))
+    spec['activacion'] = dict(permitida=True, model_version_validada=v,
+                              informe_operativo=dict(archivo=f'models/validaciones/{v}.json', sha256=sha(f)))
+    return spec
+
+
 class ConSintetico(unittest.TestCase):
     def setUp(self):
         A.ADAPTADORES['sintetico_prueba'] = Sintetico
@@ -127,6 +141,18 @@ class TestRegistroR13(unittest.TestCase):
         m = EnsambleFamilias('r13', self.r13, data_dir=DATA)
         self.assertEqual(m.version_pesos(), 'r13-2a08b3eb4286')            # identidad de las fases 1–5
         self.assertRegex(m.version, r'^r13-[0-9a-f]{12}$'); self.assertNotEqual(m.version, m.version_pesos())
+
+    @unittest.skipUnless(HAY_ESTATICO, 'requiere data/static.npz')
+    def test_r13_autorizado_con_la_validacion_operativa_real_de_6c(self):
+        act = self.r13['activacion']
+        self.assertIs(act['permitida'], True); self.assertEqual(act['model_version_validada'], 'r13-796695d7915f')
+        self.assertEqual(EnsambleFamilias('r13', self.r13, data_dir=DATA).version, 'r13-796695d7915f')
+        self.assertEqual(M.motivos_activacion(self.r13, 'r13-796695d7915f'), [])
+        inf = json.loads((ROOT / act['informe_operativo']['archivo']).read_text())
+        self.assertEqual((inf['tipo'], inf['model_version'], inf['validacion_operativa'], inf['inferencia']['ok']),
+                         ('estatica+inferencia', 'r13-796695d7915f', True, True))
+        self.assertEqual(inf['inferencia']['forma_salida'], [87, 70, 35, 4]); self.assertEqual(inf['inferencia']['no_finitos'], 0)
+        self.assertEqual(ACT.activable(self.reg, 'r13', ROOT, DATA), (True, []))
 
     def test_plantilla_existe_y_se_rechaza(self):
         p = ROOT / 'models' / 'templates' / 'modelo_final.manifest.template.json'
@@ -404,10 +430,11 @@ class TestSeleccionActivacion(ConSintetico):
         super().setUp()
         base = fabricar(self.raiz)
         roto = json.loads(json.dumps(base)); roto['miembros']['a']['artefactos']['pesos.npy']['sha256'] = '0' * 64
+        R = self.raiz
         self.reg = dict(version_esquema=2, activo='a', anterior=None, modelos=dict(
-            a=base, b=dict(base, combinacion=dict(estrategia='ponderada', weights=[0.6, 0.2, 0.2])),
-            roto=roto, plantilla=dict(base, plantilla=True, estado='plantilla'),
-            no_autorizado=dict(base, activacion=dict(permitida=False))))
+            a=autorizar(R, 'a', base), b=autorizar(R, 'b', dict(base, combinacion=dict(estrategia='ponderada', weights=[0.6, 0.2, 0.2]))),
+            roto=autorizar(R, 'roto', roto), plantilla=autorizar(R, 'plantilla', dict(base, plantilla=True, estado='plantilla')),
+            no_autorizado=dict(autorizar(R, 'no_autorizado', base), activacion=dict(permitida=False))))
         self.ruta = self.raiz / 'registry.json'; self.ruta.write_text(json.dumps(self.reg))
         self._env = {k: os.environ.pop(k, None) for k in ('ANDESGUARD_MODEL', 'ANDESGUARD_MODEL_FALLBACK')}
 
@@ -458,6 +485,100 @@ class TestSeleccionActivacion(ConSintetico):
 
     def test_revertir_sin_anterior(self):
         with self.assertRaises(ACT.ErrorActivacion): ACT.revertir(self.ruta, self.raiz, DATA)
+
+    def poner(self, **modelos):
+        reg = json.loads(self.ruta.read_text()); reg['modelos'].update(modelos); self.ruta.write_text(json.dumps(reg))
+        return self.ruta.read_bytes()
+
+    def rechazado_en_todas_partes(self, i, texto=None):
+        antes = self.ruta.read_bytes()
+        with self.assertRaises(ACT.ErrorActivacion, msg=i) as c: ACT.activar(i, self.ruta, self.raiz, DATA)
+        if texto: self.assertIn(texto, str(c.exception))
+        with self.assertRaises(ActivacionRechazada, msg=i): self.sel(id=i)
+        self.assertFalse(ACT.estado(self.ruta, self.raiz, DATA)['modelos'][i]['activable'])
+        os.environ['ANDESGUARD_MODEL'] = i                                       # la variable no salta la política
+        with self.assertRaises(ActivacionRechazada, msg=i): self.sel()
+        os.environ.pop('ANDESGUARD_MODEL')
+        self.assertEqual(self.ruta.read_bytes(), antes, i)                       # el registro no cambia
+
+    def test_sin_campo_activacion_no_esta_autorizado(self):
+        sin = {k: v for k, v in self.reg['modelos']['a'].items() if k != 'activacion'}
+        self.poner(sin=sin, vacio=dict(sin, activacion={}))
+        for i in ('sin', 'vacio'): self.rechazado_en_todas_partes(i, 'sin autorización explícita')
+
+    def test_sin_evidencia_operativa_vinculada(self):
+        a = self.reg['modelos']['a']; act = a['activacion']
+        self.poner(solo_permitida=dict(a, activacion=dict(permitida=True)),
+                   sin_informe=dict(a, activacion=dict(permitida=True, model_version_validada=act['model_version_validada'])),
+                   informe_inexistente=dict(a, activacion=dict(act, informe_operativo=dict(archivo='models/validaciones/no.json', sha256='0' * 64))))
+        self.rechazado_en_todas_partes('solo_permitida', 'sin evidencia operativa vinculada')
+        self.rechazado_en_todas_partes('sin_informe', 'sin informe de validación operativa')
+        self.rechazado_en_todas_partes('informe_inexistente', 'no disponible')
+
+    def test_informe_alterado_estatico_o_fallido_no_autoriza(self):
+        R = self.raiz; base = {k: v for k, v in self.reg['modelos']['a'].items() if k != 'activacion'}
+        alterado = autorizar(R, 'alterado', base)
+        f = R / alterado['activacion']['informe_operativo']['archivo']; f.write_text(f.read_text().replace('"ok": true', '"ok": true '))
+        self.poner(alterado=alterado,
+                   estatico=autorizar(R, 'estatico', base, tipo='estatica', validacion_operativa=False, inferencia=None),
+                   fallido=autorizar(R, 'fallido', base, ok=False, validacion_operativa=False, inferencia=dict(ok=False, error='x')))
+        self.rechazado_en_todas_partes('alterado', 'no coincide con el sha256 autorizado')
+        self.rechazado_en_todas_partes('estatico', 'no acredita una validación operativa exitosa')
+        self.rechazado_en_todas_partes('fallido', 'no acredita una validación operativa exitosa')
+        with self.assertRaises(M.RutaNoAutorizada): M.ruta_modelos(R, '../fuera.json', 'informe_operativo')
+
+    def test_evidencia_de_otra_version(self):
+        a = self.reg['modelos']['a']; otra = self.reg['modelos']['b']['activacion']   # informe real, pero de «b»
+        self.poner(ajena=dict(a, activacion=otra), desfasada=dict(a, activacion=dict(a['activacion'], model_version_validada='a-000000000000')))
+        self.rechazado_en_todas_partes('ajena', 'hay que volver a validar')
+        self.rechazado_en_todas_partes('desfasada')
+
+    def test_cambios_que_afectan_la_prediccion_anulan_la_autorizacion(self):
+        from unittest import mock
+        R = self.raiz; a = self.reg['modelos']['a']; v0 = self.sel(id='a').version
+        self.poner(comb=dict(a, combinacion=dict(estrategia='ponderada', weights=[0.5, 0.3, 0.2])))
+        self.rechazado_en_todas_partes('comb', 'hay que volver a validar')
+        with mock.patch.object(M, 'VERSION_PREPROCESADO', M.VERSION_PREPROCESADO + 1):
+            with self.assertRaises(ActivacionRechazada): self.sel(id='a')
+        for f, nuevo in (('pesos.npy', lambda p: np.save(p, np.full(4, 1.7, np.float32))),
+                         ('stats.npz', lambda p: np.savez(p, mu=np.ones(4, np.float32)))):
+            p = R / 'models' / 'sint' / 'a' / f; viejo = p.read_bytes(); nuevo(p)
+            reg = json.loads(self.ruta.read_text()); reg['modelos']['a']['miembros']['a']['artefactos'][f]['sha256'] = sha(p)
+            self.ruta.write_text(json.dumps(reg))               # hash declarado al día: la estática pasa, la autorización no
+            self.assertTrue(M.validar('a', reg['modelos']['a'], R, DATA).ok)
+            with self.assertRaises(ActivacionRechazada, msg=f) as c: self.sel(id='a')
+            self.assertIn('volver a validar', str(c.exception))
+            p.write_bytes(viejo); self.ruta.write_text(json.dumps(self.reg))
+        (R / 'mi_red.py').write_text('X = 1\n')
+        con_codigo = autorizar(R, 'cod', dict({k: v for k, v in a.items() if k != 'activacion'}, arquitectura=dict(adaptador='sintetico_prueba', codigo=['mi_red.py'])))
+        self.poner(cod=con_codigo); self.assertEqual(self.sel(id='cod').id, 'cod')
+        (R / 'mi_red.py').write_text('X = 2\n'); self.rechazado_en_todas_partes('cod', 'hay que volver a validar')
+        self.assertEqual(self.sel(id='a').version, v0)
+
+    def test_metadatos_de_autorizacion_no_cambian_la_identidad(self):
+        a = self.reg['modelos']['a']; v0 = self.sel(id='a').version
+        for act in ({}, dict(permitida=False), dict(a['activacion'], motivo='otro', fecha='2030-01-01', autorizado_por='x')):
+            self.assertEqual(self.modelo(dict(a, activacion=act), id='a').version, v0)   # misma clave de caché
+
+    def test_respaldo_explicito_tambien_debe_estar_autorizado(self):
+        a = self.reg['modelos']['a']
+        self.poner(resp_sin_evidencia=dict(a, activacion=dict(permitida=True)))
+        with self.assertRaises(ActivacionRechazada): self.sel(id='roto', respaldo='resp_sin_evidencia')
+        with self.assertRaises(ActivacionRechazada): self.sel(id='roto', respaldo='no_autorizado')
+        os.environ.update(ANDESGUARD_MODEL='roto', ANDESGUARD_MODEL_FALLBACK='resp_sin_evidencia')
+        with self.assertRaises(ActivacionRechazada): self.sel()
+
+    def test_validacion_estatica_no_es_operativa(self):
+        from weather.validar_modelo import validar_uno
+        r = validar_uno('a', self.reg['modelos']['a'], raiz=self.raiz, data_dir=DATA)
+        self.assertTrue(r['ok']); self.assertEqual(r['tipo'], 'estatica'); self.assertFalse(r['validacion_operativa'])
+        self.assertEqual(r['model_version'], self.sel().version)                 # misma identidad que usará el servicio
+        self.assertIsNone(validar_uno('roto', self.reg['modelos']['roto'], raiz=self.raiz, data_dir=DATA)['model_version'])
+        # un informe solo estático, aunque sea real y de la misma identidad, no autoriza
+        f = self.raiz / 'models' / 'validaciones' / 'estatico_real.json'; f.write_text(json.dumps(r))
+        self.poner(est=dict(self.reg['modelos']['a'], activacion=dict(permitida=True, model_version_validada=r['model_version'],
+                                                                     informe_operativo=dict(archivo='models/validaciones/estatico_real.json', sha256=sha(f)))))
+        with self.assertRaises(ACT.ErrorActivacion): ACT.activar('est', self.ruta, self.raiz, DATA)
 
 
 # =============================================================================================================
@@ -606,7 +727,7 @@ class TestRespaldoEnEndpoints(ConSintetico):
         base = fabricar(self.raiz)
         roto = json.loads(json.dumps(base)); roto['miembros']['a']['artefactos']['pesos.npy']['sha256'] = '0' * 64
         ruta = self.raiz / 'registry.json'
-        ruta.write_text(json.dumps(dict(activo='roto', modelos=dict(roto=roto, resp=base))))
+        ruta.write_text(json.dumps(dict(activo='roto', modelos=dict(roto=autorizar(self.raiz, 'roto', roto), resp=autorizar(self.raiz, 'resp', base)))))
         m = desde_registro(registro=ruta, raiz=self.raiz, data_dir=DATA, respaldo='resp')
         cfg = config_prueba(); reloj = Reloj(T0)
         srv = ServicioMeteo(cfg, cliente=ClienteFalso(reloj, cfg), modelo=m, reloj=reloj)
@@ -628,7 +749,8 @@ class TestRegistroAtomico(ConSintetico):
     def test_fallo_al_escribir_deja_el_registro_intacto_y_sin_temporales(self):
         from unittest import mock
         ruta = self.raiz / 'registry.json'
-        ruta.write_text(json.dumps(dict(activo='a', anterior=None, modelos=dict(a=fabricar(self.raiz), b=fabricar(self.raiz)))))
+        ruta.write_text(json.dumps(dict(activo='a', anterior=None, modelos=dict(a=autorizar(self.raiz, 'a', fabricar(self.raiz)),
+                                                                          b=autorizar(self.raiz, 'b', fabricar(self.raiz))))))
         antes = ruta.read_bytes()
         with mock.patch('weather.activar.os.replace', side_effect=OSError('disco lleno')):
             with self.assertRaises(OSError): ACT.activar('b', ruta, self.raiz, DATA)
