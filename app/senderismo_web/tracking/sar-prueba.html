@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prueba de recepción de SOS · Senda</title>
+<link rel="stylesheet" href="../vendor/leaflet.css">
+<script src="../vendor/leaflet.js"></script>
+<script src="../vendor/supabase.js"></script>
+<!-- Página mínima para probar la recepción de SOS en tiempo real. El perfil de rescate real se desarrolla en sar/. -->
+<style>
+  body { font: 15px/1.4 system-ui, sans-serif; margin: 0; padding: 12px; max-width: 760px; margin-inline: auto; }
+  h1 { font-size: 1.2rem; margin: 0 0 8px; }
+  #mapa { height: 40vh; min-height: 220px; border-radius: 8px; background: #e8e4da; }
+  .cuenta { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; align-items: center; }
+  button, input { font: inherit; padding: 8px 12px; border-radius: 8px; border: 1px solid #888; background: #fff; }
+  #aviso:not(:empty), .error-cuenta:not(:empty) { padding: 8px 10px; border-radius: 8px; background: #fff4d6; }
+  ul { list-style: none; padding: 0; }
+  li { border: 1px solid #ccc; border-radius: 8px; padding: 10px; margin: 8px 0; }
+  li.sent { border-color: #b3261e; border-width: 2px; }
+  li.closed { opacity: .6; }
+  li p { margin: 4px 0; }
+  li div { display: flex; gap: 8px; }
+</style>
+</head>
+<body>
+<h1>Centro de operaciones · prueba de recepción de SOS</h1>
+<section id="cuenta" aria-label="Cuenta"></section>
+<p id="aviso" role="status"></p>
+<div id="mapa"></div>
+<h2>Incidentes <span id="abiertos"></span></h2>
+<ul id="incidentes" aria-live="polite"></ul>
+
+<script type="module">
+import { mountAccount } from './tracking-ui.mjs'
+import * as auth from '../services/auth.mjs'
+import { listIncidents, subscribeIncidents, acknowledgeIncident, closeIncident } from '../services/incidents.mjs'
+import { listGroupPositions, subscribeGroupPositions } from '../services/expeditions.mjs'
+
+const $ = id => document.getElementById(id)
+const STATUS = { sent: 'Nuevo: sin atender', acknowledged: 'Atendido', closed: 'Cerrado' }
+const map = L.map('mapa').setView([-9.3, -77.5], 9)
+const incidentLayer = L.layerGroup().addTo(map)
+const groupLayer = L.layerGroup().addTo(map)
+let incidents = [], stopIncidents = null, stopGroup = null
+
+async function refresh() {
+  try {
+    incidents = await listIncidents()
+    render()
+  } catch (error) {
+    $('aviso').textContent = `No se pudieron cargar los incidentes: ${error.message}`
+  }
+}
+
+function el(tag, text, props = {}) {
+  return Object.assign(document.createElement(tag), { textContent: text ?? '', ...props })
+}
+
+async function act(action, id) {
+  try {
+    await action(id)
+    await refresh()
+  } catch (error) {
+    $('aviso').textContent = error.message
+  }
+}
+
+// Muestra la última posición de cada integrante que comparte, en tiempo real, mientras el SOS esté abierto.
+async function followExpedition(incident) {
+  stopGroup?.()
+  groupLayer.clearLayers()
+  const markers = new Map()
+  const show = p => {
+    const marker = markers.get(p.user_id) ?? L.circleMarker([0, 0], { radius: 7, color: '#7a1fa2' }).addTo(groupLayer)
+    marker.setLatLng([p.latitude, p.longitude]).bindTooltip(`Integrante · ${new Date(p.recorded_at).toLocaleTimeString()}`)
+    markers.set(p.user_id, marker)
+  }
+  stopGroup = subscribeGroupPositions(incident.expedition_id, show)
+  for (const p of await listGroupPositions(incident.expedition_id)) show(p)
+  if (incident.latitude !== null) map.setView([incident.latitude, incident.longitude], 15)
+}
+
+function render() {
+  incidentLayer.clearLayers()
+  $('abiertos').textContent = `(${incidents.filter(i => i.status !== 'closed').length} abiertos)`
+  $('incidentes').replaceChildren(...incidents.map(i => {
+    const when = new Date(i.recorded_at).toLocaleString()
+    const where = i.latitude === null ? 'sin ubicación' : `${i.latitude.toFixed(5)}, ${i.longitude.toFixed(5)} ± ${Math.round(i.accuracy_m ?? 0)} m`
+    if (i.latitude !== null) {
+      L.circleMarker([i.latitude, i.longitude], { radius: 9, color: i.status === 'closed' ? '#777' : '#b3261e' })
+        .bindTooltip(`${i.reason} · ${i.reporter?.display_name ?? 'Senderista'}`).addTo(incidentLayer)
+    }
+    const actions = el('div')
+    if (i.status === 'sent') actions.append(el('button', 'Atender', { onclick: () => act(acknowledgeIncident, i.id) }))
+    if (i.status !== 'closed') {
+      actions.append(el('button', 'Cerrar', { onclick: () => act(closeIncident, i.id) }))
+      actions.append(el('button', 'Seguir al grupo', { onclick: () => followExpedition(i).catch(e => { $('aviso').textContent = e.message }) }))
+    }
+    const item = el('li', '', { className: i.status })
+    item.append(
+      el('p', `${STATUS[i.status]} · ${i.reason}`, { style: 'font-weight:700' }),
+      el('p', `${i.reporter?.display_name ?? 'Senderista'} · ${when}`),
+      el('p', `Ubicación: ${where} · Batería: ${i.battery_percent ?? '—'} %`),
+      actions,
+    )
+    return item
+  }))
+}
+
+mountAccount($('cuenta'), auth, async (user, profile) => {
+  stopIncidents?.()
+  stopIncidents = null
+  incidents = []
+  $('aviso').textContent = ''
+  if (!user) return render()
+  if (profile && profile.role !== 'rescuer') {
+    $('aviso').textContent = 'Esta cuenta es de senderista: solo verás tus propios SOS y los de tu grupo. ' +
+      'El rol rescatista se asigna desde Supabase (ver docs/GPS_BACKEND.md).'
+  }
+  stopIncidents = subscribeIncidents(refresh)
+  await refresh()
+})
+</script>
+</body>
+</html>

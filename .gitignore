@@ -24,3 +24,6 @@ models/*.pt
 models/*.pth
 *.ckpt
 train/runs/
+
+# Conexión local a Supabase (ver services/config.example.mjs)
+app/senderismo_web/services/config.mjs
