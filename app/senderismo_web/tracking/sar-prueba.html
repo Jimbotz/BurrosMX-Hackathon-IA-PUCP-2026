@@ -21,6 +21,8 @@
   li.closed { opacity: .6; }
   li p { margin: 4px 0; }
   li div { display: flex; gap: 8px; }
+  li .meteo { display: block; background: #eef4fb; border-radius: 6px; padding: 6px 8px; margin: 6px 0; }
+  li .meteo p { margin: 2px 0; }
 </style>
 </head>
 <body>
@@ -36,6 +38,7 @@ import { mountAccount } from './tracking-ui.mjs'
 import * as auth from '../services/auth.mjs'
 import { listIncidents, subscribeIncidents, acknowledgeIncident, closeIncident } from '../services/incidents.mjs'
 import { listGroupPositions, subscribeGroupPositions } from '../services/expeditions.mjs'
+import { forecastAt } from '../services/weather.mjs'
 
 const $ = id => document.getElementById(id)
 const STATUS = { sent: 'Nuevo: sin atender', acknowledged: 'Atendido', closed: 'Cerrado' }
@@ -43,6 +46,7 @@ const map = L.map('mapa').setView([-9.3, -77.5], 9)
 const incidentLayer = L.layerGroup().addTo(map)
 const groupLayer = L.layerGroup().addTo(map)
 let incidents = [], stopIncidents = null, stopGroup = null
+const forecasts = new Map() // id del incidente → pronóstico, error o carga en curso; se pide una vez
 
 async function refresh() {
   try {
@@ -81,6 +85,34 @@ async function followExpedition(incident) {
   if (incident.latitude !== null) map.setView([incident.latitude, incident.longitude], 15)
 }
 
+const hour = iso => new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+const n0 = v => Math.round(v)
+
+// Pronóstico del modelo en el lugar del SOS (próximas 12 h), solo para incidentes abiertos con ubicación.
+function forecastBox(incident) {
+  if (incident.status === 'closed' || incident.latitude === null) return null
+  if (!forecasts.has(incident.id)) {
+    forecasts.set(incident.id, { loading: true })
+    forecastAt(incident)
+      .then(f => forecasts.set(incident.id, { f }), error => forecasts.set(incident.id, { error: error.message }))
+      .then(render)
+  }
+  const { loading, error, f } = forecasts.get(incident.id)
+  const box = el('section', '', { className: 'meteo', ariaLabel: 'Pronóstico en el lugar del SOS' })
+  const only = text => { box.append(el('p', `Pronóstico en el lugar: ${text}`)); return box }
+  if (loading) return only('cargando…')
+  if (error) return only(`no disponible. ${error}`)
+  if (!f.source) return only(`sin datos. ${f.warnings.join(' ')}`)
+  const label = f.source === 'ia' ? `modelo de 3 km${f.cellElevationM === null ? '' : `, celda a ${n0(f.cellElevationM)} m`}` : 'GFS de ~27 km, fuera de la zona del modelo'
+  box.append(
+    el('p', `Pronóstico en el lugar (próximas ${f.hours} h · ${label})`, { style: 'font-weight:700' }),
+    el('p', `Ahora: ${n0(f.now.temperatureC)} °C · viento ${n0(f.now.windKmh)} km/h · humedad ${n0(f.now.humidityPct)} %`),
+    el('p', `Mínima: ${n0(f.coldest.temperatureC)} °C a las ${hour(f.coldest.time)} · viento máximo: ${n0(f.windiest.windKmh)} km/h a las ${hour(f.windiest.time)}`),
+  )
+  if (f.notice) box.append(el('p', f.notice))
+  return box
+}
+
 function render() {
   incidentLayer.clearLayers()
   $('abiertos').textContent = `(${incidents.filter(i => i.status !== 'closed').length} abiertos)`
@@ -102,8 +134,8 @@ function render() {
       el('p', `${STATUS[i.status]} · ${i.reason}`, { style: 'font-weight:700' }),
       el('p', `${i.reporter?.display_name ?? 'Senderista'} · ${when}`),
       el('p', `Ubicación: ${where} · Batería: ${i.battery_percent ?? '—'} %`),
-      actions,
     )
+    item.append(...[forecastBox(i), actions].filter(Boolean))
     return item
   }))
 }
