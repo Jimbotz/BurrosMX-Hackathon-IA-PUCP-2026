@@ -66,6 +66,9 @@ def route_forecast(route_id, mode):
 
 
 class App(SimpleHTTPRequestHandler):
+    # Windows toma el tipo del registro, que a veces dice text/plain para .mjs, y el navegador no carga los módulos.
+    extensions_map = {**SimpleHTTPRequestHandler.extensions_map, '.mjs': 'text/javascript'}
+
     def __init__(self, *args, **kwargs):
         super().__init__(*args, directory=str(WEB), **kwargs)
 
