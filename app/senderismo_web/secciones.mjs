@@ -1,4 +1,4 @@
-import { compareRoutes } from './plan.mjs'
+import { compareRoutes, gfsContrast } from './plan.mjs'
 
 const n = new Intl.NumberFormat('es-PE', { maximumFractionDigits: 1 })
 const fullDay = new Intl.DateTimeFormat('es-PE', {
@@ -13,6 +13,14 @@ const clock = new Intl.DateTimeFormat('es-PE', {
 const dateLabel = date => fullDay.format(new Date(`${date}T12:00:00-05:00`))
 const timeLabel = hour => hour.slice(11, 16)
 const difference = (best, worst, key) => Math.abs(best[key] - worst[key])
+const limaToday = () => {
+  const parts = Object.fromEntries(limaDate.formatToParts(new Date()).map(({ type, value }) => [type, value]))
+  return `${parts.year}-${parts.month}-${parts.day}`
+}
+const runLabel = new Intl.DateTimeFormat('es-PE', {
+  day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: 'America/Lima'
+})
+const shortDate = new Intl.DateTimeFormat('es-PE', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'America/Lima' })
 const elapsed = minutes => `${Math.floor(minutes / 60)} h${minutes % 60 ? ` ${minutes % 60} min` : ''}`
 
 
@@ -43,6 +51,23 @@ export async function fetchForecast(id, mode, signal) {
   return data
 }
 
+
+// De dónde salen los datos de esta respuesta: corrida GFS en vivo o GFS oficial del reto → modelo de 3 km.
+export async function showChain(status, meta, signal) {
+  let source = `GFS oficial del hackathon · ${Number(meta.horas[0].slice(8, 10))}–${shortDate.format(new Date(meta.horas.at(-1)))}`
+  if (meta.modo === 'vivo') {
+    const run = await fetch('api/meteo/status', { signal })
+      .then(response => response.json()).then(data => data.live?.gfs_run_initialisation?.ncep_gfs025).catch(() => null)
+    source = run ? `GFS NOAA del ${runLabel.format(new Date(run))}` : 'GFS NOAA'
+  }
+  if (signal?.aborted) return
+  status.parentElement.querySelector('.data-chain')?.remove()
+  const chain = document.createElement('p')
+  chain.className = 'data-chain'
+  chain.innerHTML = `${meta.modo === 'vivo' ? '<span class="chain-live">En vivo</span>' : ''}<span>${source}</span>
+    <span aria-hidden="true">→</span><span class="chain-model">Modelo BurrosMX ${meta.modeloId} · 3 km</span>`
+  status.before(chain)
+}
 
 export const sourceField = id => `<fieldset class="mode-selector">
   <legend>Fuente del pronóstico</legend>
@@ -83,12 +108,40 @@ function rankCard(item, label, cls, scoped) {
   </article>`
 }
 
+// «Lo que GFS no ve»: qué elegiría el GFS de 27 km sin el modelo y cuánto cambia esa salida a 3 km.
+function contrastCard(c, scoped) {
+  const name = item => scoped ? item.route.wayName : item.route.name
+  const degrees = value => `${n.format(value)} °C`
+  if (c.sameHour) {
+    return `<section class="model-contrast model-contrast-same" aria-label="Comparación con GFS">
+      <p class="eyebrow">Modelo 3 km y GFS 27 km</p>
+      <h3>Coinciden: ${name(c.best)} a las ${timeLabel(c.best.hour)}</h3>
+    </section>`
+  }
+  const windDelta = c.wind.model - c.wind.gfs
+  const title = c.sameRoute
+    ? `Con solo GFS saldrías a las ${timeLabel(c.pick.hour)}`
+    : `Con solo GFS irías a ${name(c.pick)}`
+  const verdict = c.sameRoute
+    ? `El modelo recomienda salir a las ${timeLabel(c.best.hour)}.`
+    : `El modelo lo deja ${c.rank}.º de ${c.total}.`
+  return `<section class="model-contrast" aria-label="Comparación con GFS">
+    <p class="eyebrow">Lo que GFS no ve</p>
+    <h3>${title}</h3>
+    <dl class="contrast-values">
+      <div><dt>GFS · 27 km</dt><dd>${degrees(c.cold.gfs)}</dd></div>
+      <div><dt>Modelo · 3 km</dt><dd>${degrees(c.cold.model)}</dd></div>
+    </dl>
+    <p>Temperatura mínima del recorrido saliendo a las ${timeLabel(c.pick.hour)}${Math.abs(windDelta) >= 5 ? `. Viento máximo: ${n.format(c.wind.model)} km/h según el modelo, ${n.format(c.wind.gfs)} km/h según GFS` : ''}. ${verdict}</p>
+    <details><summary>¿Por qué difieren?</summary><p>Una celda de GFS mide unos 27 km y mezcla valles y cumbres. El modelo BurrosMX aprendió de las simulaciones WRF a 3 km y del relieve que entregó el hackathon, así que distingue la altura y la forma de cada tramo.</p></details>
+  </section>`
+}
+
 export function mountRanking(root, candidates, signal, scoped = false) {
   const source = root.querySelector('fieldset')
   const status = root.querySelector('[role=status]')
   const content = root.querySelector('[data-ranking]')
-  const parts = Object.fromEntries(limaDate.formatToParts(new Date()).map(({ type, value }) => [type, value]))
-  const today = `${parts.year}-${parts.month}-${parts.day}`
+  const today = limaToday()
   let load = 0
   let current
   let data = []
@@ -99,6 +152,7 @@ export function mountRanking(root, candidates, signal, scoped = false) {
     if (dateInput) current = dateInput.value
     const result = content.querySelector('.rank-result')
     const { ranked, unavailable } = compareRoutes(data, current)
+    const contrast = gfsContrast(data, current)
     const [best] = ranked
     const worst = ranked.length > 1 ? ranked.at(-1) : null
     const sameWeather = worst && Math.abs(worst.exposure - best.exposure) < .01
@@ -108,6 +162,7 @@ export function mountRanking(root, candidates, signal, scoped = false) {
       ${best ? `<div class="rank-grid">${rankCard(best, worst ? 'Mejor caso' : 'Única opción disponible', 'rank-best', scoped)}
       ${worst ? rankCard(worst, sameWeather ? 'Exposición similar' : 'Peor caso', 'rank-worst', scoped) : ''}</div>` :
         '<p class="rank-empty">No hay salidas futuras que permitan completar la ida y la vuelta en la ventana de comparación.</p>'}
+      ${contrast ? contrastCard(contrast, scoped) : ''}
       ${worst ? `<p class="rank-why"><b>Por qué cambia la elección.</b> ${why(best, worst)}</p>` : ''}
       ${unavailable.length ? `<details class="no-windows"><summary>${unavailable.length} ${unavailable.length === 1 ? 'opción sin horario' : 'opciones sin horario'}</summary>
         <ul>${unavailable.map(route => `<li>${scoped ? route.wayName : route.name} · necesita ${elapsed(route.minutes)} para ida y vuelta.</li>`).join('')}</ul></details>` : ''}
@@ -124,6 +179,7 @@ export function mountRanking(root, candidates, signal, scoped = false) {
     const id = ++load
     mode = source.querySelector(':checked').value
     status.textContent = 'Calculando condiciones con el modelo BurrosMX…'
+    root.querySelector('.data-chain')?.remove()
     content.replaceChildren()
     const answers = await Promise.allSettled(candidates.map(async route => ({
       route, data: await fetchForecast(route.id, mode, signal)
@@ -138,12 +194,16 @@ export function mountRanking(root, candidates, signal, scoped = false) {
     }
     const availableDates = [...new Set(data[0].data.meta.horas.map(value => value.slice(0, 10)))]
     if (mode === 'vivo' && !availableDates.includes(today)) availableDates.unshift(today)
-    current = mode === 'vivo' ? today : availableDates[0]
+    // Si hoy ya no da tiempo de ida y vuelta, se abre el primer día con salidas.
+    current = availableDates.find(date => (mode === 'historico' || date >= today) && compareRoutes(data, date).ranked.length)
+      ?? (mode === 'vivo' ? today : availableDates[0])
     const notice = data.find(entry => entry.data.meta.aviso)?.data.meta.aviso
     status.textContent = [
       mode === 'historico' ? 'Ejemplo de julio de 2024.' : notice,
+      mode === 'vivo' && current !== today ? 'Hoy ya no da tiempo de ir y volver antes de las 17:00; te mostramos el día siguiente.' : '',
       data.length < answers.length ? `Datos disponibles para ${data.length} de ${answers.length} opciones.` : ''
     ].filter(Boolean).join(' ')
+    showChain(status, data[0].data.meta, signal)
     content.innerHTML = `<label class="field" for="${root.id}-dia">Día de salida
       <select id="${root.id}-dia">${availableDates.map(date => `<option value="${date}"${date === current ? ' selected' : ''}>${date === today ? 'Hoy · ' : ''}${dateLabel(date)}</option>`).join('')}</select></label>
       <div class="rank-result" aria-live="polite"></div>`
@@ -175,7 +235,7 @@ function modelChart(data, index, variable) {
       <path d="M0 5H100M0 20H100M0 37H100" stroke="#d0ded0" stroke-width=".3"/>
       <polyline points="${points(lines[0])}" fill="none" stroke="#86511d" stroke-width="2" vector-effect="non-scaling-stroke"/>
       <polyline points="${points(lines[1])}" fill="none" stroke="#17644a" stroke-width="2" vector-effect="non-scaling-stroke"/>
-    </svg></div><p class="small-note">72 h · verde IA · ocre GFS</p>`
+    </svg></div><p class="small-note">72 h · verde: modelo · ocre: GFS</p>`
 }
 
 export function mountExplorer(root, route, signal, mapValues, compare) {
@@ -198,11 +258,13 @@ export function mountExplorer(root, route, signal, mapValues, compare) {
     const mode = modeField.querySelector(':checked').value
     stop()
     status.textContent = 'Consultando 72 horas del modelo BurrosMX…'
+    root.querySelector('.data-chain')?.remove()
     result.replaceChildren()
     try {
       const data = await fetchForecast(route.id, mode, signal)
       if (signal.aborted || id !== generation) return
-      status.textContent = data.meta.aviso || `${data.meta.fuente} · ${dateLabel(data.meta.horas[0].slice(0, 10))}`
+      status.textContent = data.meta.aviso || ''
+      showChain(status, data.meta, signal)
       result.innerHTML = `<div class="readings" aria-live="polite"></div><div class="meteo-plot"></div><div class="schedule-controls">
         <label for="variable">Variable<select id="variable">${Object.entries(variables).map(([key, item]) => `<option value="${key}">${item.label}</option>`).join('')}</select></label>
         <label for="meteo-hora">Hora en Perú<select id="meteo-hora">${data.meta.horas.map((hour, i) => `<option value="${i}">${hour.slice(8, 10)}/${hour.slice(5, 7)} · ${timeLabel(hour)}</option>`).join('')}</select></label>
@@ -223,7 +285,7 @@ export function mountExplorer(root, route, signal, mapValues, compare) {
         range.setAttribute('aria-valuetext', hour.options[i].textContent)
         const value = key => `${n.format(variable.value(data[key][i][j]))} ${variable.unit}`
         result.querySelector('.readings').innerHTML = `<dl class="weather-metrics forecast-card">
-          <div><dt>BurrosMX IA · 3 km</dt><dd>${value('ia')}</dd></div>
+          <div><dt>Modelo BurrosMX · 3 km</dt><dd>${value('ia')}</dd></div>
           <div><dt>GFS · 27 km</dt><dd>${value('gfs')}</dd></div>
           <div><dt>Altitud del terreno</dt><dd>${n.format(data.puntos[j][2])} m</dd></div></dl>`
         result.querySelector('.meteo-plot').innerHTML = compare ? modelChart(data, j, variable) : ''
@@ -269,4 +331,65 @@ export function mountExplorer(root, route, signal, mapValues, compare) {
   }
   modeField.addEventListener('change', refresh)
   refresh()
+}
+
+// Inicio: la mejor salida de hoy (o del próximo día con opciones) según el modelo, y qué elegiría solo GFS.
+export async function mountTodayPick(root, candidates, signal) {
+  root.innerHTML = '<p class="today-loading" role="status">Calculando la mejor salida de hoy con el modelo BurrosMX…</p>'
+  const answers = await Promise.allSettled(candidates.map(async route => ({
+    route, data: await fetchForecast(route.id, 'vivo', signal)
+  })))
+  if (signal.aborted) return
+  const data = answers.filter(answer => answer.status === 'fulfilled').map(answer => answer.value)
+  const dates = data.length ? [...new Set(data[0].data.meta.horas.map(hour => hour.slice(0, 10)))] : []
+  const date = dates.find(day => compareRoutes(data, day).ranked.length)
+  // Sin servidor o sin conexión el inicio queda como antes.
+  if (!date) return root.remove()
+  const [best] = compareRoutes(data, date).ranked
+  const c = gfsContrast(data, date)
+  root.innerHTML = `<p class="eyebrow">La mejor salida · ${date === limaToday() ? 'hoy' : dateLabel(date)}</p>
+    <h2>${best.route.name} a las ${timeLabel(best.hour)}</h2>
+    <p class="today-values"><span>Mínima ${n.format(best.cold)} °C</span><span>Viento ${n.format(best.wind)} km/h</span><span class="model-seal">Modelo BurrosMX · 3 km</span></p>
+    ${c && !c.sameRoute ? `<p class="today-gfs">Con solo GFS irías a ${c.pick.route.name}: GFS calcula ${n.format(c.cold.gfs)} °C y el modelo, ${n.format(c.cold.model)} °C.</p>` : ''}
+    <a class="button primary" href="#planificador/${best.route.id}">Planear esta salida <span aria-hidden="true">→</span></a>`
+}
+
+// Página del modelo: temperatura a lo largo de un sendero según GFS y según el modelo, con el relieve de fondo.
+export async function mountModelEvidence(root, route, signal) {
+  root.innerHTML = '<p class="today-loading" role="status">Consultando el modelo…</p>'
+  let data
+  try {
+    data = await fetchForecast(route.id, 'vivo', signal)
+  } catch {
+    if (!signal.aborted) root.innerHTML = '<p class="small-note">El gráfico necesita el servidor de pronóstico.</p>'
+    return
+  }
+  if (signal.aborted) return
+  const index = Math.max(0, data.meta.horas.findIndex(hour => hour.endsWith('T08:00-05:00')))
+  const points = data.puntos.map(([, , altitude, distance], k) => ({
+    distance, altitude, ia: data.ia[index][k][0], gfs: data.gfs[index][k][0]
+  }))
+  const temps = points.flatMap(p => [p.ia, p.gfs])
+  const low = Math.floor(Math.min(...temps)) - 1, high = Math.ceil(Math.max(...temps)) + 1
+  const alts = points.map(p => p.altitude)
+  const top = Math.max(...alts), bottom = Math.min(...alts)
+  const length = points.at(-1).distance || 1
+  const x = p => 40 + p.distance / length * 270
+  const y = value => 150 - (value - low) / (high - low) * 130
+  const line = key => points.map(p => `${x(p).toFixed(1)},${y(p[key]).toFixed(1)}`).join(' ')
+  const relief = `40,150 ${points.map(p => `${x(p).toFixed(1)},${(150 - (p.altitude - bottom) / (top - bottom || 1) * 70).toFixed(1)}`).join(' ')} 310,150`
+  const summit = points.reduce((a, b) => b.altitude > a.altitude ? b : a)
+  root.innerHTML = `<figure class="evidence-chart">
+    <svg viewBox="0 0 320 170" role="img" aria-label="Temperatura a lo largo de ${route.name}: el modelo estima ${n.format(summit.ia)} °C en el punto más alto y GFS ${n.format(summit.gfs)} °C.">
+      <polygon points="${relief}" fill="#eaf0e5"/>
+      <path d="M40 20H310M40 85H310M40 150H310" stroke="#dce1d6" stroke-width="1"/>
+      <text x="34" y="24" text-anchor="end">${high} °C</text><text x="34" y="154" text-anchor="end">${low} °C</text>
+      <polyline points="${line('gfs')}" fill="none" stroke="#86511d" stroke-width="2.5" stroke-dasharray="6 4"/>
+      <polyline points="${line('ia')}" fill="none" stroke="#175343" stroke-width="3"/>
+      <text x="40" y="166">0 km</text><text x="310" y="166" text-anchor="end">${n.format(length / 1000)} km</text>
+    </svg>
+    <figcaption><span class="key key-ia">Modelo · 3 km</span><span class="key key-gfs">GFS · 27 km</span><span class="key key-relief">Relieve ${n.format(bottom)}–${n.format(top)} m</span></figcaption>
+  </figure>
+  <p>${route.name}, ${dateLabel(data.meta.horas[index].slice(0, 10))} a las ${timeLabel(data.meta.horas[index])}. En el punto más alto (${n.format(summit.altitude)} m) el modelo estima <strong>${n.format(summit.ia)} °C</strong> y GFS <strong>${n.format(summit.gfs)} °C</strong>.</p>`
+  showChain(root.querySelector('figure'), data.meta, signal)
 }

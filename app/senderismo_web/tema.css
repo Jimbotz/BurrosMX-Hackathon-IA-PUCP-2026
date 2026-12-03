@@ -180,3 +180,90 @@ main > * { animation: sube .4s var(--curva) both; }
   animation: sube .3s var(--curva);
 }
 .toast:empty { display: none; }
+
+/* «Lo que GFS no ve»: la diferencia que aporta el modelo, destacada en verde oscuro. */
+.model-contrast {
+  margin: 1rem 0; padding: 18px 20px; border-radius: 20px; color: #fff; box-shadow: var(--sombra);
+  background: var(--sierra-sola) bottom / 100% 28px no-repeat, linear-gradient(135deg, var(--green), var(--green-dark));
+  padding-bottom: 36px;
+}
+.model-contrast .eyebrow { margin: 0; color: #cfe3c9; text-transform: uppercase; }
+.model-contrast h3 { margin: .3rem 0 .8rem; font-size: 1.3rem; letter-spacing: -.02em; color: #fff; }
+.model-contrast p { margin: .6rem 0 0; color: #e6efe0; font-size: 14px; }
+.contrast-values { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 0; }
+.contrast-values div { padding: 10px 12px; border-radius: 14px; background: #ffffff14; }
+.contrast-values div:last-child { background: #ffffff2b; }
+.contrast-values dt { font-size: 12px; font-weight: 600; letter-spacing: .04em; color: #cfe3c9; }
+.contrast-values dd { margin: 2px 0 0; font-size: 1.7rem; font-weight: 800; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+.model-contrast details { margin-top: .6rem; font-size: 14px; color: #e6efe0; }
+.model-contrast summary { cursor: pointer; font-weight: 650; color: #fff; }
+.model-contrast-same { padding-bottom: 18px; background: var(--soft); color: var(--ink); }
+.model-contrast-same .eyebrow { color: var(--muted); }
+.model-contrast-same h3 { margin-bottom: 0; color: var(--ink); font-size: 1.05rem; }
+
+/* Sello de los números que salen del modelo y, al lado, lo que diría GFS. */
+.model-seal {
+  display: inline-flex; align-items: center; gap: 6px; margin-bottom: .45rem; padding: 3px 10px; border-radius: 99px;
+  background: var(--green); color: #fff; font-size: 12px; font-weight: 650; letter-spacing: .02em;
+}
+.model-seal::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: #9fd8b8; }
+.weather-metrics dd.gfs-says { margin-top: 2px; font-size: 13px; font-weight: 600; color: var(--muted); }
+.forecast-card .gfs-hour { color: var(--green); font-weight: 650; }
+
+/* Cadena de datos: corrida GFS → modelo de 3 km. */
+.data-chain {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: .6rem 0; font-size: 13px; font-weight: 600; color: var(--muted);
+}
+.data-chain span:not([aria-hidden]) { padding: 3px 10px; border-radius: 99px; background: var(--soft); }
+.data-chain span.chain-live { background: #dff3e8; color: #1d6b45; }
+.data-chain .chain-live::before { content: ''; display: inline-block; width: 7px; height: 7px; margin-right: 6px; border-radius: 50%; background: var(--bajo); vertical-align: 1px; }
+.data-chain span.chain-model { background: var(--green); color: #fff; }
+
+/* Inicio: la mejor salida de hoy según el modelo. */
+.today-pick {
+  margin-top: 1.5rem; padding: 20px 22px 40px; border-radius: 20px; color: #fff; box-shadow: var(--sombra);
+  background: var(--sierra-sola) bottom / 100% 30px no-repeat, linear-gradient(135deg, var(--green), var(--green-dark));
+}
+.today-pick:has(.today-loading) { padding-bottom: 20px; background: var(--soft); color: var(--muted); box-shadow: none; }
+.today-pick .eyebrow { margin: 0; color: #cfe3c9; text-transform: uppercase; }
+.today-pick h2 { margin: .3rem 0 .6rem; color: #fff; font-size: clamp(1.4rem, 4vw, 1.9rem); letter-spacing: -.02em; }
+.today-values { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 0; font-weight: 650; font-variant-numeric: tabular-nums; }
+.today-values .model-seal { margin: 0; background: #ffffff26; }
+.today-gfs { margin: .8rem 0 0; color: #e6efe0; font-size: 14px; }
+.today-pick .button { margin-top: 1rem; background: var(--white); color: var(--green-dark); }
+.today-loading { margin: 0; font-size: 14px; }
+
+/* Página del modelo. */
+.evidence-chart { margin: 0; }
+.evidence-chart svg { display: block; width: 100%; max-width: 640px; height: auto; font: 600 9px var(--fuente); fill: var(--muted); }
+.evidence-chart figcaption { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 6px; font-size: 13px; color: var(--muted); }
+.key::before { content: ''; display: inline-block; width: 18px; height: 0; margin-right: 6px; vertical-align: middle; border-top: 3px solid var(--green); }
+.key-gfs::before { border-top: 3px dashed #86511d; }
+.key-relief::before { height: 10px; border: 0; background: var(--soft); }
+.data-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin: 0 0 1rem; }
+.data-facts div { padding: 12px 14px; border-radius: 14px; background: var(--soft); }
+.data-facts dt { font-size: 12px; font-weight: 600; letter-spacing: .04em; color: var(--muted); }
+.data-facts dd { margin: 2px 0 0; font-size: 1.6rem; font-weight: 800; letter-spacing: -.03em; color: var(--green-dark); font-variant-numeric: tabular-nums; }
+.data-facts dd.fact-note { font-size: 13px; font-weight: 500; letter-spacing: 0; color: var(--muted); }
+
+/* AndesSAR: diferencia modelo − GFS por sector. */
+.ag-model-diff { margin: .8rem 0; padding: 12px 14px; border-radius: 14px; background: var(--soft); }
+.ag-model-diff ul { margin: 0; padding-left: 1.1rem; font-weight: 600; }
+.meteo .model-seal { margin-bottom: 0; }
+
+/* Escala de color del explorador y de la comparación GFS / modelo. */
+.scale-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin: 0; padding: .6rem 1.15rem; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.scale-legend:empty { display: none; }
+.scale-legend span { display: inline-flex; align-items: center; gap: 5px; }
+.scale-legend i { width: 12px; height: 12px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1px var(--line); }
+
+/* Perfiles: la tarjeta 27 km → 3 km lleva a la página del modelo. */
+a.ag-model-info { display: grid; justify-items: center; gap: 6px; color: inherit; text-decoration: none; }
+.ag-model-link { font-size: 13px; font-weight: 650; color: var(--green); }
+
+/* AndesSAR sin misiones: solo el paso para crear una. */
+.ag-empty-mission { display: grid; gap: 12px; justify-items: start; margin: 0 0 1rem; padding: 18px 20px; }
+.ag-empty-mission p { margin: 0; font-weight: 600; }
+.ag-sin-mision:not(.ag-weather-view) > :not(h1, .ag-empty-mission, a:first-child) { display: none; }
+.ag-weather-view.ag-sin-mision > :is(p.ag-muted, .ag-sector-panel, .ag-sector-weather),
+.ag-weather-view.ag-sin-mision :is(.ag-map-mission-panel, .ag-map-tools, .ag-map-actions) { display: none; }

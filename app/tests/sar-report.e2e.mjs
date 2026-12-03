@@ -15,10 +15,11 @@ test('conserva la misión y exporta el informe SAR y sus sectores en web móvil'
     page.on('pageerror', error => errors.push(error.message))
     await page.goto(env.url('senderismo_web/index.html#sar-mas'))
     await page.getByRole('link', {name:/Informes SAR/}).click()
-    await page.getByText('Crea una misión ficticia para preparar un informe.').waitFor()
-    assert.equal(await page.getByRole('button', {name:'Exportar informe JSON'}).isEnabled(), false)
+    // Sin misiones solo se ofrece crear una; los controles del informe quedan ocultos.
+    await page.getByText('Primero crea una misión ficticia.').waitFor()
+    assert.equal(await page.getByRole('button', {name:'Exportar informe JSON'}).isVisible(), false)
 
-    await page.getByRole('link', {name:'Gestionar misiones'}).click()
+    await page.getByRole('link', {name:'Crear misión'}).click()
     await page.getByRole('button', {name:/Nueva misión/}).click()
     await page.getByRole('textbox', {name:'Título de la misión'}).fill('Simulacro de evaluación final')
     await page.getByRole('button', {name:'Guardar misión'}).click()

@@ -19,7 +19,7 @@ export function renderSarHome(container) {
     ${link('sar-sos','pin','SOS recibidos','Alertas en tiempo real')}
     ${link('sar-misiones','bookmark','Misiones','Crear y editar')}
     ${link('sar-mapa','map','Mapa operativo','Áreas y sectores')}
-    ${link('sar-meteo','cloud','Análisis meteorológico','Capas IA y GFS')}
+    ${link('sar-meteo','cloud','Análisis meteorológico','Capas del modelo y GFS')}
     ${link('sar-mas','more','Más herramientas','Ventanas, equipos e informes')}
   </div></section>${notice}`
   try {

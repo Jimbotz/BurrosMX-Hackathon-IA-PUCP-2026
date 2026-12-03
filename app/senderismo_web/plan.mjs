@@ -9,7 +9,8 @@ function sample(data, field, time, index) {
   return { temp, humidity, wind: Math.hypot(u, v) * 3.6, u, v }
 }
 
-export function compareDepartures(data, minutes, date, now = Date.now()) {
+// field: 'ia' (modelo de 3 km, lo que usa la app) o 'gfs' (27 km), para comparar qué decidiría cada fuente.
+export function compareDepartures(data, minutes, date, now = Date.now(), field = 'ia') {
   const first = Date.parse(data.meta.horas[0])
   const last = Date.parse(data.meta.horas.at(-1))
   return data.meta.horas.filter(hour => {
@@ -34,15 +35,15 @@ export function compareDepartures(data, minutes, date, now = Date.now()) {
       ia: sample(data, 'ia', step.time, step.index),
       gfs: sample(data, 'gfs', step.time, step.index)
     }))
-    const cold = Math.min(...steps.map(step => step.ia.temp))
-    const wind = Math.max(...steps.map(step => step.ia.wind))
+    const cold = Math.min(...steps.map(step => step[field].temp))
+    const wind = Math.max(...steps.map(step => step[field].wind))
     return { hour, end, cold, wind, steps, exposure: Math.max(0, 8 - cold) + wind / 5 }
   })
 }
 
-export function compareRoutes(entries, date, now = Date.now()) {
+export function compareRoutes(entries, date, now = Date.now(), field = 'ia') {
   const evaluated = entries.map(({ route, data }) => ({
-    route, options: compareDepartures(data, route.minutes, date, now)
+    route, options: compareDepartures(data, route.minutes, date, now, field)
   }))
   const available = evaluated.filter(entry => entry.options.length)
   const byExposure = (a, b) => a.exposure - b.exposure
@@ -50,4 +51,23 @@ export function compareRoutes(entries, date, now = Date.now()) {
     route, ...options.reduce((best, option) => byExposure(option, best) < 0 ? option : best)
   })).sort((a, b) => byExposure(a, b) || a.route.minutes - b.route.minutes)
   return { ranked, unavailable: evaluated.filter(entry => !entry.options.length).map(entry => entry.route) }
+}
+
+// Qué salida recomendaría solo el GFS de 27 km y cómo ve el modelo esa misma salida.
+// null si no hay al menos dos opciones que comparar.
+export function gfsContrast(entries, date, now = Date.now()) {
+  const model = compareRoutes(entries, date, now).ranked
+  const gfs = compareRoutes(entries, date, now, 'gfs').ranked
+  if (model.length < 2 || !gfs.length) return null
+  const [pick] = gfs
+  const [best] = model
+  return {
+    pick, best,
+    sameRoute: pick.route.id === best.route.id,
+    sameHour: pick.route.id === best.route.id && pick.hour === best.hour,
+    rank: model.findIndex(item => item.route.id === pick.route.id) + 1,
+    total: model.length,
+    cold: { gfs: pick.cold, model: Math.min(...pick.steps.map(step => step.ia.temp)) },
+    wind: { gfs: pick.wind, model: Math.max(...pick.steps.map(step => step.ia.wind)) },
+  }
 }

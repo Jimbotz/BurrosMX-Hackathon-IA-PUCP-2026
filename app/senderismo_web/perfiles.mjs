@@ -32,12 +32,13 @@ export function renderProfiles(container) {
       </div>
     </section>
 
-    <section class="ag-model-info" aria-label="Resolución del pronóstico">
+    <a class="ag-model-info" href="#modelo">
       <div class="ag-resolution">
         <div><strong>27 km</strong><span>GFS global</span></div>
         <span aria-hidden="true">→</span>
-        <div><strong>3 km</strong><span>Modelo IA</span></div>
+        <div><strong>3 km</strong><span>Modelo BurrosMX</span></div>
       </div>
-    </section>
+      <span class="ag-model-link">Cómo funciona →</span>
+    </a>
   `
 }
