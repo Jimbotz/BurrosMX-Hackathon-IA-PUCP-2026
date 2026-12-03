@@ -5,6 +5,7 @@
 import { test, before, after } from 'node:test'
 import assert from 'node:assert/strict'
 import { start, device, row, waitRow, wait, signIn } from './browser.mjs'
+import meteo from '../fixtures/meteo-puntos.json' with { type: 'json' }
 
 const { E2E_HIKER_A, E2E_HIKER_B, E2E_RESCUER, E2E_PASSWORD } = process.env
 const skip = !(E2E_HIKER_A && E2E_HIKER_B && E2E_RESCUER && E2E_PASSWORD) && 'faltan E2E_HIKER_A, E2E_HIKER_B, E2E_RESCUER o E2E_PASSWORD'
@@ -16,6 +17,12 @@ after(() => env?.close())
 
 test('grupo en tiempo real y SOS: enviado, recibido, atendido y cerrado', { skip }, async () => {
   const R = await device(env, 'senderismo_web/tracking/sar-prueba.html', { onError: e => errors.push(e) })
+  // serve.mjs no tiene la API meteorológica (está en app/senderismo.py): se responde con un pronóstico real documentado.
+  const meteoRequests = []
+  await R.page.route('**/api/meteo/puntos', route => {
+    meteoRequests.push(route.request().postDataJSON())
+    return route.fulfill({ json: meteo })
+  })
   assert.match(await signIn(R.page, E2E_RESCUER, E2E_PASSWORD), /\(rescatista\)/)
   await wait(1_500)
   const before = await R.page.$$eval('#incidentes li', items => items.length)
@@ -53,6 +60,14 @@ test('grupo en tiempo real y SOS: enviado, recibido, atendido y cerrado', { skip
   await R.page.waitForFunction(n => document.querySelectorAll('#incidentes li').length > n, before, { timeout: 15_000 })
   const first = R.page.locator('#incidentes li').first()
   assert.match(await first.innerText(), /Nuevo: sin atender · Lesión/)
+
+  // Pronóstico del modelo en el lugar del SOS, pedido con la ubicación del incidente.
+  const forecast = first.locator('.meteo')
+  await forecast.getByText('Pronóstico en el lugar (próximas 2 h · modelo de 3 km, celda a 3187 m)').waitFor({ timeout: 10_000 })
+  assert.match(await forecast.innerText(), /Ahora: 17 °C · viento 22 km\/h · humedad 41 %/)
+  assert.match(await forecast.innerText(), /Mínima: 16 °C a las .+ · viento máximo: 23 km\/h a las /)
+  const sentPoint = meteoRequests.at(-1).points[0]
+  assert.ok(Math.abs(sentPoint.latitude + 9.0468) < 0.01 && Math.abs(sentPoint.longitude + 77.6095) < 0.01, JSON.stringify(sentPoint))
 
   await first.getByRole('button', { name: 'Seguir al grupo' }).click()
   await R.page.waitForFunction(() => document.querySelectorAll('path.leaflet-interactive[stroke="#7a1fa2"]').length >= 2, null, { timeout: 10_000 })
