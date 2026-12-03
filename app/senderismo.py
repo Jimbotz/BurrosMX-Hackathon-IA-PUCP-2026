@@ -136,17 +136,21 @@ class App(SimpleHTTPRequestHandler):
             pass
 
     def send_json(self, status, result):
-        data = json.dumps(result, ensure_ascii=False, allow_nan=False).encode()
-        self.send_response(status)
-        self.send_header('Content-Type', 'application/json; charset=utf-8')
-        self.send_header('Content-Length', str(len(data)))
-        self.send_header('Cache-Control', 'no-store')
-        self.end_headers()
-        self.wfile.write(data)
+        # Mismo JSON y encabezados que antes; se añade GZIP opcional (Accept-Encoding) igual que en /api/meteo/*
+        from weather.api import responder
+        responder(self, status, result)
+
+
+class Servidor(ThreadingHTTPServer):
+    """ThreadingHTTPServer con una cola de conexiones mayor. La de socketserver es 5: con ráfagas de clientes el kernel
+    descarta conexiones y estas se reintentan tras 1, 3, 7… s (medido: p99 de 1,3–28 s con 25–100 clientes locales).
+    Ver docs/WEATHER_BENCHMARKS.md."""
+    request_queue_size = int(os.environ.get('ANDESGUARD_HTTP_BACKLOG', 128))
+    daemon_threads = True
 
 
 if __name__ == '__main__':
     logging.basicConfig(level=logging.INFO)
     port = int(os.environ.get('PORT', 8000))
     print(f'Senderismo en http://localhost:{port}', flush=True)
-    ThreadingHTTPServer(('0.0.0.0', port), App).serve_forever()
+    Servidor(('0.0.0.0', port), App).serve_forever()

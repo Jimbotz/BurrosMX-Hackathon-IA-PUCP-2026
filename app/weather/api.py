@@ -7,6 +7,7 @@
 Sin framework web: `atender(handler, metodo, url)` recibe el BaseHTTPRequestHandler de app/senderismo.py.
 Contratos completos en docs/WEATHER_API.md.
 """
+import gzip
 import json
 import logging
 import math
@@ -17,7 +18,7 @@ from urllib.parse import parse_qs
 
 import numpy as np
 
-from .forecast import ServicioNoDisponible, desde_stamp, iso, servicio, stamp
+from .forecast import ModeloNoDisponible, ServicioNoDisponible, desde_stamp, iso, ruta_publica, sanear, servicio, stamp
 from .inference import contexto_completo, horas_absolutas
 from .openmeteo import ProveedorNoDisponible
 from . import spatial as S
@@ -99,7 +100,7 @@ def estado_meteo(srv=None):
         if faltan: modelo['missing_weights'] = faltan
         if not estatico_ok: modelo['missing_static'] = True
     except Exception as e:                                       # registro ilegible, pesos ausentes…
-        modelo['error'] = str(e); m = None
+        modelo['error'] = sanear(e, cfg); m = None
     if not modelo['available']:
         avisos.append(aviso('model_unavailable', 'El modelo no está disponible: faltan pesos, data/static.npz o el registro.'))
 
@@ -115,7 +116,7 @@ def estado_meteo(srv=None):
     try:
         d = srv.vivo_guardado()
     except Exception as e:
-        vivo['error'] = str(e)
+        vivo['error'] = sanear(e, cfg)
     if d is not None:
         edad_h = (ahora - d.descargado) / 3600
         vencido = ahora - d.verificado >= cfg.refresco_h * 3600
@@ -137,13 +138,33 @@ def estado_meteo(srv=None):
     # ---- caché ----
     disco = Path(cfg.cache_dir)
     archivos = sorted(disco.glob('*.npz')) if disco.is_dir() else []
-    cache = dict(directory=str(disco), files_on_disk=len(archivos),
-                 size_on_disk_mb=round(sum(p.stat().st_size for p in archivos) / 1e6, 2),
+    tam = 0
+    for p in archivos:
+        try: tam += p.stat().st_size
+        except OSError: pass                                     # borrado entre el listado y el stat
+    ds, mant = srv.disco.stats, srv.disco.ultimo_mantenimiento
+    max_bytes = cfg.cache_max_mb * 2 ** 20
+    cache = dict(directory=ruta_publica(disco), files_on_disk=len(archivos),
+                 size_on_disk_mb=round(tam / 1e6, 2),
                  prediction_blocks_in_memory=len(srv.bloques), live_gfs_saved=d is not None,
-                 live_prediction=None, refresh_hours=cfg.refresco_h)
+                 live_prediction=None, refresh_hours=cfg.refresco_h,
+                 policy=dict(max_size_mb=cfg.cache_max_mb, retention_days=cfg.cache_retencion_dias,
+                             tmp_max_age_s=cfg.cache_tmp_edad_s, obsolete_grace_s=cfg.cache_gracia_s,
+                             maintenance_interval_s=cfg.cache_intervalo_s),
+                 usage_pct=round(100 * tam / max_bytes, 1) if max_bytes > 0 else None,
+                 disk_io=dict(reads=ds.get('lecturas', 0), writes=ds.get('escrituras', 0), write_errors=ds.get('errores_escritura', 0),
+                              corrupt_discarded=ds.get('corruptos_descartados', 0)),
+                 maintenance=dict(runs=ds.get('mantenimientos', 0), freed_mb_total=round(ds.get('bytes_liberados', 0) / 1e6, 2),
+                                  removed_total={k[len('borrados_'):]: v for k, v in ds.items() if k.startswith('borrados_')},
+                                  last=None if mant is None else dict(at=iso(mant['at']), removed=mant['removed'],
+                                                                      freed_mb=round(mant['freed_bytes'] / 1e6, 2),
+                                                                      files_after=mant['files_after'], over_limit=mant['over_limit'],
+                                                                      errors=mant['errors'], duration_s=mant['duration_s'])))
+    if mant is not None and mant['over_limit']:
+        avisos.append(aviso('cache_over_limit', 'La caché supera su tamaño máximo con archivos protegidos o en uso.'))
     if d is not None and m is not None:
         try: cache['live_prediction'] = srv.bloque_cacheado(d)          # 'memoria' | 'disco' | None
-        except Exception as e: cache['live_prediction_error'] = str(e)
+        except Exception as e: cache['live_prediction_error'] = sanear(e, cfg)
 
     # ---- proveedor ----
     enfr = srv.cliente.enfriamiento_restante(); err = srv._ultimo_error; cs = dict(srv.cliente.stats)
@@ -162,7 +183,7 @@ def estado_meteo(srv=None):
             hist.update(first_time=iso_hora(o.t[0]), last_time=iso_hora(o.t[-1]), valid_ranges=_tramos_validos(o.t),
                         default_start=INICIO_HISTORICO.strftime('%Y-%m-%dT%H:00:00Z'))
         except Exception as e:
-            hist.update(available=False, error=str(e))
+            hist.update(available=False, error=sanear(e, cfg))
     if not hist['available']: avisos.append(aviso('historical_unavailable', 'Modo histórico no disponible (falta data/test.npz).'))
 
     vivo_ok = d is not None and not vivo.get('needs_refresh') and vivo.get('forecast_hours_available_from_now', 0) >= HORAS_POR_DEFECTO
@@ -172,7 +193,27 @@ def estado_meteo(srv=None):
                 limits=dict(max_points=cfg.max_puntos, max_forecast_hours=cfg.max_horas_puntos, max_body_bytes=cfg.max_cuerpo_bytes,
                             max_sectors=cfg.max_sectores, max_vertices_per_sector=cfg.max_vertices_sector,
                             max_vertices_total=cfg.max_vertices_total, max_sectors_body_bytes=cfg.max_cuerpo_sectores_bytes),
+                metrics=_metricas(srv, ahora), recent_errors=list(srv.errores)[-10:],
+                http=dict(gzip=cfg.gzip_activo, gzip_min_bytes=cfg.gzip_min_bytes, gzip_level=cfg.gzip_nivel,
+                          cors='desactivado: mismo origen que la web'),
                 warnings=avisos)
+
+
+def _metricas(srv, ahora):
+    """Contadores del proceso desde su arranque (se reinician con el servidor)."""
+    st = srv.stats
+    fuera = st.get('bloque_fuera_de_memoria', 0); disco = st.get('bloque_cache_disco', 0)
+    inf, fallidas = st.get('inferencias', 0), st.get('inferencias_fallidas', 0)
+    return dict(uptime_s=round(ahora - srv.inicio, 1),
+                inferences=inf, failed_inferences=fallidas, hours_inferred=st.get('horas_inferidas', 0),
+                inference_seconds_total=st.get('inferencia_s_total', 0), last_inference_seconds=st.get('inferencia_s_ultima'),
+                gfs_downloads=st.get('descargas_gfs', 0), last_download_seconds=st.get('descarga_s_ultima'),
+                renewals_without_download=st.get('renovaciones_sin_descarga', 0),
+                prediction_cache=dict(memory_hits=st.get('bloque_cache_memoria', 0), overlap_hits=st.get('bloque_reutilizado_solapado', 0),
+                                      disk_hits=disco, misses=inf + fallidas,
+                                      waited_for_inflight=max(0, fuera - disco - inf - fallidas)),
+                live_gfs_cache=dict(fresh_hits=st.get('gfs_cache_fresca', 0), stale_served=st.get('gfs_cache_vencida_usada', 0),
+                                    stale_while_downloading=st.get('gfs_espera_descarga_agotada', 0)))
 
 
 # =============================================================================================================
@@ -313,8 +354,10 @@ def _errores_servicio(srv):
             espera = getattr(causa, 'reintentar_en', 0) or srv.cliente.enfriamiento_restante() or None
             raise ErrorSolicitud(503, 'provider_unavailable', str(e), reintentar_en=espera) from e
         raise ErrorSolicitud(503, 'forecast_unavailable', str(e)) from e
+    except ModeloNoDisponible as e:
+        raise ErrorSolicitud(503, 'model_unavailable', str(e)) from e
     except (FileNotFoundError, KeyError) as e:
-        raise ErrorSolicitud(503, 'model_unavailable', f'El modelo no está disponible: {e}') from e
+        raise ErrorSolicitud(503, 'model_unavailable', f'El modelo no está disponible: {sanear(e, srv.cfg)}') from e
 
 
 def _campo(srv, modo, inicio, horas):
@@ -446,7 +489,7 @@ def grid_meteo(qs, srv=None):
             else:
                 o = srv.datos_oficiales()
                 _indice_hora(o.t, contexto_completo(o.t), hora, 'predicción con contexto GFS completo')
-                b = srv.bloque('historico', hora, cfg.horizonte_h)   # mismo recorte que puntos/sectores/Senda
+                b = srv.bloque('historico', hora, cfg.horizonte_h, cubrir=1)   # reutiliza cualquier bloque en memoria con esa hora
             i = _indice_hora(b.t, b.valido, hora, 'predicción con contexto GFS completo')
             crudo, generado, stale, nota = b.ia[i], b.generado, b.stale, b.aviso
             fuente_datos, version, descargado, corrida = b.fuente, b.model_version, b.descargado, b.corrida
@@ -694,12 +737,45 @@ def leer_json(handler, maximo):
         raise ErrorSolicitud(400, 'invalid_json', f'JSON inválido: {e}') from None
 
 
-def responder(handler, estado, obj, encabezados=None):
+def acepta_gzip(valor):
+    """True si el encabezado Accept-Encoding admite gzip con q > 0 (también vía `*`). Sin encabezado: False."""
+    if not valor: return False
+    pref = {}
+    for parte in str(valor).split(','):
+        trozos = [x.strip() for x in parte.split(';')]
+        cod, q = trozos[0].lower(), 1.0
+        for t in trozos[1:]:
+            if t.lower().startswith('q='):
+                try: q = float(t[2:])
+                except ValueError: q = 0.0
+        if cod: pref[cod] = q
+    for cod in ('gzip', 'x-gzip'):
+        if cod in pref: return pref[cod] > 0
+    return pref.get('*', 0) > 0
+
+
+def _cfg_http():
+    try: return servicio().cfg
+    except Exception:
+        from .config import config
+        return config()
+
+
+def responder(handler, estado, obj, encabezados=None, cfg=None):
+    """JSON con Content-Length exacto. Si el cliente acepta gzip y el cuerpo supera `gzip_min_bytes`, se envía comprimido
+    (Content-Encoding: gzip); el JSON es el mismo byte a byte tras descomprimir. Vary: Accept-Encoding siempre que la
+    compresión esté activa, para que ningún caché intermedio mezcle ambas variantes."""
     datos = json.dumps(obj, ensure_ascii=False, allow_nan=False).encode()
+    cfg = cfg or _cfg_http()
+    comprimir = (cfg.gzip_activo and len(datos) >= cfg.gzip_min_bytes
+                 and acepta_gzip(getattr(handler, 'headers', None) and handler.headers.get('Accept-Encoding')))
+    if comprimir: datos = gzip.compress(datos, compresslevel=cfg.gzip_nivel, mtime=0)
     handler.send_response(estado)
     handler.send_header('Content-Type', 'application/json; charset=utf-8')
     handler.send_header('Content-Length', str(len(datos)))
     handler.send_header('Cache-Control', 'no-store')
+    if comprimir: handler.send_header('Content-Encoding', 'gzip')
+    if cfg.gzip_activo: handler.send_header('Vary', 'Accept-Encoding')
     for k, v in (encabezados or {}).items(): handler.send_header(k, v)
     handler.end_headers()
     try: handler.wfile.write(datos)
@@ -710,6 +786,11 @@ RUTAS = {'/api/meteo/status': ('GET', lambda h, u: estado_meteo()),
          '/api/meteo/puntos': ('POST', lambda h, u: pronostico_puntos(leer_json(h, servicio().cfg.max_cuerpo_bytes))),
          '/api/meteo/grid': ('GET', lambda h, u: grid_meteo(parse_qs(u.query, keep_blank_values=True))),
          '/api/meteo/sectores': ('POST', lambda h, u: sectores_meteo(leer_json(h, servicio().cfg.max_cuerpo_sectores_bytes)))}
+
+
+def _registrar(mensaje):
+    try: servicio().registrar_error('api', mensaje)
+    except Exception: pass
 
 
 def atender(handler, metodo, url):
@@ -725,10 +806,13 @@ def atender(handler, metodo, url):
         return responder(handler, 200, fn(handler, url))
     except ErrorSolicitud as e:
         enc = {'Retry-After': str(int(math.ceil(e.reintentar_en)))} if e.reintentar_en else None
-        if e.estado >= 500: LOG.warning('%s %s -> %d %s: %s', metodo, ruta, e.estado, e.codigo, e.mensaje)
+        if e.estado >= 500:
+            LOG.warning('%s %s -> %d %s: %s', metodo, ruta, e.estado, e.codigo, e.mensaje)
+            _registrar(f'{ruta} -> {e.estado} {e.codigo}: {e.mensaje}')
         return responder(handler, e.estado, e.cuerpo(), enc)
     except (BrokenPipeError, ConnectionResetError):
         pass
     except Exception:
         LOG.exception('Error inesperado en %s %s', metodo, ruta)
+        _registrar(f'{ruta} -> 500 internal_error')
         return responder(handler, 500, dict(error='Error interno del servicio meteorológico.', code='internal_error'))
