@@ -24,3 +24,6 @@ models/*.pt
 models/*.pth
 *.ckpt
 train/runs/
+
+# Configuración local del servicio meteorológico (ver deploy/weather.env.example)
+deploy/weather.env
