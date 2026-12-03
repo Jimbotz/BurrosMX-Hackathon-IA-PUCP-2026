@@ -82,11 +82,18 @@ Campos:
 | `model` | `available`, `id`, `model_version` (hash de pesos, estadísticas y configuración), `loaded` (si ya está en memoria), `load_s`, `families`, `members`, `resolution_km`, `grid`, `declared_metrics` (declaradas, no recalculadas). Si falta algo: `missing_weights`, `missing_static` o `error`. |
 | `source` | Fuente GFS: `NOAA GFS vía Open-Meteo`, modelo `gfs_global`, `native_resolution_deg` 0,25, `approx_resolution_km` 27, `grid`, configuración de altitud. |
 | `live` | GFS vivo guardado: `available`, `downloaded_at`, `verified_at`, `gfs_run_initialisation` (corrida publicada por Open-Meteo), `first_time`/`last_time`, `valid_until` (último inicio que aún permite 72 h completas), `age_hours`, `refresh_hours`, `needs_refresh`, `forecast_hours_available_from_now`, `max_forecast_hours`. |
-| `cache` | Carpeta, archivos y tamaño en disco, bloques de predicción en memoria, `live_gfs_saved` y `live_prediction` (`"memoria"`, `"disco"` o `null`: si la predicción del GFS vivo ya está calculada). |
+| `cache` | Carpeta (`~/…` o solo el nombre si está fuera del home), archivos y tamaño en disco, bloques de predicción en memoria, `live_gfs_saved` y `live_prediction` (`"memoria"`, `"disco"` o `null`: si la predicción del GFS vivo ya está calculada). **Fase 5:** `policy` (`max_size_mb`, `retention_days`, `tmp_max_age_s`, `obsolete_grace_s`, `maintenance_interval_s`), `usage_pct`, `disk_io` (`reads`, `writes`, `write_errors`, `corrupt_discarded`) y `maintenance` (`runs`, `freed_mb_total`, `removed_total` por motivo, `last`: último mantenimiento con `removed`, `freed_mb`, `files_after`, `over_limit`, `errors`, `duration_s`). |
 | `provider` | Estado de Open-Meteo **visto por este proceso**: `state` (`ok`, `cooldown`, `error` o `unknown` si aún no se le consultó), `cooldown_remaining_s`, `last_error`, `requests`, `http_429`, `retries`, `full_downloads`. |
 | `historical` | Modo histórico: `available`, fuente (`data/test.npz` oficial), `first_time`, `last_time`, `valid_ranges` (inicios permitidos), `default_start`. |
 | `limits` | `max_points`, `max_forecast_hours`, `max_body_bytes`, `max_sectors`, `max_vertices_per_sector`, `max_vertices_total`, `max_sectors_body_bytes`. |
-| `warnings` | `model_unavailable`, `no_live_gfs`, `stale_gfs`, `incomplete_gfs`, `provider_cooldown`, `provider_error`, `historical_unavailable`. |
+| `metrics` | **Fase 5.** Contadores del proceso desde su arranque (se reinician con el servidor): `uptime_s`, `inferences`, `failed_inferences`, `hours_inferred`, `inference_seconds_total`, `last_inference_seconds`, `gfs_downloads`, `last_download_seconds`, `renewals_without_download` (corrida sin cambios: se renovó por metadatos), `prediction_cache` (`memory_hits`, `overlap_hits`: ventana histórica servida por un bloque ya en memoria que la cubre, `disk_hits`, `misses` = inferencias intentadas, `waited_for_inflight`: solicitudes que esperaron una inferencia en curso) y `live_gfs_cache` (`fresh_hits`, `stale_served` y `stale_while_downloading`: de las anteriores, las que recibieron el GFS anterior porque otra solicitud seguía descargando el nuevo; no cuentan como error del proveedor). |
+| `recent_errors` | **Fase 5.** Hasta 10 errores recientes `{at, source, type, message}` con `source` = `proveedor`, `modelo`, `cache_escritura`, `cache_mantenimiento` o `api` (respuestas 5xx). Los mensajes se sanean: rutas del repositorio como `<repo>`, de la caché como `<cache>` y del home como `~`. Nunca incluyen credenciales (el servicio no usa ninguna). |
+| `http` | **Fase 5.** `gzip`, `gzip_min_bytes`, `gzip_level` y `cors` (desactivado: mismo origen). |
+| `warnings` | `model_unavailable`, `no_live_gfs`, `stale_gfs`, `incomplete_gfs`, `provider_cooldown`, `provider_error`, `historical_unavailable`, `cache_over_limit` (fase 5: la caché supera su límite solo con archivos protegidos o en uso). |
+
+Los campos de la fase 5 son **adicionales**: todos los de la fase 3 conservan nombre, tipo y significado (prueba
+`test_contrato_ampliado_sin_romper_el_anterior`). `/status` sigue sin descargar, sin inferir y sin borrar archivos: el
+mantenimiento de la caché corre al atender pronósticos (ver «Caché en disco»).
 
 **Resultado real** (extracto, 2 dic 2026 21:59 UTC, caché del entorno remoto):
 
@@ -538,7 +545,7 @@ curl -s -X POST http://localhost:8000/api/meteo/sectores -H 'Content-Type: appli
 | 413 | `body_too_large` | Cuerpo mayor que `max_body_bytes` (64 KiB, `/puntos`) o `max_sectors_body_bytes` (1 MiB, `/sectores`). |
 | 503 | `provider_unavailable` | Open-Meteo no respondió (HTTP 429, 5xx o red) y no hay GFS guardado que cubra el periodo. Incluye `Retry-After` y `retry_after_s` cuando se conoce la espera. |
 | 503 | `forecast_unavailable` | El GFS disponible no cubre las horas pedidas con contexto completo (caché insuficiente o datos incompletos). |
-| 503 | `model_unavailable` | Faltan pesos, `data/static.npz` o el registro de modelos. |
+| 503 | `model_unavailable` | Faltan pesos, `data/static.npz` o el registro de modelos, o la inferencia falló (fase 5: antes un fallo durante la inferencia llegaba como 500). |
 | 503 | `historical_unavailable` | `mode: "historico"` sin `data/test.npz` (en `/grid`, también con `source=gfs`). |
 | 500 | `internal_error` | Error inesperado (queda en el registro del servidor). |
 
@@ -553,6 +560,10 @@ marcados `stale` o con 503 `provider_unavailable`.
 - **GFS vivo vigente** (verificado hace menos de 2 h): se reutiliza sin consultar a Open-Meteo.
 - **GFS vencido:** la siguiente consulta en vivo intenta actualizarlo (una sola descarga compartida aunque lleguen muchas
   solicitudes a la vez). Si la corrida GFS no cambió, se renueva sin descargar.
+  - Mientras una solicitud descarga el GFS nuevo, las demás esperan hasta 20 s. Si la descarga no ha terminado, reciben
+    el GFS anterior con `stale: true` y el aviso «…; se está descargando un GFS más reciente.». Esto no se registra como
+    error del proveedor. Medido en vivo el 3 dic 2026: una descarga de 153 s, en la que 7 solicitudes recibieron el GFS
+    anterior.
 - **Proveedor caído o con HTTP 429:**
   - Si el GFS guardado aún cubre las horas pedidas: respuesta 200 con `stale: true`, `data_kind: "pronostico_guardado"`,
     advertencia `stale_data` y `notice` con la fecha y antigüedad del dato (p. ej. «GFS guardado el 02/12 a las 15:14
@@ -565,6 +576,40 @@ marcados `stale` o con 503 `provider_unavailable`.
   dentro de la grilla GFS se devuelve igualmente el GFS nativo (es un dato real de la entrada, no una extrapolación).
 - **Punto fuera de la grilla GFS:** `gfs: null` y advertencia `outside_gfs_domain`.
 - **Valor no finito** (no ocurre con el modelo actual): `null` en esa variable y advertencia `missing_values`.
+
+---
+
+## Compresión HTTP, CORS y servidor (fase 5)
+
+- **GZIP:** las respuestas JSON de `/api/meteo/*` y `/api/pronostico/*` se comprimen solo si:
+  - el cliente envía `Accept-Encoding: gzip` (respetando `q=0` y `*`);
+  - el cuerpo mide al menos `ANDESGUARD_GZIP_MIN_BYTES` (1024 bytes);
+  - la compresión no está desactivada (`ANDESGUARD_GZIP=false`).
+- **Encabezados y contenido:**
+  - Se envía `Content-Encoding: gzip`, y `Content-Length` es el tamaño comprimido.
+  - Siempre que la compresión está activa va `Vary: Accept-Encoding`.
+  - El JSON descomprimido es idéntico byte a byte al no comprimido.
+  - Los navegadores (`fetch`) descomprimen solos.
+  - Los clientes que no envían el encabezado (curl sin `--compressed`, `urllib`) reciben JSON plano como antes.
+  - Archivos estáticos y teselas no cambian.
+- Nivel por defecto `ANDESGUARD_GZIP_LEVEL` = 6. Reduce 3–8 veces los bytes transmitidos: por ejemplo, 100 puntos ×
+  72 h pasan de 1,84 MB a 230 KB en ~25 ms de CPU, y el `grid` IA de 17,4 KB a 6,2 KB. Bajo carga no cambió el
+  rendimiento por proceso. Con nivel 1, `grandes` no ganó rendimiento y transmitió un 38 % más; con nivel 9 se ahorra
+  un 7 % más a 5 veces el coste. Las mediciones están en `docs/WEATHER_BENCHMARKS.md`.
+
+```bash
+curl -s --compressed 'http://localhost:8000/api/meteo/grid?variable=temperature_c' -o grid.json -w '%{size_download} bytes\n'
+```
+
+- **CORS:** no se envían encabezados CORS. La web se sirve desde el mismo origen que la API. Si en el despliegue el
+  frontend y el backend quedan en orígenes distintos, habrá que configurar `Access-Control-Allow-Origin` con la lista
+  explícita de orígenes permitidos (nunca `*`) y responder a `OPTIONS`. Eso queda pendiente para cuando se conozca el
+  dominio.
+- **Cola de conexiones:** `python app/senderismo.py` usa `ANDESGUARD_HTTP_BACKLOG` (128). Antes era la cola por defecto
+  de Python, de 5 conexiones: con ráfagas de 25–100 clientes, el kernel descartaba conexiones y los clientes esperaban
+  1–108 s a que se reintentaran. Ver `docs/WEATHER_BENCHMARKS.md`.
+- El servidor sigue siendo `ThreadingHTTPServer` de la biblioteca estándar: un hilo por conexión, HTTP/1.0 y el GIL de
+  Python. El rendimiento de un proceso está acotado a ~1 núcleo (medido).
 
 ---
 
@@ -623,6 +668,21 @@ disco.
 > guardados. El valor por defecto de `refresco_h` sigue siendo **2 h** (`app/weather/config.py`). Con la configuración por
 > defecto, ese GFS habría estado vencido y la primera consulta habría intentado actualizarlo (en la fase 2 se midieron
 > 22,1 s con descarga e inferencia).
+
+**Concurrencia (fase 5)** (un proceso, clientes locales por loopback; detalle y advertencias en
+`docs/WEATHER_BENCHMARKS.md`). Con la caché caliente, 0 fallidas de 1 a 100 clientes:
+
+| Endpoint | sol/s por proceso | p99 con 10 clientes | p99 con 100 clientes |
+|---|---|---|---|
+| `status` | 163–215 | 91 ms | 730 ms |
+| `grid` | 210–248 | 78 ms | 637 ms |
+| `puntos` | 101–117 | 166 ms | 1,12 s |
+| `sectores` | 38–70 | 540 ms | 3,25 s |
+| Solicitudes grandes (~1,5 MB) | ~2,4 | 8,9 s (p95) | 43 s |
+
+- El proceso queda limitado a ~1 núcleo (GIL).
+- Con la caché vacía y 100 solicitudes simultáneas hubo 1 descarga y 1 inferencia (proveedor simulado).
+- 100 clientes locales **no** equivalen a 100 usuarios móviles reales.
 
 La primera consulta vivo con el GFS vencido incluye además la descarga: en la fase 2 se midieron 22,1 s de principio a fin
 (7 solicitudes a Open-Meteo, 1 descarga y 1 inferencia de 132 h), ver `docs/INFERENCE.md`. 16 solicitudes simultáneas

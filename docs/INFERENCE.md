@@ -1,6 +1,6 @@
 # Inferencia del modelo meteorológico (servicio `app/weather/`)
 
-Estado: fase 4. Servicio reutilizable (fase 2), endpoints `GET /api/meteo/status` y `POST /api/meteo/puntos` (fase 3) y `GET /api/meteo/grid` y `POST /api/meteo/sectores` (fase 4), documentados en `docs/WEATHER_API.md`.
+Estado: fase 5. Servicio reutilizable (fase 2), endpoints `GET /api/meteo/status` y `POST /api/meteo/puntos` (fase 3) y `GET /api/meteo/grid` y `POST /api/meteo/sectores` (fase 4), documentados en `docs/WEATHER_API.md`. La fase 5 añade la política de la caché en disco, dependencias fijadas, compresión HTTP, métricas y pruebas de carga (`docs/WEATHER_BENCHMARKS.md`).
 
 ## Modelo en producción: ensamble R13
 
@@ -77,12 +77,107 @@ Medido el 2 de diciembre de 2026 con la API histórica de Open-Meteo (`gfs_globa
 - **Una inferencia por contenido:**
   - La clave es la versión del modelo, la clave de la fuente (proveedor, parámetros, dominio y cobertura) y la huella de X y t.
   - Vivo: el bloque es toda la descarga. Histórico: días completos (−2 d / +2 d) alrededor de lo pedido.
-  - Se guarda en memoria (LRU) y en disco, en `~/.cache/andesguard-weather` (`ANDESGUARD_CACHE_DIR`).
+  - Se guarda en memoria (LRU de `ANDESGUARD_BLOCKS_IN_MEMORY` = 8 bloques, ~15 MB cada bloque histórico de 192 h) y
+    en disco, en `~/.cache/andesguard-weather` (`ANDESGUARD_CACHE_DIR`).
+  - Con 4 bloques, seis ventanas históricas alternadas obligaban a recargar desde disco: p99 de 485 ms con 10 clientes,
+    frente a 184 ms con 8. Ver `docs/WEATHER_BENCHMARKS.md`.
 - **Concurrencia:** las solicitudes simultáneas con la misma clave comparten una descarga y una inferencia (single-flight), y la inferencia está serializada.
+  - Medido en la fase 5, con el proveedor simulado y el R13 real: 100 solicitudes simultáneas sobre la caché vacía
+    produjeron 1 descarga y 1 inferencia, todas con HTTP 200 y unos 9 s de latencia, sin crecer con el número de
+    clientes.
 - **Errores:**
   - Si el proveedor falla al refrescar, se usa la caché anterior **solo si aún cubre las horas pedidas**, con `stale=true` y un aviso con su antigüedad.
   - Si no hay caché utilizable, se responde «no disponible» (HTTP 503 en Senda).
   - El modo vivo nunca usa datos históricos.
+
+## Caché en disco: política de almacenamiento (fase 5)
+
+La caché vive en `~/.cache/andesguard-weather` (`ANDESGUARD_CACHE_DIR`), fuera del repositorio. Contiene tres tipos de
+archivo `.npz` con metadatos y escritura atómica (temporal + `os.replace`):
+
+| Archivo | Contenido | Tamaño medido | Cómo se reconstruye |
+|---|---|---|---|
+| `gfs_vivo_<clave>.npz` | Última descarga GFS válida de Open-Meteo (132 h) | 0,215 MB | Descarga (7 solicitudes, ~20 s) |
+| `pred_<clave>.npz` vivo | Predicción R13 de esa descarga (132 h × 70 × 35 × 4, media y dispersión) | 9,6 MB | Inferencia (~8 s) |
+| `pred_<clave>.npz` histórico | Predicción de un recorte de `test.npz` (192 h) | 14,1 MB | Inferencia (~8–10 s) |
+| `gfs_archivo_<clave>.npz` | GFS histórico de Open-Meteo para fechas pasadas | ~0,2 MB por tramo | Descarga |
+
+### Política
+
+Se aplica al atender pronósticos (no en `/status`). Corre después de cada escritura nueva en disco y, como mucho, una vez
+cada `ANDESGUARD_CACHE_MAINTENANCE_INTERVAL_S` (600 s). Tarda 1–3 ms con 3–5 archivos (medido) y nunca falla una solicitud.
+
+1. **Protegidos (nunca se borran):**
+   - El GFS vivo vigente. Es la última descarga válida: el servicio la sirve y, si Open-Meteo cae, es el respaldo que se
+     entrega como `stale`. Una descarga nueva solo lo reemplaza (atómicamente) si pasó la validación.
+   - La predicción de ese GFS.
+   - Las predicciones que están en la caché de memoria.
+   - Los archivos que algún hilo está leyendo o escribiendo.
+2. **Temporales abandonados** (`.andesguard-*.tmp`, `tmp*.tmp`) con más de `ANDESGUARD_CACHE_TMP_MAX_AGE_S` (3600 s)
+   sin cambios. Nunca los que este proceso está escribiendo.
+3. **Archivos dañados** (no se puede leer su `__meta__`). También se descartan al intentar cargarlos, solo si siguen siendo
+   el mismo archivo (mismo inodo, tamaño y mtime): otro proceso pudo haberlo reemplazado ya por uno sano.
+4. **Obsoletos**, pasado un periodo de gracia de `ANDESGUARD_CACHE_GRACE_S` (600 s) desde su última escritura o lectura:
+   - predicciones de **otra versión del modelo** (invalidación al cambiar pesos o registro; si el modelo no está
+     disponible no se invalida nada);
+   - predicciones vivo de un GFS que ya fue reemplazado (el servicio nunca vuelve a pedirlas);
+   - GFS vivo con otra configuración de descarga (otra clave).
+5. **Retención:** archivos prescindibles sin usar durante más de `ANDESGUARD_CACHE_RETENTION_DAYS` (7 días).
+6. **Tamaño máximo** `ANDESGUARD_CACHE_MAX_MB` (512 MiB): si se supera, se borran prescindibles por último uso, el más
+   antiguo primero (leer un archivo actualiza su mtime). Si solo quedan protegidos, no se borra nada y `/status` avisa
+   con `cache_over_limit`.
+   - **Si los protegidos solos superan el límite:** la caché queda por encima de 512 MiB hasta que dejen de estar
+     protegidos (un GFS nuevo reemplaza al vigente, los bloques salen de la memoria o terminan las lecturas). Mientras
+     tanto, el aviso `cache_over_limit` se mantiene y el porcentaje aparece en `cache.usage_pct`. Nunca se borran datos
+     activos para cumplir el límite.
+   - Con los valores por defecto es poco probable que ocurra: lo protegido suma ~10 MB del vivo más, como mucho, 8 bloques
+     en memoria (~120 MB) **[estimación]**. Solo pasaría con un límite configurado muy bajo; es el caso que cubren las
+     pruebas.
+
+Solo se tocan archivos con los nombres de la tabla (`(gfs_vivo|gfs_archivo|pred)_<16 hex>.npz`) y temporales con el patrón del
+almacén (`.andesguard-*.tmp`, `tmp*.tmp`, solo en esta carpeta, sin recursión y sin seguir enlaces simbólicos): nunca
+datasets, checkpoints ni otros archivos que alguien deje en la carpeta. El mantenimiento se desactiva si la carpeta es
+`/`, el home, el repositorio, `app/`, `data/` o `models/`, o está por encima de alguno de ellos.
+
+### Justificación de los valores (mediciones reales del 2 dic 2026)
+
+- **Vivo:** en régimen estable ocupa ~10 MB (1 GFS + 1 predicción). Cada corrida nueva (hasta 4 al día) genera otra
+  predicción de 9,6 MB, pero la anterior queda obsoleta y se borra tras la gracia. Aunque los metadatos de corrida
+  fallaran y se descargara cada 2 h, la vivo seguiría en ~10–20 MB.
+- **Histórico:** cada recorte distinto ocupa 14,1 MB. `test.npz` admite ~30 días de inicio, y una ventana de 72 h
+  puede caer en 2 recortes según la hora. El peor caso ronda 60 recortes (~840 MB): 512 MiB guardan ~35 recortes más
+  la parte vivo, y el resto se recalcula en ~8–10 s si se vuelve a pedir. Además, en memoria se reutilizan los bloques
+  que ya cubren la ventana (ver abajo), lo que reduce los recortes distintos.
+- **7 días:** un recorte histórico sin consultas en una semana se considera abandonado. Los datos vivo nunca dependen
+  de la retención: lo vigente está protegido y lo reemplazado es obsoleto.
+- Estos límites son **de almacenamiento** y no tienen relación con el **refresco meteorológico** (`refresco_h` = 2 h),
+  que decide cada cuánto se consulta si hay una corrida GFS nueva.
+- En la primera ejecución sobre la caché real, el mantenimiento borró 2 archivos obsoletos (9,84 MB en 2,5 ms): una
+  predicción vivo de un GFS reemplazado y un GFS de una configuración anterior.
+
+### Garantías de concurrencia
+
+- **Un proceso con varios hilos** (el servidor `ThreadingHTTPServer`):
+  - Las escrituras son atómicas.
+  - Un contador de uso bajo el mismo lock impide borrar un archivo mientras otro hilo lo lee o escribe.
+  - El single-flight hace que una sola inferencia o descarga sirva a todas las solicitudes simultáneas.
+  - Solo un hilo mantiene a la vez (los demás lo omiten sin esperar).
+- **Varios procesos sobre la misma carpeta** (por ejemplo, varios workers):
+  - Las escrituras siguen siendo atómicas (`os.replace`).
+  - Un archivo dañado solo se descarta si nadie lo reemplazó.
+  - Los temporales ajenos solo se borran tras 1 h sin cambios y los obsoletos tras la gracia.
+  - En Linux, un archivo borrado mientras otro proceso lo lee sigue legible hasta que lo cierra.
+  - **No** hay single-flight ni LRU compartidos: dos procesos pueden inferir el mismo bloque a la vez, y cada uno
+    protege solo lo que él usa.
+- **Fallos de escritura** (disco lleno, permisos): la solicitud se atiende igual con los datos en memoria. El temporal se
+  elimina y el error queda en `metrics`/`recent_errors` de `/status`.
+
+### Reutilización de bloques históricos solapados
+
+Una ventana histórica cubierta con contexto completo por un bloque que ya está en memoria se sirve desde ese bloque, sin
+inferir otro recorte. La predicción de una hora solo depende de su contexto GFS. Se verificó con el R13 sobre dos
+recortes distintos: 129 horas comunes y diferencia máxima **0,0** en las cuatro variables. `/grid` histórico reutiliza
+cualquier bloque en memoria que contenga la hora pedida (antes podía inferir un recorte nuevo por cada día).
 
 ## Resultados de la fase 2 (2 de diciembre de 2026, contenedor remoto, CPU con 4 hilos)
 
@@ -154,10 +249,10 @@ La referencia (golden) se genera con el código del commit `b920eae` (`app/tests
 ### Limitaciones pendientes
 
 - **Caché en vivo:** solo sirve mientras cubra 72 h desde la hora actual, unas 9 h después de la descarga. Pasado eso, si el proveedor falla, se responde 503.
-- **Caché en disco:** no se limpia sola; ocupa unos 10 MB por bloque de predicción.
+- **Caché en disco:** resuelto en la fase 5 (política de almacenamiento, sección anterior).
 - **Endpoints:** `/api/meteo/status` y `/puntos` (fase 3), `/grid` y `/sectores` (fase 4) se implementaron sobre este servicio; ver `docs/WEATHER_API.md`.
 - **`README.md`:** dice que el ajuste de altitud está «desactivado». Ya no es cierto y debe corregirlo su responsable.
-- **`requirements.txt`:** todavía no fija versiones.
+- **`requirements.txt`:** sigue sin fijar versiones (lo usan también entrenamiento y notebooks). El servicio tiene su propio archivo fijado, `requirements-weather.lock.txt` (fase 5).
 
 ## Reconstruir el entorno remoto
 
@@ -177,18 +272,15 @@ for f in static.npz test.npz; do curl -sSL -o "data/$f" "https://www.kaggle.com/
 
    sha256 esperados: `static.npz` `0e181ff3…2165` y `test.npz` `97894492…c0bd` (completos en `referencia_fase1.json`).
 
-4. **Dependencias**, en un entorno virtual fuera del repositorio:
+4. **Dependencias**, en un entorno virtual fuera del repositorio (versiones exactas en `requirements-weather.lock.txt`,
+   ver «Dependencias reproducibles»):
 
 ```bash
-python3 -m venv ~/.venv-weather
+python3.13 -m venv ~/.venv-weather
 ```
 
 ```bash
-~/.venv-weather/bin/pip install "torch==2.14.1" --index-url https://download.pytorch.org/whl/cpu
-```
-
-```bash
-~/.venv-weather/bin/pip install numpy pandas requests
+~/.venv-weather/bin/pip install -r requirements-weather.lock.txt
 ```
 
 5. **Referencia de la fase 1:**
@@ -201,10 +293,28 @@ python3 -m venv ~/.venv-weather
 
 6. **Pruebas:** ver la sección siguiente.
 
+## Dependencias reproducibles
+
+| Uso | Archivo | Contenido |
+|---|---|---|
+| **Servicio en producción** (`app/senderismo.py`, `app/weather/`) | `requirements-weather.lock.txt` | Versiones exactas: `torch==2.14.1+cpu`, `numpy==2.5.5`, `pandas==3.1.2`, `requests==2.34.2` y sus 15 transitivas. |
+| Entrenamiento, notebooks y análisis | `requirements.txt` (sin cambios) | Mínimos sin fijar (`matplotlib`, `jupyter`, `torch` genérico…). Lo usan otros integrantes. |
+| Pruebas | — | `unittest` de la biblioteca estándar y Node para `app/test_plan_senderismo.mjs`. Sin paquetes extra. |
+
+- **Python:** 3.13.18 (el del contenedor). El README menciona 3.12. Torch 2.14.1 publica ruedas CPU para 3.13, y esa es
+  la combinación verificada.
+- **PyTorch CPU:** el archivo fijado declara `--extra-index-url https://download.pytorch.org/whl/cpu`. La rueda `+cpu`
+  pesa ~196 MB; la de PyPI incluye CUDA y supera 2 GB.
+- **pandas** se necesita aunque el servicio no lo importe directamente: lo usa `modelo_r6.py` en la cadena de carga del R13.
+- **Verificación:** `pip check` sin conflictos en el entorno usado en las fases 1–5. La instalación en un venv
+  nuevo con este archivo dio un `pip freeze` idéntico, y las 124 pruebas de ese momento pasaron con ese venv. Las ruedas salieron de la
+  caché local de pip; la descarga desde cero no se probó. Ver `docs/WEATHER_BENCHMARKS.md` («Dependencias»). No se fijaron hashes (`--require-hashes`), porque
+  no se verificaron.
+
 ## Ejecutar las pruebas
 
 ```bash
-cd app && python -m unittest discover -s tests/weather -p "test_*.py"   # 94 pruebas (fase 4)
+cd app && python -m unittest discover -s tests/weather -p "test_*.py"   # 125 pruebas (fase 5)
 ```
 
 ```bash
