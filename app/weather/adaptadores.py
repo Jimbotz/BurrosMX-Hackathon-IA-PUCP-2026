@@ -92,7 +92,7 @@ class Adaptador:
         """Lista de problemas de configuración legibles sin cargar pesos (args.json, claves de stats.npz)."""
         prob = []
         if 'args.json' in self.artefactos and (self.carpeta / 'args.json').is_file():
-            try: json.loads((self.carpeta / 'args.json').read_text())
+            try: json.loads((self.carpeta / 'args.json').read_text(encoding='utf-8'))
             except ValueError as e: prob.append(f'args.json ilegible: {e}')
         if self.claves_stats and (self.carpeta / 'stats.npz').is_file():
             try:
@@ -172,7 +172,7 @@ class _FuncionCPU(Adaptador):
         if self.usa_pickle and not self.spec.get('permitir_pickle'):
             raise ErrorAdaptador(f'{self.miembro}: deserializar pickle/joblib requiere «permitir_pickle: true» explícito.')
         mod = importlib.import_module(self.modulo())
-        cfg = json.loads((self.carpeta / 'args.json').read_text()); s = self._estado()
+        cfg = json.loads((self.carpeta / 'args.json').read_text(encoding='utf-8')); s = self._estado()
         fn = getattr(mod, self.cargador.rsplit('.', 1)[1])
 
         class _Envoltorio:

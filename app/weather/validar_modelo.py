@@ -24,7 +24,6 @@ Código de salida: 0 si todo pasa, 1 si hay errores.
 """
 import argparse
 import json
-import resource
 import sys
 import time
 from pathlib import Path
@@ -38,7 +37,13 @@ from . import manifiesto as M
 RANGOS_SALIDA = dict(RH=(0.0, 100.0), T=(200.0, 330.0), U=(-60.0, 60.0), V=(-60.0, 60.0))
 
 
-def _rss_mb(): return round(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024, 1)
+try:
+    import resource
+except ImportError:          # Windows no tiene getrusage: la memoria queda como null en el informe
+    resource = None
+
+
+def _rss_mb(): return round(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024, 1) if resource else None
 
 
 def ventana_oficial(data_dir, horas):
@@ -118,7 +123,7 @@ def main(argv=None):
     ap.add_argument('--salida', help='guarda el informe JSON aquí')
     a = ap.parse_args(argv)
     if a.manifiesto:
-        spec = json.loads(Path(a.manifiesto).read_text())
+        spec = json.loads(Path(a.manifiesto).read_text(encoding='utf-8'))
         modelos = {a.id or Path(a.manifiesto).stem: spec}
     else:
         reg = M.leer_registro(a.registro or config().registry)
@@ -128,7 +133,7 @@ def main(argv=None):
     informes = [validar_uno(i, s, inferencia=a.inferencia, horas=a.horas) for i, s in modelos.items()]
     texto = json.dumps(informes if len(informes) > 1 else informes[0], indent=2, ensure_ascii=False)
     if a.salida:
-        Path(a.salida).write_text(texto + '\n')
+        Path(a.salida).write_text(texto + '\n', encoding='utf-8', newline='\n')   # mismo sha256 en Windows y Linux
         if len(informes) == 1 and informes[0]['validacion_operativa']:
             # Ayuda para la autorización HUMANA (no la aplica): vincula esta identidad con este informe exacto
             import hashlib

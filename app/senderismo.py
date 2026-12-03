@@ -16,7 +16,7 @@ APP = Path(__file__).resolve().parent
 WEB = APP / 'senderismo_web'
 TILES = APP / 'cartografia_senderismo' / 'region.sqlite'
 TILE_PATH = re.compile(r'/teselas/(satelite|relieve)/(\d{1,2})/(\d{1,5})/(\d{1,5})\.(webp|png)')
-ROUTES = {route['id']: route for route in json.loads((WEB / 'rutas.json').read_text())}
+ROUTES = {route['id']: route for route in json.loads((WEB / 'rutas.json').read_text(encoding='utf-8'))}
 LIMA = timezone(timedelta(hours=-5))
 ARCHIVE = datetime(2024, 7, 15, tzinfo=LIMA)
 N_HOURS = 72

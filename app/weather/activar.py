@@ -56,7 +56,7 @@ def _guardar(ruta, reg):
     anterior queda intacto y el temporal se borra."""
     fd, tmp = tempfile.mkstemp(dir=ruta.parent, prefix='.registry-', suffix='.tmp')
     try:
-        with os.fdopen(fd, 'w') as f:
+        with os.fdopen(fd, 'w', encoding='utf-8', newline='\n') as f:
             f.write(json.dumps(reg, indent=1, ensure_ascii=False) + '\n'); f.flush(); os.fsync(f.fileno())
         os.replace(tmp, ruta)
     except BaseException:

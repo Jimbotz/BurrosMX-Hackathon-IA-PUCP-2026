@@ -48,7 +48,7 @@ def sha256_archivo(p):
 
 
 def leer_registro(ruta):
-    reg = json.loads(Path(ruta).read_text())
+    reg = json.loads(Path(ruta).read_text(encoding='utf-8'))
     if not isinstance(reg.get('modelos'), dict): raise ValueError('Registro sin «modelos».')
     return reg
 
@@ -86,7 +86,7 @@ def ruta_codigo(raiz, p, que):
 def cargar_spec(spec, raiz=ROOT):
     """Una entrada puede ser el manifiesto en línea o {"manifiesto": "models/<id>/manifest.json", ...}."""
     if 'manifiesto' in spec:
-        base = json.loads(ruta_modelos(raiz, spec['manifiesto'], 'manifiesto').read_text())
+        base = json.loads(ruta_modelos(raiz, spec['manifiesto'], 'manifiesto').read_text(encoding='utf-8'))
         return {**base, **{k: v for k, v in spec.items() if k != 'manifiesto'}}
     return spec
 
