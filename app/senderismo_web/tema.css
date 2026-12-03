@@ -168,5 +168,15 @@ main > * { animation: sube .4s var(--curva) both; }
   opacity: 0; transform: translateY(-4px); pointer-events: none; transition: opacity .2s, transform .2s var(--curva);
 }
 .save-button[aria-pressed="true"]::after { content: 'Ruta guardada'; }
-.save-button:hover::after, .save-button:focus-visible::after { opacity: 1; transform: none; }
+.save-button:focus-visible::after { opacity: 1; transform: none; }
+@media (hover: hover) { .save-button:hover::after { opacity: 1; transform: none; } }
 .route-title h1 { min-width: 0; }
+
+/* Confirmaciones breves (Senda y seguimiento). */
+.toast {
+  position: fixed; left: 50%; bottom: calc(100px + env(safe-area-inset-bottom, 0px)); z-index: 1001; margin: 0;
+  translate: -50% 0; max-width: calc(100% - 32px); padding: 12px 20px; border-radius: 99px;
+  background: var(--green-dark); color: #fff; font-weight: 600; font-size: 14px; box-shadow: 0 10px 30px #103d3240;
+  animation: sube .3s var(--curva);
+}
+.toast:empty { display: none; }

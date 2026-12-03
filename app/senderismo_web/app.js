@@ -14,6 +14,17 @@ const sarHashGuard = createHashGuard(location.hash)
 
 const main = document.querySelector('main')
 const announcement = document.querySelector('#anuncio')
+// Aviso breve visible para pantallas táctiles, donde no hay etiqueta al pasar el mouse. Los lectores de pantalla ya oyen #anuncio.
+const toast = Object.assign(document.createElement('p'), { className: 'toast' })
+toast.setAttribute('aria-hidden', 'true')
+document.body.append(toast)
+let toastTimer
+function showToast(text) {
+  if (!matchMedia('(hover: none)').matches) return
+  toast.textContent = text
+  clearTimeout(toastTimer)
+  toastTimer = setTimeout(() => { toast.textContent = '' }, 2_500)
+}
 const routes = new Map()
 const locale = 'es-PE'
 const number = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 })
@@ -660,6 +671,7 @@ main.addEventListener('click', event => {
       try {
         localStorage.setItem('senda:rutas', JSON.stringify([...saved]))
         announcement.textContent = active ? 'Ruta guardada.' : 'Ruta eliminada de guardadas.'
+        showToast(active ? 'Ruta guardada' : 'Ruta quitada de guardadas')
       } catch {
         announcement.textContent = active ? 'Ruta guardada durante esta sesión.' : 'Ruta eliminada de guardadas.'
       }
