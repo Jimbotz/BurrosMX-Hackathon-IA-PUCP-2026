@@ -5,6 +5,6 @@
 
 Requiere que app/ esté en sys.path (como al ejecutar app/senderismo.py o app/quema_segura.py).
 """
-from .forecast import Bloque, DatosGFS, ServicioMeteo, ServicioNoDisponible, servicio   # noqa: F401
+from .forecast import Bloque, DatosGFS, ModeloNoDisponible, ServicioMeteo, ServicioNoDisponible, servicio   # noqa: F401
 from .inference import ErrorEntrada, ModeloMeteo, desde_registro, estatico               # noqa: F401
 from .openmeteo import ProveedorError, ProveedorNoDisponible                             # noqa: F401

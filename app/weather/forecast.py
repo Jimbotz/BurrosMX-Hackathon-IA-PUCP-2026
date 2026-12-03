@@ -9,7 +9,7 @@ Modos: 'vivo' nunca usa datos históricos; 'historico' y 'archivo' se identifica
 import logging
 import threading
 import time
-from collections import Counter
+from collections import Counter, deque
 from dataclasses import dataclass, field, replace
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -17,7 +17,7 @@ from pathlib import Path
 import numpy as np
 
 from . import cache as C
-from .config import FUENTE_ARCHIVO, FUENTE_OFICIAL, FUENTE_VIVO, config
+from .config import APP, FUENTE_ARCHIVO, FUENTE_OFICIAL, FUENTE_VIVO, ROOT, config
 from .inference import ErrorEntrada, contexto_completo, desde_registro, estatico, horas_absolutas, validar_entrada
 from .openmeteo import ClienteOpenMeteo, ProveedorError, ProveedorNoDisponible
 
@@ -29,6 +29,10 @@ MODOS = ('vivo', 'historico', 'archivo')
 
 class ServicioNoDisponible(RuntimeError):
     """No hay datos utilizables (proveedor caído y sin caché que cubra el periodo, o datos incompletos)."""
+
+
+class ModeloNoDisponible(RuntimeError):
+    """El modelo no pudo cargarse o ejecutar la inferencia (pesos ausentes o dañados, memoria insuficiente…)."""
 
 
 def stamp(dt):
@@ -44,6 +48,23 @@ def desde_stamp(s):
 
 def iso(ts):
     return None if ts is None else datetime.fromtimestamp(ts, timezone.utc).isoformat(timespec='seconds').replace('+00:00', 'Z')
+
+
+def ruta_publica(p):
+    """Ruta mostrable: bajo el home como '~/…'; fuera de él, solo el nombre de la carpeta."""
+    p = Path(p)
+    try: return '~/' + str(p.resolve().relative_to(Path.home().resolve()))
+    except (ValueError, OSError): return '…/' + p.name
+
+
+def sanear(texto, cfg=None):
+    """Quita rutas internas de un mensaje antes de exponerlo (status, errores recientes)."""
+    texto = str(texto)
+    reemplazos = [(str(ROOT), '<repo>'), (str(Path.home()), '~')]
+    if cfg is not None: reemplazos.insert(0, (str(cfg.cache_dir), '<cache>'))
+    for a, b in reemplazos:
+        if a and a != '/': texto = texto.replace(a, b)
+    return texto[:300]
 
 
 def indices(t, valido, inicio, horas):
@@ -123,6 +144,10 @@ class ServicioMeteo:
         self._vivo = None               # DatosGFS vigente del modo vivo
         self._oficial = None            # test.npz en memoria
         self._ultimo_error = None
+        self.errores = deque(maxlen=20)  # errores recientes (saneados) para /api/meteo/status
+        self.inicio = self.reloj()
+        self._mant_lock = threading.Lock()
+        self._mant_ultimo, self._mant_pendiente = None, True
 
     # ---- modelo ------------------------------------------------------------------------------------------------
     @property
@@ -165,7 +190,7 @@ class ServicioMeteo:
             X, t, info = self.cliente.descargar_grilla(start_date=desde, end_date=hasta, sin_ajuste_altitud=self.cfg.sin_ajuste_altitud)
             self.stats['descargas_gfs'] += 1
             d = self._empaquetar(X, t, 'archivo', FUENTE_ARCHIVO, k, descargado=self.reloj(), parametros=dict(desde=desde, hasta=hasta, **info))
-            self.disco.guardar(nombre, dict(X=d.X, t=d.t.astype('U10')), dict(descargado=d.descargado, parametros=d.parametros, clave=k))
+            self._guardar(nombre, dict(X=d.X, t=d.t.astype('U10')), dict(descargado=d.descargado, parametros=d.parametros, clave=k))
             return d
         return self.vuelos.hacer(nombre, cargar)
 
@@ -193,15 +218,19 @@ class ServicioMeteo:
         if previo is not None and corrida and corrida == previo.corrida and self._cubre(previo, ahora, horas):
             self.stats['renovaciones_sin_descarga'] += 1
             d = replace(previo, verificado=self.reloj(), stale=False, aviso=None)
-            self.disco.actualizar_meta(f'gfs_vivo_{k}', dict(verificado=d.verificado))
+            try: self.disco.actualizar_meta(f'gfs_vivo_{k}', dict(verificado=d.verificado))
+            except OSError as e: self.registrar_error('cache_escritura', e)
             return d
+        t0 = time.time()
         X, t, info = self.cliente.descargar_grilla(self.cfg.past_hours, self.cfg.forecast_hours, sin_ajuste_altitud=self.cfg.sin_ajuste_altitud)
         self.stats['descargas_gfs'] += 1
+        self.stats['descarga_s_ultima'] = round(time.time() - t0, 2)
         now = self.reloj()
         d = self._empaquetar(X, t, 'vivo', FUENTE_VIVO, k, descargado=now, verificado=now, corrida=corrida,
                              parametros=dict(past_hours=self.cfg.past_hours, forecast_hours=self.cfg.forecast_hours, **info))
-        self.disco.guardar(f'gfs_vivo_{k}', dict(X=d.X, t=d.t.astype('U10')),
-                           dict(descargado=d.descargado, verificado=d.verificado, corrida=corrida, parametros=d.parametros, clave=k))
+        # Si no se puede guardar (disco lleno, permisos) el GFS se sirve igual desde memoria: no se pierde la descarga
+        self._guardar(f'gfs_vivo_{k}', dict(X=d.X, t=d.t.astype('U10')),
+                      dict(descargado=d.descargado, verificado=d.verificado, corrida=corrida, parametros=d.parametros, clave=k))
         return d
 
     def datos_vivo(self, ahora=None, horas=None, espera_s=20.0):
@@ -228,13 +257,22 @@ class ServicioMeteo:
                 raise ServicioNoDisponible('El GFS disponible no cubre las próximas horas completas. Prueba más tarde o el ejemplo histórico.')
             return nuevo
         except (ProveedorNoDisponible, ProveedorError, TimeoutError, ErrorEntrada) as e:
-            self._ultimo_error = dict(momento=iso(self.reloj()), error=str(e), tipo=type(e).__name__)
+            # TimeoutError: otra solicitud sigue descargando el GFS nuevo y esta dejó de esperar (`espera_s`). No es un
+            # fallo del proveedor: no se registra como error (medido en vivo: una descarga lenta de 153 s generaba
+            # 7 «errores» falsos en /status).
+            en_curso = isinstance(e, TimeoutError)
+            if en_curso:
+                self.stats['gfs_espera_descarga_agotada'] += 1
+            else:
+                self._ultimo_error = dict(momento=iso(self.reloj()), error=sanear(e, self.cfg), tipo=type(e).__name__)
+                self.registrar_error('proveedor', e)
             if usable:
                 self.stats['gfs_cache_vencida_usada'] += 1
                 edad_h = (self.reloj() - previo.descargado) / 3600
                 lima = datetime.fromtimestamp(previo.descargado, timezone(timedelta(hours=-5)))
+                motivo = 'se está descargando un GFS más reciente' if en_curso else 'el proveedor no respondió'
                 return replace(previo, stale=True,
-                               aviso=f'GFS guardado el {lima:%d/%m a las %H:%M} (hora de Perú), hace {edad_h:.1f} h; el proveedor no respondió.')
+                               aviso=f'GFS guardado el {lima:%d/%m a las %H:%M} (hora de Perú), hace {edad_h:.1f} h; {motivo}.')
             raise ServicioNoDisponible('El proveedor meteorológico no responde. Vuelve a intentarlo o abre el ejemplo histórico.') from e
 
     def valido_hasta(self, d, horas=None):
@@ -255,8 +293,9 @@ class ServicioMeteo:
         if not len(idx): raise ServicioNoDisponible('Los datos GFS no cubren la fecha pedida.')
         return slice(idx[0], idx[-1] + 1)
 
-    def bloque(self, modo, inicio=None, horas=None, desde=None, hasta=None, espera_s=20.0):
-        """Bloque de predicción que cubre [inicio, inicio + horas). Una inferencia por (versión del modelo, contenido GFS)."""
+    def bloque(self, modo, inicio=None, horas=None, desde=None, hasta=None, espera_s=20.0, cubrir=None):
+        """Bloque de predicción que cubre [inicio, inicio + horas). Una inferencia por (versión del modelo, contenido GFS).
+        `cubrir`: horas que debe cubrir un bloque ya en memoria para reutilizarlo (por defecto `horas`; la grilla usa 1)."""
         if modo not in MODOS: raise ValueError(f'Modo desconocido: {modo}')
         horas = horas or self.cfg.horizonte_h
         if modo == 'vivo': d = self.datos_vivo(inicio, horas, espera_s)
@@ -267,11 +306,27 @@ class ServicioMeteo:
         version = self.modelo.version
         k = C.clave(modelo=version, gfs=d.clave, contenido=C.huella(X, t.astype('U10')))
         b = self.bloques.get(k)
+        if b is None and modo != 'vivo' and inicio is not None:
+            b = self._solapado(d, version, inicio, cubrir or horas)
         if b is None:
+            self.stats['bloque_fuera_de_memoria'] += 1        # = disco + inferencias + esperas a un cálculo en curso
             b = self.vuelos.hacer(f'bloque-{k}', lambda: self._calcular(k, d, X, t, version))
         else:
             self.stats['bloque_cache_memoria'] += 1
+        self.mantener_cache()
         return replace(b, stale=d.stale, aviso=d.aviso, descargado=d.descargado, corrida=d.corrida)
+
+    def _solapado(self, d, version, inicio, horas):
+        """Bloque histórico ya en memoria (mismos datos GFS y versión) que cubre la ventana con contexto completo.
+        La predicción de una hora solo depende de su contexto GFS, así que es idéntica a la de un bloque nuevo
+        (verificado bit a bit con el R13: 129 horas comunes, diferencia 0,0). Evita una inferencia por ventana."""
+        for b in self.bloques.valores():
+            if b.modo != d.modo or b.gfs_clave != d.clave or b.model_version != version: continue
+            try: b.indices(inicio, horas)
+            except ServicioNoDisponible: continue
+            self.stats['bloque_reutilizado_solapado'] += 1
+            return b
+        return None
 
     def _calcular(self, k, d, X, t, version):
         got = self.bloques.get(k)
@@ -284,16 +339,19 @@ class ServicioMeteo:
                        d.huella, m['generado'], m['inferencia_s'], d.descargado, d.corrida)
             self.stats['bloque_cache_disco'] += 1
         else:
-            pred = self.modelo.predecir(X, t)
+            try:
+                pred = self.modelo.predecir(X, t)
+            except Exception as e:
+                self.stats['inferencias_fallidas'] += 1; self.registrar_error('modelo', e)
+                raise ModeloNoDisponible(f'No se pudo ejecutar el modelo: {sanear(e, self.cfg)}') from e
             self.stats['inferencias'] += 1
             self.stats['horas_inferidas'] += len(t)
+            self.stats['inferencia_s_total'] = round(self.stats['inferencia_s_total'] + pred.segundos, 2)
+            self.stats['inferencia_s_ultima'] = round(pred.segundos, 2)
             b = Bloque(d.modo, d.fuente, t, pred.media, pred.desv, X, contexto_completo(t), version, d.clave, d.huella,
                        self.reloj(), pred.segundos, d.descargado, d.corrida)
-            try:
-                self.disco.guardar(nombre, dict(t=t.astype('U10'), ia=b.ia, desv=b.desv, gfs=b.gfs, valido=b.valido),
-                                   dict(generado=b.generado, inferencia_s=b.inferencia_s, model_version=version, gfs_clave=d.clave, modo=d.modo))
-            except OSError as e:
-                LOG.warning('No se pudo guardar la predicción en disco: %s', e)
+            self._guardar(nombre, dict(t=t.astype('U10'), ia=b.ia, desv=b.desv, gfs=b.gfs, valido=b.valido),
+                          dict(generado=b.generado, inferencia_s=b.inferencia_s, model_version=version, gfs_clave=d.clave, modo=d.modo))
         self.bloques.put(k, b)
         return b
 
@@ -301,6 +359,80 @@ class ServicioMeteo:
         """(bloque, índices) para [inicio, inicio + horas): lo que consumen rutas, localidades, puntos, grilla y sectores."""
         b = self.bloque(modo, inicio, horas, **kw)
         return b, b.indices(inicio, horas)
+
+    # ---- caché en disco: escritura tolerante a fallos y mantenimiento -------------------------------------------
+    def _guardar(self, nombre, arrays, meta):
+        """Guarda en disco; un fallo (disco lleno, permisos) se registra pero no tumba la solicitud: el dato sigue en memoria."""
+        try:
+            self.disco.guardar(nombre, arrays, meta)
+            self._mant_pendiente = True
+            return True
+        except OSError as e:
+            LOG.warning('No se pudo guardar %s en la caché de disco: %s', nombre, e)
+            self.registrar_error('cache_escritura', e)
+            return False
+
+    def registrar_error(self, origen, error):
+        self.errores.append(dict(at=iso(self.reloj()), source=origen,
+                                 type=type(error).__name__ if isinstance(error, BaseException) else 'mensaje',
+                                 message=sanear(error, self.cfg)))
+
+    def _carpeta_segura(self):
+        """El mantenimiento solo corre en una carpeta dedicada: nunca en el repositorio, data/, models/ ni el home."""
+        try:
+            c = Path(self.cfg.cache_dir).resolve()
+            prohibidas = {Path('/'), Path.home().resolve(), ROOT.resolve(), APP.resolve(),
+                          Path(self.cfg.data_dir).resolve(), (ROOT / 'models').resolve()}
+            return c not in prohibidas and not any(c in p.parents for p in prohibidas if p != Path('/'))
+        except OSError:
+            return False
+
+    def _vigentes(self):
+        """(nombre del GFS vivo vigente, nombre de su predicción o None). Sin red ni inferencia."""
+        gfs = f'gfs_vivo_{self.clave_vivo()}'
+        try:
+            d = self.vivo_guardado()
+            return gfs, (f'pred_{self.clave_bloque(d)}' if d is not None else None)
+        except Exception:
+            return gfs, None
+
+    def protegidos(self):
+        """Archivos que el mantenimiento nunca borra: el GFS vivo vigente (también es el respaldo si Open-Meteo cae),
+        la predicción de ese GFS y las predicciones que están en la caché de memoria (en uso reciente)."""
+        gfs, pred = self._vigentes()
+        return {gfs, *([pred] if pred else []), *(f'pred_{k}' for k in self.bloques.claves())}
+
+    def _obsoleto(self, nombre, meta, version, gfs_vigente, pred_vigente):
+        if nombre.startswith('pred_'):
+            if version and meta.get('model_version') not in (None, version): return 'version_modelo'
+            if meta.get('modo') == 'vivo' and pred_vigente and nombre != pred_vigente: return 'pronostico_reemplazado'
+        elif nombre.startswith('gfs_vivo_') and nombre != gfs_vigente:
+            return 'configuracion_distinta'
+        return None
+
+    def mantener_cache(self, forzar=False):
+        """Aplica la política de almacenamiento si toca (intervalo o escritura nueva). Nunca lanza excepciones."""
+        ahora = self.reloj()
+        if not forzar and not self._mant_pendiente and self._mant_ultimo is not None and ahora - self._mant_ultimo < self.cfg.cache_intervalo_s:
+            return None
+        if not self._mant_lock.acquire(blocking=False): return None       # otro hilo ya está manteniendo
+        try:
+            self._mant_ultimo, self._mant_pendiente = ahora, False
+            if not self._carpeta_segura():
+                LOG.error('Mantenimiento de caché desactivado: %s no es una carpeta dedicada.', self.cfg.cache_dir); return None
+            try: version = self.modelo.version
+            except Exception: version = None                              # sin modelo no se invalida por versión
+            gfs, pred = self._vigentes()
+            c = self.cfg
+            inf = self.disco.mantener(int(c.cache_max_mb * 2 ** 20), c.cache_retencion_dias * 86400, c.cache_tmp_edad_s,
+                                      c.cache_gracia_s, self.protegidos(), lambda n, m: self._obsoleto(n, m, version, gfs, pred))   # edades con reloj real (mtime)
+            if inf['errors']: self.registrar_error('cache_mantenimiento', f"{inf['errors']} archivos no se pudieron borrar")
+            return inf
+        except Exception as e:
+            LOG.exception('Falló el mantenimiento de la caché'); self.registrar_error('cache_mantenimiento', e)
+            return None
+        finally:
+            self._mant_lock.release()
 
     # ---- consultas sin efectos externos (para /api/meteo/status: nunca descargan ni ejecutan el modelo) ----------
     def vivo_guardado(self):

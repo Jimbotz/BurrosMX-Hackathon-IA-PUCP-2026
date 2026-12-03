@@ -21,7 +21,17 @@ class Config:
     torch_threads: int = field(default_factory=lambda: _env('TORCH_THREADS', os.cpu_count() or 4, int))
     # Caché en disco: fuera del repositorio por defecto (no se versiona ni ensucia git status)
     cache_dir: Path = field(default_factory=lambda: Path(_env('CACHE_DIR', str(Path.home() / '.cache' / 'andesguard-weather'))))
-    bloques_en_memoria: int = field(default_factory=lambda: _env('BLOCKS_IN_MEMORY', 4, int))
+    # ~15 MB por bloque histórico de 192 h (media + dispersión). Con 4, seis ventanas históricas alternadas obligaban a
+    # recargar desde disco (p99 485 ms con 10 clientes); con 8, todo en memoria (p99 184 ms). docs/WEATHER_BENCHMARKS.md
+    bloques_en_memoria: int = field(default_factory=lambda: _env('BLOCKS_IN_MEMORY', 8, int))
+    # Mantenimiento de la caché en disco (independiente del refresco meteorológico de `refresco_h`): tamaño máximo,
+    # retención de archivos prescindibles, edad de temporales abandonados, gracia para obsoletos e intervalo mínimo
+    # entre mantenimientos. Justificación con mediciones en docs/WEATHER_BENCHMARKS.md.
+    cache_max_mb: float = field(default_factory=lambda: _env('CACHE_MAX_MB', 512.0, float))
+    cache_retencion_dias: float = field(default_factory=lambda: _env('CACHE_RETENTION_DAYS', 7.0, float))
+    cache_tmp_edad_s: float = field(default_factory=lambda: _env('CACHE_TMP_MAX_AGE_S', 3600.0, float))
+    cache_gracia_s: float = field(default_factory=lambda: _env('CACHE_GRACE_S', 600.0, float))
+    cache_intervalo_s: float = field(default_factory=lambda: _env('CACHE_MAINTENANCE_INTERVAL_S', 600.0, float))
     # Descarga GFS en vivo: una sola descarga compartida por todos los consumidores
     past_hours: int = 36            # contexto del modelo: 00 UTC del día + medias de ±12 h
     forecast_hours: int = 96        # 72 h mostradas + 15 h de contexto futuro + margen
@@ -52,6 +62,10 @@ class Config:
     max_vertices_sector: int = field(default_factory=lambda: _env('MAX_VERTICES_PER_SECTOR', 1000, int))
     max_vertices_total: int = field(default_factory=lambda: _env('MAX_VERTICES_TOTAL', 10000, int))
     max_cuerpo_sectores_bytes: int = field(default_factory=lambda: _env('MAX_SECTORS_BODY_BYTES', 1048576, int))
+    # Compresión GZIP de las respuestas JSON meteorológicas (solo si el cliente envía Accept-Encoding: gzip)
+    gzip_activo: bool = field(default_factory=lambda: _env('GZIP', 'true', str).lower() in ('1', 'true', 'si', 'sí'))
+    gzip_min_bytes: int = field(default_factory=lambda: _env('GZIP_MIN_BYTES', 1024, int))
+    gzip_nivel: int = field(default_factory=lambda: _env('GZIP_LEVEL', 6, int))
 
 
 # Contexto temporal que necesita el modelo para predecir la hora t con todas sus entradas:
