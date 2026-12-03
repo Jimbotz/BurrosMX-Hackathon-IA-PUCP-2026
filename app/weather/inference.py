@@ -1,8 +1,8 @@
-"""Inferencia: interfaz `ModeloMeteo` intercambiable, ensamble R13 (Corrida12) con carga única y perezosa,
-datos estáticos validados y validación de entradas/salidas (dimensiones, unidades, orientación)."""
-import hashlib
-import importlib
-import json
+"""Inferencia: contrato `ModeloMeteo` intercambiable, modelo descrito por manifiesto (adaptadores de carga +
+estrategia de combinación; el provisional es el R13 compacto con Corrida12), carga única y perezosa, selección y
+activación desde models/registry.json, datos estáticos validados y validación de entradas/salidas.
+
+Ver docs/MODEL_INTEGRATION.md (registro, manifiestos, adaptadores, combinación, activación y recuperación)."""
 import logging
 import sys
 import threading
@@ -125,34 +125,60 @@ class ModeloMeteo(ABC):
     def info(self) -> dict: ...
 
 
-def _sha256(p):
-    return hashlib.sha256(Path(p).read_bytes()).hexdigest()
+class ModeloNoDisponible(RuntimeError):
+    """El modelo seleccionado no se puede usar (no registrado, plantilla, activación rechazada, artefactos inválidos o
+    fallo de carga/inferencia). Los endpoints lo traducen a 503 model_unavailable con el motivo."""
+
+
+class ModeloNoRegistrado(ModeloNoDisponible, KeyError):
+    def __str__(self): return RuntimeError.__str__(self)
+
+
+class ActivacionRechazada(ModeloNoDisponible):
+    """El modelo existe pero no puede activarse (plantilla, sin autorización o validación estática fallida)."""
 
 
 class EnsambleFamilias(ModeloMeteo):
-    """Promedio simple de familias; cada familia es la media de sus miembros (contrato de quema_segura.ensamble)."""
-    def __init__(self, id, spec, raiz=ROOT, st=None, hilos=None):
-        self.id, self.spec = id, spec
-        self.carpeta = (Path(raiz) / spec['carpeta']) if not Path(spec['carpeta']).is_absolute() else Path(spec['carpeta'])
-        self.familias = {f: list(ms) for f, ms in spec['familias'].items()}
+    """Modelo descrito por un manifiesto: un adaptador por miembro (carga) y una estrategia de combinación.
+    Con la entrada del R13 compacto (sin «combinacion») es el promedio de familias de las fases 1–5, bit a bit."""
+    def __init__(self, id, spec, raiz=ROOT, st=None, hilos=None, data_dir=None):
+        from . import combinacion as K, manifiesto as M
+        self.id, self.spec, self.raiz, self._data_dir = id, spec, Path(raiz), data_dir
+        self._miembros, self.familias = M.resolver(spec, raiz)
+        self.carpeta = (self.raiz / spec['carpeta']) if spec.get('carpeta') and not Path(spec['carpeta']).is_absolute() \
+            else (Path(spec['carpeta']) if spec.get('carpeta') else None)
+        self.estrategia = K.crear(spec.get('combinacion'), self.miembros(), self.familias)
         self._st, self._hilos = st, hilos
         self._redes, self._lock, self._inferir = None, threading.Lock(), threading.Lock()
         self._version, self.carga_s, self.cargas = None, None, 0
-        modulo, clase = spec.get('cargador', 'modelo_r12.Corrida12').rsplit('.', 1)
-        self._cargador = (modulo, clase)
+        self.respaldo_de = None                            # dict(solicitado, motivo) si se activó como respaldo explícito
 
-    def miembros(self): return [m for ms in self.familias.values() for m in ms]
+    def miembros(self): return [m.nombre for m in self._miembros]
+
+    def faltantes(self):
+        """Miembros sin alguno de sus artefactos (sin cargar nada)."""
+        from . import adaptadores as A
+        return [m.nombre for m in self._miembros if A.crear(m.nombre, m.carpeta, m.spec).faltan_artefactos()]
+
+    def _dir_datos(self): return self._data_dir or config().data_dir
 
     @property
     def version(self):
-        """Identificador derivado de los archivos (pesos, estadísticas, configuración) sin cargar torch."""
+        """`<id>-<huella[:12]>`: huella de inferencia (pesos, stats, config, static.npz, código, combinación,
+        preprocesado). No incluye documentación ni métricas. Se calcula sin cargar torch."""
         if self._version is None:
-            h = hashlib.sha256()
-            for m in sorted(self.miembros()):
-                for f in ('model.pt', 'stats.npz', 'args.json'):
-                    h.update(f'{m}/{f}:{_sha256(self.carpeta / m / f)}'.encode())
-            self._version = f'{self.id}-{h.hexdigest()[:12]}'
+            from . import manifiesto as M
+            self._version = f'{self.id}-{M.huella(self.spec, self.raiz, self._dir_datos())[:12]}'
         return self._version
+
+    def version_pesos(self):
+        from . import manifiesto as M
+        try: return f'{self.id}-{M.huella_pesos_legada(self._miembros)}'
+        except (FileNotFoundError, OSError): return None
+
+    def validar(self, hashes=True):
+        from . import manifiesto as M
+        return M.validar(self.id, self.spec, self.raiz, self._dir_datos(), hashes=hashes)
 
     def cargado(self): return self._redes is not None
 
@@ -160,42 +186,97 @@ class EnsambleFamilias(ModeloMeteo):
         if self._redes is not None: return self._redes
         with self._lock:                                   # doble comprobación: una sola carga aunque haya concurrencia
             if self._redes is None:
+                from . import adaptadores as A
+                inf = self.validar()                       # existencia, sha256, dependencias, contrato: antes de cargar
+                if not inf.ok:
+                    raise ModeloNoDisponible(f'El modelo {self.id} no supera la validación previa: '
+                                             + '; '.join(e['mensaje'] for e in inf.errores))
+                if not inf.comprobaciones.get('hashes_verificados'):   # nunca checkpoints de procedencia desconocida
+                    raise ModeloNoDisponible(f'El modelo {self.id} tiene artefactos sin sha256 declarado y verificado: no se cargan.')
                 import torch
                 torch.set_num_threads(self._hilos or config().torch_threads)
-                cls = getattr(importlib.import_module(self._cargador[0]), self._cargador[1])
-                st = self._st if self._st is not None else estatico()
+                st = self._st if self._st is not None else estatico(self._data_dir)
                 t0 = time.time()
-                faltan = [m for m in self.miembros() if not (self.carpeta / m / 'model.pt').is_file()]
-                if faltan: raise FileNotFoundError(f'Faltan pesos del modelo {self.id}: {", ".join(faltan)} en {self.carpeta}.')
-                self._redes = {f: [cls(self.carpeta / m, st=st, dev='cpu') for m in ms] for f, ms in self.familias.items()}
+                cargados = {}
+                for m in self._miembros:
+                    ad = A.crear(m.nombre, m.carpeta, m.spec); ad.cargar(st, dev='cpu'); cargados[m.nombre] = ad
+                self._adaptadores = cargados
+                self._redes = {f: [cargados[m] for m in ms] for f, ms in self.familias.items()}
                 self.carga_s, self.cargas = round(time.time() - t0, 3), self.cargas + 1
                 LOG.info('Modelo %s cargado en %.2f s', self.version, self.carga_s)
         return self._redes
 
     def predecir(self, X, t):
         X, t = validar_entrada(X, t)
-        redes = self.cargar()
+        self.cargar()
+        req = self.estrategia.requiere
+        dem = estatico(self._data_dir)['dem'] if 'dem' in req else None
         with self._inferir:                                # una inferencia a la vez: acota CPU y RAM
             t0 = time.time()
-            P = np.stack([np.mean([m.predecir(X, t) for m in ms], 0) for ms in redes.values()])
-            media, desv = P.mean(0), P.std(0)
+            preds = [self._adaptadores[m].predecir(X, t) for m in self.miembros()]
+            for m, p in zip(self.miembros(), preds):
+                if p.shape != (len(X),) + WRF_FORMA: raise RuntimeError(f'El miembro {m} devolvió {p.shape}.')
+            media, desv = self.estrategia.combinar(preds, X=X, t=t, dem=dem)
             seg = time.time() - t0
         validar_salida(media, len(X))
         return Prediccion(media.astype(np.float32), desv.astype(np.float32), seg)
 
     def info(self):
-        return dict(id=self.id, version=self.version, clase='ensamble_familias', descripcion=self.spec.get('descripcion'),
+        from . import adaptadores as A
+        s = self.spec
+        try: version = self.version
+        except OSError: version = None                     # artefacto ausente: el status lo informa sin fallar
+        return dict(id=self.id, nombre=s.get('nombre', self.id), version=version, version_pesos=self.version_pesos(),
+                    estado=s.get('estado'), clase=s.get('clase', 'ensamble_familias'), descripcion=s.get('descripcion'),
                     familias=self.familias, n_familias=len(self.familias), n_miembros=len(self.miembros()),
-                    cargado=self.cargado(), carga_s=self.carga_s, metricas_declaradas=self.spec.get('metricas_declaradas'))
+                    adaptadores=sorted({A.crear(m.nombre, m.carpeta, m.spec).nombre for m in self._miembros}),
+                    combinacion=self.estrategia.nombre, cargado=self.cargado(), carga_s=self.carga_s,
+                    metricas_verificadas=s.get('metricas_verificadas'), validacion=s.get('validacion'),
+                    kaggle=s.get('kaggle'), referencia_historica=s.get('referencia_historica'), respaldo_de=self.respaldo_de,
+                    metricas_declaradas=None)                # OBSOLETO (fase 6B): ver metricas_verificadas / referencia_historica
 
 
-CLASES = {'ensamble_familias': EnsambleFamilias}
+EnsambleModelo = EnsambleFamilias
+CLASES = {'ensamble_familias': EnsambleFamilias, 'ensamble': EnsambleFamilias}
 
 
-def desde_registro(registro=None, id=None, **kw):
+def _construir(reg, id, raiz, **kw):
+    from . import manifiesto as M
+    if id not in reg['modelos']: raise ModeloNoRegistrado(f'El modelo {id!r} no está en el registro.')
+    try: spec = M.cargar_spec(reg['modelos'][id], raiz)
+    except (OSError, ValueError) as e: raise ActivacionRechazada(f'Manifiesto de {id!r} ilegible o no autorizado: {e}') from e
+    if spec.get('plantilla') or spec.get('estado') == 'plantilla':
+        raise ActivacionRechazada(f'{id!r} es una plantilla de manifiesto, no un modelo activable.')
+    if not (spec.get('activacion') or {}).get('permitida', True):
+        raise ActivacionRechazada(f'La activación de {id!r} no está autorizada en el registro (activacion.permitida = false): '
+                                  'ejecuta la validación previa (python -m weather.validar_modelo) y autorízala explícitamente.')
+    clase = spec.get('clase', 'ensamble_familias')
+    if clase not in CLASES: raise ActivacionRechazada(f'Clase de modelo desconocida para {id!r}: {clase!r}.')
+    try: m = CLASES[clase](id, spec, raiz=raiz, **kw)
+    except (ValueError, KeyError, TypeError, OSError) as e: raise ActivacionRechazada(f'Manifiesto de {id!r} inválido: {e}') from e
+    inf = m.validar()
+    if not inf.ok:
+        raise ActivacionRechazada(f'{id!r} no supera la validación estática: ' + '; '.join(e['mensaje'] for e in inf.errores))
+    return m
+
+
+def desde_registro(registro=None, id=None, raiz=ROOT, respaldo=None, **kw):
+    """Modelo seleccionado: `id` > ANDESGUARD_MODEL > «activo» del registro. Valida antes de devolverlo (archivos,
+    sha256, dependencias, contrato, combinación) y NUNCA cambia de modelo en silencio: si falla, lanza
+    ModeloNoDisponible. Solo con un respaldo explícito (`respaldo` o ANDESGUARD_MODEL_FALLBACK) devuelve ese otro
+    modelo, marcado con `respaldo_de` para que su identidad y el motivo salgan en /api/meteo/status y en los logs."""
+    from . import manifiesto as M
     cfg = config()
-    reg = json.loads(Path(registro or cfg.registry).read_text())
-    id = id or cfg.modelo or reg['activo']
-    if id not in reg['modelos']: raise KeyError(f'Modelo {id!r} no está en el registro.')
-    spec = reg['modelos'][id]
-    return CLASES[spec['clase']](id, spec, **kw)
+    try: reg = M.leer_registro(registro or cfg.registry)
+    except (OSError, ValueError) as e: raise ModeloNoDisponible(f'Registro de modelos ilegible: {e}') from e
+    id = id or cfg.modelo or reg.get('activo')
+    if not id: raise ModeloNoDisponible('No hay modelo activo en el registro ni en ANDESGUARD_MODEL.')
+    respaldo = respaldo if respaldo is not None else cfg.modelo_respaldo
+    try:
+        return _construir(reg, id, raiz, **kw)
+    except ModeloNoDisponible as e:
+        if not respaldo or respaldo == id: raise
+        LOG.error('Modelo %s rechazado (%s); se usa el RESPALDO explícito %s', id, e, respaldo)
+        m = _construir(reg, respaldo, raiz, **kw)
+        m.respaldo_de = dict(solicitado=id, motivo=str(e))
+        return m

@@ -40,6 +40,7 @@ def forecast(mode, hour):
         'horas': [(hour + timedelta(hours=i)).astimezone(LIMA).isoformat(timespec='minutes')
                   for i in range(N_HOURS)],
         'modelos': info['n_miembros'], 'familias': info['n_familias'],
+        'modeloId': info['id'], 'modeloVersion': block.model_version,
         'segundos': round(block.inferencia_s, 1),
     }
 

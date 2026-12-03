@@ -18,7 +18,7 @@ import numpy as np
 
 from . import cache as C
 from .config import APP, FUENTE_ARCHIVO, FUENTE_OFICIAL, FUENTE_VIVO, ROOT, config
-from .inference import ErrorEntrada, contexto_completo, desde_registro, estatico, horas_absolutas, validar_entrada
+from .inference import ErrorEntrada, ModeloNoDisponible, contexto_completo, desde_registro, estatico, horas_absolutas, validar_entrada
 from .openmeteo import ClienteOpenMeteo, ProveedorError, ProveedorNoDisponible
 
 import gfs_forecast as G
@@ -29,10 +29,6 @@ MODOS = ('vivo', 'historico', 'archivo')
 
 class ServicioNoDisponible(RuntimeError):
     """No hay datos utilizables (proveedor caído y sin caché que cubra el periodo, o datos incompletos)."""
-
-
-class ModeloNoDisponible(RuntimeError):
-    """El modelo no pudo cargarse o ejecutar la inferencia (pesos ausentes o dañados, memoria insuficiente…)."""
 
 
 def stamp(dt):
@@ -154,7 +150,7 @@ class ServicioMeteo:
     def modelo(self):
         if self._modelo is None:
             with self._lock:
-                if self._modelo is None: self._modelo = desde_registro()
+                if self._modelo is None: self._modelo = desde_registro()     # valida; ModeloNoDisponible si se rechaza
         return self._modelo
 
     # ---- datos GFS ---------------------------------------------------------------------------------------------
@@ -467,8 +463,7 @@ class ServicioMeteo:
         m = self.modelo
         d = self._vivo
         return dict(
-            modelo=dict(disponible=all((m.carpeta / x / 'model.pt').is_file() for x in m.miembros()) if hasattr(m, 'carpeta') else None,
-                        **m.info()),
+            modelo=dict(disponible=not m.faltantes() if hasattr(m, 'faltantes') else None, **m.info()),
             fuente=dict(nombre=FUENTE_VIVO, modelo='gfs_global', resolucion_deg=0.25, ajuste_altitud_open_meteo=not self.cfg.sin_ajuste_altitud,
                         configuracion='por defecto de Open-Meteo (reproduce el GFS oficial del reto)' if not self.cfg.sin_ajuste_altitud else 'elevation=nan, cell_selection=nearest'),
             vivo=None if d is None else dict(descargado=iso(d.descargado), verificado=iso(d.verificado), corrida=d.corrida,

@@ -19,6 +19,8 @@ from _comun import GOLDEN, HAY_DATOS, ROOT  # noqa: E402
 #  - senderismo meta.segundos: ahora es el tiempo de inferencia del bloque compartido (más horas), no de 123 h.
 #  - quema meta.gfs_utc / meta.inferencia: rango y tiempos del bloque compartido; meta.generado: hora de ejecución.
 INTENCIONALES_SENDA = {'segundos'}
+#  - senderismo meta.modeloId / meta.modeloVersion: identidad del modelo activo (fase 6B, campos añadidos).
+AÑADIDOS_SENDA = {'modeloId', 'modeloVersion'}
 INTENCIONALES_QUEMA = {'generado', 'gfs_utc', 'inferencia'}
 
 
@@ -40,7 +42,8 @@ class TestIntegracion(unittest.TestCase):
             for k in ('ia', 'gfs'):
                 self.assertEqual(np.array(r[k]).shape, np.array(g[k]).shape)
                 self.assertEqual(float(np.abs(np.array(r[k]) - np.array(g[k])).max()), 0.0, f'{rid}/{k}')
-            self.assertEqual(set(r['meta']), set(g['meta']))
+            self.assertEqual(set(r['meta']), set(g['meta']) | AÑADIDOS_SENDA)
+            self.assertEqual((r['meta']['modeloId'], r['meta']['modeloVersion']), (self.srv.modelo.id, self.srv.modelo.version))
             for k in set(g['meta']) - INTENCIONALES_SENDA: self.assertEqual(r['meta'][k], g['meta'][k], f'{rid}/meta/{k}')
 
     @unittest.skipUnless((GOLDEN / 'quema_salidas_2024-07-15.json').is_file(), 'sin golden de la fase 1')

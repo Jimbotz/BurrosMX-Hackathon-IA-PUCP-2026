@@ -91,12 +91,25 @@ def estado_meteo(srv=None):
     m = None
     try:
         m = srv.modelo; info = m.info()
-        carpeta = getattr(m, 'carpeta', None)
-        faltan = [x for x in m.miembros() if not (carpeta / x / 'model.pt').is_file()] if carpeta is not None and hasattr(m, 'miembros') else []
+        faltan = m.faltantes() if hasattr(m, 'faltantes') else []
         estatico_ok = (Path(cfg.data_dir) / 'static.npz').is_file()
-        modelo.update(available=not faltan and estatico_ok, id=info['id'], model_version=info['version'], loaded=info['cargado'],
-                      load_s=info.get('carga_s'), families=info['n_familias'], members=info['n_miembros'],
-                      declared_metrics=info.get('metricas_declaradas'))
+        val = info.get('validacion') or {}
+        modelo.update(available=not faltan and estatico_ok, id=info['id'], name=info.get('nombre', info['id']),
+                      status=info.get('estado'), model_version=info['version'], weights_fingerprint=info.get('version_pesos'),
+                      loaded=info['cargado'], load_s=info.get('carga_s'), families=info['n_familias'], members=info['n_miembros'],
+                      adapters=info.get('adaptadores'), combination=info.get('combinacion'),
+                      # Métricas SOLO si se verificaron para este mismo modelo; las de otros ensambles van aparte y rotuladas
+                      verified_metrics=info.get('metricas_verificadas'), validation_status=val.get('estado'),
+                      kaggle_submission=(info.get('kaggle') or {}).get('submission'),
+                      historical_reference=info.get('referencia_historica'),
+                      # OBSOLETO desde la fase 6B: se mantiene (siempre null) por compatibilidad del contrato. Antes atribuía
+                      # al modelo activo métricas del ensamble R13 de 36 miembros. Usar verified_metrics/historical_reference.
+                      declared_metrics=None,
+                      fallback=dict(used=True, requested=info['respaldo_de']['solicitado'], reason=info['respaldo_de']['motivo'])
+                      if info.get('respaldo_de') else dict(used=False))
+        if info.get('respaldo_de'):
+            avisos.append(aviso('model_fallback', f"Se está usando el modelo de respaldo {info['id']} porque "
+                                                  f"{info['respaldo_de']['solicitado']} fue rechazado."))
         if faltan: modelo['missing_weights'] = faltan
         if not estatico_ok: modelo['missing_static'] = True
     except Exception as e:                                       # registro ilegible, pesos ausentes…

@@ -18,6 +18,9 @@ class Config:
     data_dir: Path = field(default_factory=lambda: Path(_env('DATA_DIR', str(ROOT / 'data'))))
     registry: Path = field(default_factory=lambda: Path(_env('MODEL_REGISTRY', str(ROOT / 'models' / 'registry.json'))))
     modelo: str = field(default_factory=lambda: _env('MODEL', ''))          # vacío: el "activo" del registro
+    # Respaldo EXPLÍCITO si el modelo seleccionado se rechaza (vacío = sin respaldo: 503 model_unavailable). Su uso
+    # se informa en /api/meteo/status (model.fallback) y su model_version es la que llevan todas las respuestas.
+    modelo_respaldo: str = field(default_factory=lambda: _env('MODEL_FALLBACK', ''))
     torch_threads: int = field(default_factory=lambda: _env('TORCH_THREADS', os.cpu_count() or 4, int))
     # Caché en disco: fuera del repositorio por defecto (no se versiona ni ensucia git status)
     cache_dir: Path = field(default_factory=lambda: Path(_env('CACHE_DIR', str(Path.home() / '.cache' / 'andesguard-weather'))))
