@@ -42,3 +42,6 @@ train/runs/
 
 # Conexión local a Supabase (ver services/config.example.mjs)
 app/senderismo_web/services/config.mjs
+
+# Configuración local del servicio meteorológico (ver deploy/weather.env.example)
+deploy/weather.env

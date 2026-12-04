@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
-import { compareDepartures, compareRoutes } from './senderismo_web/plan.mjs'
+import { compareDepartures, compareRoutes, gfsContrast } from './senderismo_web/plan.mjs'
 import { exportGpx, trailNetwork } from './senderismo_web/trazado.mjs'
 
 const date = '2024-07-15'
@@ -50,6 +50,28 @@ test('ordena cada ruta en su mejor ventana y separa los recorridos sin horario',
     date, Date.parse(`${date}T16:00:00-05:00`))
   assert.equal(late.ranked.length, 0)
   assert.equal(late.unavailable.length, 1)
+})
+
+test('compara con el GFS cuando se pide y dice qué recomendaría sin el modelo', () => {
+  // Misma hora y viento en ambas fuentes; solo cambia la temperatura.
+  const field = shift => Array.from({ length: 24 }, (_, hour) => [[hour + shift, 50, 1, 1], [hour + shift, 50, 1, 1]])
+  const cumbre = { ...data, ia: field(-10), gfs: field(10) } // GFS la ve templada; el modelo, fría
+  const valle = { ...data, ia: field(2), gfs: field(0) }
+  assert.equal(compareDepartures(cumbre, 360, date, 0, 'gfs')[0].cold, 16)
+  assert.equal(compareDepartures(cumbre, 360, date)[0].cold, -4)
+
+  const entries = [{ route: { id: 'cumbre', minutes: 360 }, data: cumbre }, { route: { id: 'valle', minutes: 360 }, data: valle }]
+  const c = gfsContrast(entries, date)
+  assert.equal(c.pick.route.id, 'cumbre')
+  assert.equal(c.best.route.id, 'valle')
+  assert.equal(c.sameRoute, false)
+  assert.deepEqual([c.rank, c.total], [2, 2])
+  assert.equal(c.cold.gfs - c.cold.model, 20)
+
+  const agree = gfsContrast([{ route: { id: 'valle', minutes: 360 }, data: { ...valle, gfs: valle.ia } },
+    { route: { id: 'fria', minutes: 360 }, data: { ...valle, ia: field(-5), gfs: field(-5) } }], date)
+  assert.equal(agree.sameHour, true)
+  assert.equal(gfsContrast([entries[0]], date), null)
 })
 
 test('las variantes publicadas tienen geometrías distintas y los mismos extremos', () => {

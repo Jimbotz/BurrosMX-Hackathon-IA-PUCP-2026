@@ -1,19 +1,31 @@
 import { compareDepartures } from './plan.mjs'
-import { fetchForecast, heading, mountExplorer, mountRanking, optionsFor, sourceField } from './secciones.mjs'
+import { fetchForecast, heading, mountExplorer, mountModelEvidence, mountRanking, mountTodayPick, optionsFor, showChain, sourceField } from './secciones.mjs'
 import { downloadGpx, roundTrip } from './trazado.mjs'
 import { composerMarkup, mountComposer } from './combinar.mjs'
 import { renderProfiles } from './perfiles.mjs'
-import { renderSarHome, renderSarMissions, renderSarMore } from './sar/index.mjs'
+import { renderSarHome, renderSarMissions, renderSarMore, renderSarSos } from './sar/index.mjs'
 import { isSarPage, createHashGuard } from './sar/navigation.mjs'
 import { mountSearchMap } from './sar/search-map.mjs'
 import { mountOperationalWindows } from './sar/operational-windows-ui.mjs'
 import { mountEquipment } from './sar/equipment-ui.mjs'
 import { mountSarReport } from './sar/report-ui.mjs'
+import { createMissionStore } from './sar/mission-store.mjs'
 let disposeSarMap
 const sarHashGuard = createHashGuard(location.hash)
 
 const main = document.querySelector('main')
 const announcement = document.querySelector('#anuncio')
+// Aviso breve visible para pantallas táctiles, donde no hay etiqueta al pasar el mouse. Los lectores de pantalla ya oyen #anuncio.
+const toast = Object.assign(document.createElement('p'), { className: 'toast' })
+toast.setAttribute('aria-hidden', 'true')
+document.body.append(toast)
+let toastTimer
+function showToast(text) {
+  if (!matchMedia('(hover: none)').matches) return
+  toast.textContent = text
+  clearTimeout(toastTimer)
+  toastTimer = setTimeout(() => { toast.textContent = '' }, 2_500)
+}
 const routes = new Map()
 const locale = 'es-PE'
 const number = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 })
@@ -83,7 +95,7 @@ function catalog(onlySaved) {
     </section>`
     return
   }
-  main.innerHTML = `${heading('Rutas de Áncash', 'Elige un destino para ver su sendero y sus variantes cartografiadas.', '01 / Elige un sendero')}
+  main.innerHTML = `${heading('Rutas de Áncash')}
     <section class="catalog catalog-only" aria-label="Destinos">
       <p class="route-count">${list.length} destinos · Ida y vuelta</p>
       <div class="cards">${list.map(routeCard).join('')}</div>
@@ -91,19 +103,19 @@ function catalog(onlySaved) {
 }
 
 function home() {
-  main.innerHTML = `<section class="hero" aria-labelledby="page-title">
+  main.innerHTML = `<section id="today-pick" class="today-pick" aria-label="La mejor salida según el modelo"></section>
+  <section class="hero" aria-labelledby="page-title">
     <div class="hero-copy">
-      <p class="eyebrow">${icon('pin')} Áncash, Perú</p>
       <h1 id="page-title" tabindex="-1">Explora a tu ritmo.</h1>
-      <p class="hero-description">Encuentra un sendero en los Andes y compara horarios con el pronóstico de montaña de BurrosMX.</p>
+      <p class="hero-description">Elige un sendero y la mejor hora para salir.</p>
       <div class="hero-actions">
         <a class="button primary" href="#ventanas">Comparar hoy ${icon('arrow')}</a>
         <a class="button secondary" href="#rutas">Explorar rutas</a>
       </div>
     </div>
     <figure class="hero-photo">
-      <img src="fotos/laguna69.webp" alt="La Laguna 69 y las montañas que la rodean" fetchpriority="high">
-      <figcaption>${icon('pin')} Laguna 69 · Cordillera Blanca</figcaption>
+      <img src="fotos/churup.webp" alt="La Laguna Churup y las montañas que la rodean" fetchpriority="high">
+      <figcaption>${icon('pin')} Laguna Churup · Cordillera Blanca</figcaption>
     </figure>
   </section>
   <section class="catalog" aria-labelledby="catalog-title">
@@ -112,6 +124,8 @@ function home() {
     </div>
     <div class="cards">${destinations().slice(0, 3).map(routeCard).join('')}</div>
   </section>`
+  request = new AbortController()
+  mountTodayPick(main.querySelector('#today-pick'), destinations(), request.signal)
 }
 
 function detail(route, planning, regional) {
@@ -121,15 +135,16 @@ function detail(route, planning, regional) {
       <label for="plan-destino">Destino</label><select id="plan-destino">${optionsFor(destinations(), route.areaId)}</select></div>
       <a class="button secondary" href="#combinar/${route.id}">${icon('route')} Combinar rutas</a></div>` : `<a class="back-link" href="#rutas">${icon('back')} Todas las rutas</a>`}
     <header class="route-heading">
-      <div><p class="eyebrow">${icon('pin')} ${route.area}</p><h1 id="page-title" tabindex="-1">${route.name}</h1></div>
-      <button class="button secondary save-button" aria-pressed="${saved.has(route.id)}" data-action="save">
-        ${icon('bookmark')} Guardar ruta
-      </button>
+      <div><p class="eyebrow">${icon('pin')} ${route.area}</p>
+        <div class="route-title"><h1 id="page-title" tabindex="-1">${route.name}</h1>
+          <button class="icon-button save-button" aria-pressed="${saved.has(route.id)}" data-action="save" aria-label="Guardar ruta">
+            ${icon('bookmark')}
+          </button></div></div>
     </header>
     <div class="route-layout">
       <section class="map-panel panel" aria-labelledby="map-title" data-regional="${regional}">
         <div class="panel-header">
-          <div><p class="eyebrow">02 / Revisa el recorrido</p><h2 id="map-title">Mapa del sendero</h2></div>
+          <div><h2 id="map-title">Mapa del sendero</h2></div>
           <div class="map-tools">
             <div class="map-toggle" role="group" aria-label="Vista del mapa">
               <button data-action="map-3d" aria-pressed="${mapMode === '3d'}">3D</button>
@@ -168,6 +183,7 @@ function detail(route, planning, regional) {
         <button class="button primary plan-cta" data-action="planner" aria-controls="pronostico" aria-expanded="false">
           ${icon('cloud')} Planear con el clima ${icon('arrow')}
         </button>
+        <a class="button secondary track-cta" href="tracking/prueba.html#${route.id}">${icon('target')} Seguir con GPS y SOS</a>
         <a class="official" href="${route.official}" target="_blank" rel="noopener">Consultar acceso al sendero ${icon('up')}</a>
       </section>
     </div>
@@ -177,14 +193,14 @@ function detail(route, planning, regional) {
         <button class="button secondary" data-action="rank-destination">Comparar alternativas de hoy ${icon('arrow')}</button>
         <div id="rank-destination" hidden>${sourceField('destino-fuente')}<p role="status" class="weather-status"></p><div data-ranking></div></div>` :
         '<p>Hay un solo trazado verificado hasta este destino. Puedes comparar los demás destinos en Ventanas.</p><a class="button secondary" href="#ventanas">Comparar destinos</a>'}
-    </section>` : `<a class="button secondary planner-link" href="#planificador/${route.id}">${icon('route')} Abrir en el planificador</a>`}
+    </section>` : `<a class="button secondary planner-link" href="#planificador/${route.id}">${icon('route')} ${variants.length > 1 ? 'Comparar trazados y combinar rutas' : 'Combinar con otras rutas'}</a>`}
     <details class="profile-section panel">
       <summary><span>${icon('up')} Perfil de elevación</span><span class="summary-end">${height(route.highest)} máx. ${icon('down')}</span></summary>
       <div class="profile-body">${elevation(route)}</div>
     </details>
     <section id="pronostico" class="planner panel" hidden aria-labelledby="weather-title">
       <div class="panel-header">
-        <div><p class="eyebrow">03 / Compara horarios</p><h2 id="weather-title" tabindex="-1">Planea tu salida</h2></div>
+        <div><h2 id="weather-title" tabindex="-1">Planea tu salida</h2></div>
         <button class="button secondary close-planner" data-action="close">Cerrar</button>
       </div>
       <div class="weather-body">
@@ -327,7 +343,7 @@ function profilePoint(input) {
 function compose(routeId) {
   const all = [...routes.values()]
   main.innerHTML = `<a class="back-link" href="#planificador/${routeId}">${icon('back')} Planificador</a>
-    ${heading('Combinar rutas', 'Explora toda la zona, coloca varias caminatas en un plan o conecta puntos del mismo sendero.', 'Planificador de rutas')}
+    ${heading('Combinar rutas', 'Varias caminatas en un plan o puntos del mismo sendero.')}
     <div id="compose">${composerMarkup(all)}</div>`
   const active = request = new AbortController()
   mountComposer(main.querySelector('#compose'), all, routeId, active.signal)
@@ -344,6 +360,7 @@ async function loadWeather(preset = {}) {
   schedule = preset
   result.replaceChildren()
   status.classList.remove('weather-error')
+  status.parentElement.querySelector('.data-chain')?.remove()
   status.textContent = 'Consultando el modelo BurrosMX… La primera consulta puede tardar unos segundos.'
   try {
     const data = await fetchForecast(selected.id, mode, active.signal)
@@ -352,6 +369,7 @@ async function loadWeather(preset = {}) {
     status.textContent = mode === 'historico'
       ? 'Ejemplo histórico del 15 al 17 de julio de 2024. Estas condiciones corresponden a esas fechas.'
       : data.meta.aviso || `Pronóstico desde ${labelDay(data.meta.horas[0].slice(0, 10))}, ${data.meta.horas[0].slice(11, 16)} (Perú).`
+    showChain(status, data.meta, active.signal)
     renderWeather()
   } catch (error) {
     if (active.signal.aborted) return
@@ -373,6 +391,9 @@ function renderWeather() {
   const options = compareDepartures(forecast, minutes, schedule.date)
   const best = options.reduce((winner, option) => !winner || option.exposure < winner.exposure ? option : winner, null)
   const current = options.find(option => option.hour === schedule.hour) ?? best
+  // La salida que elegiría solo el GFS de 27 km, para mostrar si el modelo cambia la hora.
+  const gfsBest = compareDepartures(forecast, minutes, schedule.date, undefined, 'gfs')
+    .reduce((winner, option) => !winner || option.exposure < winner.exposure ? option : winner, null)
   schedule.hour = current?.hour
   document.querySelector('#weather-result').innerHTML = `
     <div class="schedule-controls">
@@ -383,33 +404,39 @@ function renderWeather() {
       ${current ? `<label for="departure">Hora de salida<select id="departure">${options.map(option => `
         <option value="${option.hour}"${option === current ? ' selected' : ''}>${option.hour.slice(11, 16)}${option === best ? ' · menor exposición' : ''}</option>`).join('')}</select></label>` : ''}
     </div>
-    ${current ? report(current, best, minutes) : '<p>No hay salidas de ida y vuelta en el horario de comparación para este día y ritmo.</p>'}
+    ${current ? report(current, best, minutes, gfsBest) : '<p>No hay salidas de ida y vuelta en el horario de comparación para este día y ritmo.</p>'}
     <p class="small-note">Se comparan salidas desde las 06:00 con regreso hasta las 17:00. El índice pondera el frío y el viento previstos en el recorrido. Consulta lluvia, rayos, ráfagas y el estado del sendero antes de salir.</p>
     <details class="model-notes"><summary>Datos y límites del modelo</summary>
-      <p>${forecast.meta.modo === 'historico' ? 'GFS oficial de la competencia.' : '<a href="https://open-meteo.com/en/docs/gfs-api">NOAA GFS vía Open-Meteo</a> sin ajuste de altitud, muestreado en la grilla de entrada de 0,25°.'}
-      El ensamble BurrosMX usa ${forecast.meta.modelos} redes de ${forecast.meta.familias} familias para refinar el GFS a una grilla de 3 km.
+      <p>${forecast.meta.modo === 'historico' ? 'GFS oficial de la competencia.' : '<a href="https://open-meteo.com/en/docs/gfs-api">NOAA GFS vía Open-Meteo</a> con su configuración por defecto, muestreado en la grilla de entrada de 0,25°.'}
+      El modelo BurrosMX usa ${forecast.meta.modelos} redes de ${forecast.meta.familias} familias para refinar el GFS a una grilla de 3 km.
       El terreno proviene de un modelo de elevación independiente. Cada punto del sendero usa su celda meteorológica más cercana.</p>
     </details>`
 }
 
-function report(current, best, minutes) {
+function report(current, best, minutes, gfsBest) {
   const compareRows = current.steps.filter((step, i, arr) => i % Math.max(1, Math.ceil(arr.length / 6)) === 0 || i === arr.length - 1)
   const notes = current === best ? 'Menor exposición estimada a frío y viento de las salidas disponibles.' : `Menor exposición estimada a las ${best.hour.slice(11, 16)}.`
   const full = location.hash.startsWith('#informe/')
   const params = new URLSearchParams({ modo: forecast.meta.modo, dia: schedule.date, ritmo: schedule.pace, salida: current.hour })
+  // Lo mismo según el GFS de 27 km, para que se vea qué aporta el modelo en esta salida.
+  const gfsCold = Math.min(...current.steps.map(step => step.gfs.temp))
+  const gfsWind = Math.max(...current.steps.map(step => step.gfs.wind))
+  const gfsHour = gfsBest && best && gfsBest.hour !== best.hour
+    ? `<p class="gfs-hour">Con solo GFS saldrías a las ${gfsBest.hour.slice(11, 16)}.</p>` : ''
   return `<div class="forecast-card">
-      <div><h3>${current.hour.slice(11, 16)}–${times.format(current.end)} <span>· ${duration(minutes)} ida y vuelta</span></h3><p>${notes}</p></div>
+      <div><span class="model-seal">Modelo BurrosMX · 3 km</span>
+        <h3>${current.hour.slice(11, 16)}–${times.format(current.end)} <span>· ${duration(minutes)} ida y vuelta</span></h3><p>${notes}</p>${gfsHour}</div>
       <dl class="weather-metrics">
-        <div><dt>Temperatura mínima</dt><dd>${number.format(current.cold)} °C</dd></div>
-        <div><dt>Viento máximo</dt><dd>${number.format(current.wind)} km/h</dd></div>
+        <div><dt>Temperatura mínima</dt><dd>${number.format(current.cold)} °C</dd><dd class="gfs-says">GFS: ${number.format(gfsCold)} °C</dd></div>
+        <div><dt>Viento máximo</dt><dd>${number.format(current.wind)} km/h</dd><dd class="gfs-says">GFS: ${number.format(gfsWind)} km/h</dd></div>
       </dl>
     </div>
     ${full ? '' : `<a class="button secondary expedition-link" href="#informe/${selected.id}?${params}">Abrir informe de la expedición ${icon('arrow')}</a>`}
-    <details id="comparison" class="comparison" ${full ? 'open' : ''}><summary>Comparar IA y GFS por tramo</summary>
+    <details id="comparison" class="comparison" ${full ? 'open' : ''}><summary>Comparar modelo y GFS por tramo</summary>
       <p>Cada fila muestra condiciones estimadas a la hora de paso. Dentro de una misma celda de 3 km, la variación se debe a la hora.</p>
       <div class="compare-scroll" role="region" aria-label="Comparación meteorológica por tramo" tabindex="0">
-        <table><caption>Valores a la hora de Perú. IA ≈ 3 km · GFS ≈ 27 km.</caption>
-          <thead><tr><th scope="col">Punto y hora</th><th scope="col">IA</th><th scope="col">GFS</th></tr></thead>
+        <table><caption>Valores a la hora de Perú. Modelo ≈ 3 km · GFS ≈ 27 km.</caption>
+          <thead><tr><th scope="col">Punto y hora</th><th scope="col">Modelo</th><th scope="col">GFS</th></tr></thead>
           <tbody>${compareRows.map(step => `<tr>
             <th scope="row">${times.format(step.time)} · ${km(step.point[3] / 1000)}<small>${height(step.point[2])} de altitud</small></th>
             ${[step.ia, step.gfs].map(weather => `<td>${number.format(weather.temp)} °C<small>${number.format(weather.wind)} km/h · ${Math.round(weather.humidity)} % HR</small></td>`).join('')}
@@ -442,36 +469,55 @@ function expedition(route, params) {
 }
 
 const sections = [
-  ['meteo', 'Explorador meteo', 'Temperatura, humedad y viento en cada punto de la ruta.', 'cloud'],
-  ['comparar', 'GFS vs. IA', 'Compara las dos resoluciones al mismo lugar y hora.', 'layers'],
-  ['expediciones', 'Expediciones', 'Vuelve a los trazados que guardaste en este dispositivo.', 'bookmark'],
-  ['modelo', 'Acerca del modelo', 'Consulta qué datos usa BurrosMX y cómo calcula el pronóstico.', 'info'],
+  ['modelo', 'Nuestro modelo y los datos', 'Del GFS de 27 km a 3 km con los datos del hackathon', 'info'],
+  ['meteo', 'Explorador meteo', 'Clima en cada punto de la ruta', 'cloud'],
+  ['comparar', 'GFS vs. modelo', '27 km frente a 3 km', 'layers'],
+  ['expediciones', 'Expediciones', 'Tus rutas guardadas', 'bookmark'],
 ]
 
 function more() {
-  main.innerHTML = `${heading('Más secciones', 'Explora el pronóstico, el modelo y tus rutas guardadas.', 'Senda')}
-    <div class="section-links">${sections.map(([id, name, copy, symbol]) => `
+  main.innerHTML = `${heading('Más secciones')}
+    <div class="section-links">
+    <a href="tracking/prueba.html" class="panel"><span class="section-link-icon">${icon('target')}</span>
+    <div><h2>Seguimiento GPS</h2><p>Avisos de desvío y SOS</p></div>${icon('arrow')}</a>${sections.map(([id, name, copy, symbol]) => `
     <a href="#${id}" class="panel"><span class="section-link-icon">${icon(symbol)}</span>
-    <div><h2>${name}</h2><p>${copy}</p></div>${icon('arrow')}</a>`).join('')}
-    <a href="tracking/prueba.html" class="panel"><span class="section-link-icon">${icon('route')}</span>
-    <div><h2>Seguimiento GPS</h2><p>Prueba el registro de un recorrido y su exportación.</p></div>${icon('arrow')}</a></div>`
+    <div><h2>${name}</h2><p>${copy}</p></div>${icon('arrow')}</a>`).join('')}</div>`
 }
 
 function model() {
-  main.innerHTML = `${heading('Acerca del modelo', 'El ensamble BurrosMX estima condiciones de montaña para planificar recorridos en Áncash.', 'BurrosMX · Hackathon IA PUCP')}
+  main.innerHTML = `${heading('Nuestro modelo y los datos', 'Del GFS de 27 km a una grilla de 3 km sobre la Cordillera Blanca.', 'BurrosMX · Hackathon IA PUCP 2026')}
     <section class="panel sectional-panel model-section">
-      <h2>Del pronóstico al sendero</h2>
-      <ol><li>NOAA GFS vía Open-Meteo alimenta la grilla de entrada de aproximadamente 27 km.</li>
-      <li>Siete redes de cinco familias refinan temperatura, humedad y los dos componentes del viento a una grilla de 3 km.</li>
-      <li>La app toma la celda más cercana a cada muestra del trazado y estima la hora de paso para ida y vuelta.</li></ol>
-      <h2>Qué mide la comparación</h2>
-      <p>Ventanas ordena los recorridos por exposición al frío y viento sostenido. Una celda de 3 km puede cubrir varios puntos del camino. Consulta pronósticos de precipitación y avisos locales para evaluar las condiciones de salida.</p>
-      <a class="button secondary" href="#comparar">Comparar GFS e IA ${icon('arrow')}</a>
+      <h2>Lo que aprendió</h2>
+      <div id="model-evidence"></div>
+    </section>
+    <section class="panel sectional-panel model-section">
+      <h2>Los datos del hackathon</h2>
+      <dl class="data-facts">
+        <div><dt>Horas de entrenamiento</dt><dd>2935</dd><dd class="fact-note">Del 18 de febrero al 30 de junio de 2024</dd></div>
+        <div><dt>Entrada · GFS</dt><dd>17 × 13</dd><dd class="fact-note">Celdas de unos 27 km</dd></div>
+        <div><dt>Objetivo · WRF</dt><dd>70 × 35</dd><dd class="fact-note">Simulaciones a 3 km</dd></div>
+        <div><dt>Variables</dt><dd>4</dd><dd class="fact-note">Temperatura, humedad y viento U y V</dd></div>
+      </dl>
+      <p>Cada hora tiene el GFS de entrada y la simulación WRF de 3 km que el modelo debe reproducir. El relieve de la grilla fina, también del reto, le dice dónde hay valles y cumbres.</p>
+    </section>
+    <section class="panel sectional-panel model-section">
+      <h2>Cómo llega al sendero</h2>
+      <ol><li>Descargamos el GFS de NOAA cada 2 horas vía Open-Meteo, la misma fuente del reto.</li>
+      <li>Siete redes de cinco familias lo refinan a la grilla de 3 km; la app usa su promedio.</li>
+      <li>Cada punto del sendero toma su celda de 3 km a la hora en que pasarías por ahí.</li></ol>
+      <details class="small-note rank-method"><summary>Qué tan confiable es</summary>
+        <p>Esta versión compacta de 7 redes aún no tiene una validación propia frente a WRF. Por eso la app muestra siempre el GFS al lado. Lluvia, rayos y ráfagas quedan fuera del modelo.</p></details>
+      <div class="hero-actions">
+        <a class="button primary" href="#ventanas">Ver qué cambia hoy ${icon('arrow')}</a>
+        <a class="button secondary" href="#comparar">Comparar en el mapa</a>
+      </div>
     </section>`
+  request = new AbortController()
+  mountModelEvidence(main.querySelector('#model-evidence'), routes.get('laguna69'), request.signal)
 }
 
 function windows() {
-  main.innerHTML = `${heading('Ventanas de salida', 'Compara qué caminata tiene la menor exposición estimada hoy y cuál enfrenta condiciones menos favorables.', 'Pronóstico de montaña')}
+  main.innerHTML = `${heading('Ventanas de salida', 'La caminata con menos frío y viento.')}
     <section id="ranking-global" class="panel sectional-panel">
       ${sourceField('ventanas-fuente')}<p role="status" class="weather-status"></p><div data-ranking></div>
     </section>`
@@ -480,19 +526,17 @@ function windows() {
 }
 
 function explorer(route, compare) {
-  main.innerHTML = `${heading(compare ? 'GFS vs. IA' : 'Explorador meteo',
-      compare ? 'Consulta las diferencias entre GFS y BurrosMX a la misma hora y punto.' :
-        'Revisa condiciones estimadas en puntos reales del sendero y selecciona la hora de paso.',
-      'Pronóstico de montaña')}
+  main.innerHTML = `${heading(compare ? 'GFS vs. modelo' : 'Explorador meteo',
+      compare ? 'El mismo punto y hora a 27 km y a 3 km.' : 'Toca un punto del sendero.')}
     <div class="explorer-layout">
       <section class="panel map-panel" aria-label="Mapa meteorológico">
         <div class="panel-header"><h2>${route.name}</h2></div>
         <div class="${compare ? 'reveal-map' : ''}">
           <div id="mapa" role="region" aria-label="Mapa interactivo de condiciones estimadas"></div>
-          ${compare ? '<div id="mapa-ia" aria-hidden="true"></div><div class="reveal-divider" aria-hidden="true"></div><span class="reveal-gfs">GFS · 27 km</span><span class="reveal-ia">IA · 3 km</span>' : ''}
+          ${compare ? '<div id="mapa-ia" aria-hidden="true"></div><div class="reveal-divider" aria-hidden="true"></div><span class="reveal-gfs">GFS · 27 km</span><span class="reveal-ia">Modelo · 3 km</span>' : ''}
         </div>
-        ${compare ? `<div class="reveal-control"><label for="model-reveal">Desliza para comparar GFS e IA</label><input id="model-reveal" type="range" min="12" max="88" value="50"></div>` : ''}
-        <p class="map-legend">${compare ? 'Misma escala de color para ambas estimaciones.' : 'Toca un punto para consultar sus condiciones.'}</p></section>
+        ${compare ? `<div class="reveal-control"><label for="model-reveal">Desliza para comparar GFS y modelo</label><input id="model-reveal" type="range" min="12" max="88" value="50"></div>` : ''}
+        <p class="scale-legend" id="map-scale"></p></section>
       <section id="explorer" class="panel sectional-panel" aria-label="Pronóstico del sendero">
         <div class="field"><label for="explorer-destino">Destino</label><select id="explorer-destino">${optionsFor(destinations(), route.areaId)}</select></div>
         ${sourceField('explorer-fuente')}<p role="status" class="weather-status"></p><div data-explorer></div>
@@ -512,10 +556,13 @@ function explorer(route, compare) {
   const updateMap = (points, active, select) => {
     const values = compare ? points.flatMap(point => [point.value, point.coarse]) : points.map(point => point.value)
     const low = Math.min(...values), range = Math.max(...values) - low || 1
+    const colors = ['#175646', '#655713', '#8e4318']
+    const cut = k => number.format(low + range * k / 3)
+    main.querySelector('#map-scale').innerHTML = colors.map((color, k) => `<span><i style="background:${color}"></i>${cut(k)}–${cut(k + 1)}</span>`).join('') +
+      ` ${points[0].unit}${compare ? ' · misma escala en ambos mapas' : ''}`
     for (const { overlay, key } of layers) {
       overlay.clearLayers()
       points.forEach((sample, index) => {
-        const colors = ['#175646', '#655713', '#8e4318']
         const value = sample[key]
         const color = colors[Math.min(2, Math.floor(3 * (value - low) / range))]
         L.circleMarker([sample.lat, sample.lon], { radius: index === active ? 9 : 5, weight: 2,
@@ -526,6 +573,19 @@ function explorer(route, compare) {
   }
   request = new AbortController()
   mountExplorer(main.querySelector('#explorer'), route, request.signal, updateMap, compare)
+}
+
+// AndesSAR sin misiones: un solo paso claro en lugar de controles desactivados (la clase oculta el resto en tema.css).
+function emptySar(page) {
+  let count = 0
+  try { count = createMissionStore().list().length } catch { return }
+  if (count) return
+  const box = document.createElement('div')
+  box.className = 'panel ag-empty-mission'
+  box.innerHTML = `<p>${page === 'sar-meteo' ? 'Puedes ver las capas del modelo y de GFS en el mapa. Para analizar sectores, primero crea una misión.' : 'Primero crea una misión ficticia.'}</p>
+    <a class="button primary" href="#sar-misiones">Crear misión</a>`
+  main.querySelector('#page-title').after(box)
+  main.firstElementChild.classList.add('ag-sin-mision')
 }
 
 function navigate(focus) {
@@ -549,7 +609,7 @@ function navigate(focus) {
   selected = routes.get(id) || routes.get(lastRoute)
   if (page === 'ruta' || page === 'planificador') lastRoute = selected.id
   const area = routes.get(selected.areaId)
-  const navPage = ['sar-ventanas','sar-equipos','sar-informes'].includes(page) ? 'sar-mas' : page === 'ruta' ? 'rutas' : page === 'guardadas' ? 'expediciones' :
+  const navPage = ['sar-ventanas','sar-equipos','sar-informes'].includes(page) ? 'sar-mas' : page === 'sar-sos' ? 'sar' : page === 'ruta' ? 'rutas' : page === 'guardadas' ? 'expediciones' :
     ['combinar', 'informe'].includes(page) ? 'planificador' : page
   const subpages = sections.map(([key]) => key)
   document.querySelectorAll('[data-nav]').forEach(link => {
@@ -563,6 +623,9 @@ function navigate(focus) {
       break
     case 'sar':
       renderSarHome(main)
+      break
+    case 'sar-sos':
+      disposeSarMap = renderSarSos(main)
       break
     case 'sar-misiones':
       renderSarMissions(main)
@@ -618,6 +681,7 @@ function navigate(focus) {
     default:
       home()
   }
+  if (['sar-mapa', 'sar-meteo', 'sar-ventanas', 'sar-informes'].includes(page)) emptySar(page)
   const title = document.querySelector('#page-title')
   document.title = page === 'perfiles'
     ? 'AndesGuard AI · BurrosMX'
@@ -658,6 +722,7 @@ main.addEventListener('click', event => {
       try {
         localStorage.setItem('senda:rutas', JSON.stringify([...saved]))
         announcement.textContent = active ? 'Ruta guardada.' : 'Ruta eliminada de guardadas.'
+        showToast(active ? 'Ruta guardada' : 'Ruta quitada de guardadas')
       } catch {
         announcement.textContent = active ? 'Ruta guardada durante esta sesión.' : 'Ruta eliminada de guardadas.'
       }

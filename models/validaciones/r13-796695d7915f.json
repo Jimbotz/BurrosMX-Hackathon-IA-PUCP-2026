@@ -1,0 +1,75 @@
+{
+  "id": "r13",
+  "ok": true,
+  "errores": [],
+  "avisos": [],
+  "comprobaciones": {
+    "contrato_io": true,
+    "contexto_temporal": true,
+    "miembros_total": 7,
+    "miembros_disponibles": 7,
+    "hashes_verificados": true,
+    "dependencias_ok": true,
+    "combinacion_ok": true,
+    "codigo": {
+      "modelo.py": "beea0f04a15986ceb8e2a992468433758439094f206c09bd8fe2d2cb3e17d867",
+      "modelo_r6.py": "758e96960cfc962c73f267a8a2bcfdb75688d2f073372fe01f6f8fb08d3f00f6",
+      "modelo_r7.py": "442a4f3d331d6e4306206b92a7cd191d7920903158b09fe40d17237a8b96e251",
+      "modelo_r8.py": "0df8a36fc3aca24cbcffd8fd85ff8ce1cf35cb5b5565a79467b8925afd5ac221",
+      "modelo_r9.py": "0b1dcba5c203f3f3aeb9898784a25e4cbeb4284b5af8a5c9304863bc87bef947",
+      "modelo_r12.py": "954a4f09a930f6cb068bca368e395d1a5eefdc4dda2e7d622256c8004062c87e"
+    }
+  },
+  "estatica_s": 0.05,
+  "model_version": "r13-796695d7915f",
+  "tipo": "estatica+inferencia",
+  "validacion_operativa": true,
+  "inferencia": {
+    "advertencia": "Prueba técnica con el GFS oficial de test.npz (sin etiquetas): no mide precisión.",
+    "rss_inicio_mb": 45.0,
+    "carga_s": 1.44,
+    "rss_tras_carga_mb": 295.6,
+    "entrada": {
+      "desde": "2024070200",
+      "hasta": "2024070514",
+      "horas": 87
+    },
+    "inferencia_s": 4.71,
+    "s_por_24h": 1.3,
+    "rss_max_mb": 446.9,
+    "forma_salida": [
+      87,
+      70,
+      35,
+      4
+    ],
+    "no_finitos": 0,
+    "rangos_salida": {
+      "RH": [
+        11.199,
+        100.0
+      ],
+      "T": [
+        263.711,
+        298.487
+      ],
+      "U": [
+        -11.684,
+        9.052
+      ],
+      "V": [
+        -16.13,
+        9.159
+      ]
+    },
+    "unidades_compatibles": true,
+    "desv_media": [
+      2.1254,
+      0.1987,
+      0.3173,
+      0.3011
+    ],
+    "version": "r13-796695d7915f",
+    "ok": true
+  }
+}

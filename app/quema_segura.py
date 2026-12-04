@@ -5,7 +5,8 @@
   python app/quema_segura.py --salidas vivo        # igual, con el GFS actual de Open-Meteo
   python app/quema_segura.py --calibrar            # terciles de confianza con julio 2024 (para riesgo.CONFIG)
 
-Necesita train/runs/<miembro>/{model.pt,stats.npz,args.json} (zip BurrosMX_R8_R13_pesos_resultados) y data/static.npz.
+Usa los pesos versionados en models/senderismo/ (registro models/registry.json) y data/static.npz. El GFS y la predicción
+vienen del servicio compartido app/weather (la misma descarga e inferencia que Senda).
 """
 import json
 import os
@@ -13,7 +14,7 @@ import platform
 import re
 import socket
 import sys
-import time
+from collections.abc import Mapping
 from datetime import datetime, timezone
 from functools import lru_cache
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
@@ -26,15 +27,11 @@ import pandas as pd
 APP = Path(__file__).resolve().parent; ROOT = APP.parent
 sys.path[:0] = [str(ROOT), str(APP)]
 import riesgo as R                      # noqa: E402
-from gfs_forecast import get_gfs_forecast   # noqa: E402
+from weather import estatico, servicio  # noqa: E402
 
-FAMILIAS = {   # promedio simple de 5 familias; la U-Net entra como el promedio de sus 3 semillas
-    'U-Net destilada (3 semillas)': ['full_r12_moe_unet_distill', 'full_r13_moe_unet_distill_s1', 'full_r13_moe_unet_distill_s2'],
-    'Operador destilado': ['full_r11_operator_distill'],
-    'Dilated destilado': ['full_r11_dilated_distill'],
-    'Pyramid destilado': ['full_r11_pyramid_distill'],
-    'Warp + orografía': ['full_r8_warp_oro'],
-}
+# promedio simple de 5 familias; la U-Net entra como el promedio de sus 3 semillas (fuente única: models/registry.json)
+_REGISTRO = json.loads((ROOT / 'models' / 'registry.json').read_text())
+FAMILIAS = _REGISTRO['modelos']['r13']['familias']
 # ponytail: coordenadas APROXIMADAS (centro poblado), verificar en campo/INEI. Las de fuera del dominio se descartan.
 LOCALIDADES = [
     ('Huaraz', -9.527, -77.528, 'Callejón de Huaylas'), ('Caraz', -9.048, -77.810, 'Callejón de Huaylas'),
@@ -46,69 +43,87 @@ LOCALIDADES = [
 HORIZONTE, MARGEN = 72, 12          # horas a mostrar; contexto extra para el modelo y la mirada de 6 h hacia adelante
 FECHA_DEMO = '2024-07-15'
 KAGGLE = dict(lb_publico=0.50752, modelo_unico=0.49606, cv_f0=0.4954, unet_3_semillas_f0=0.4907)
-ST = dict(np.load(ROOT / 'data' / 'static.npz'))
 LIMA = pd.Timedelta(hours=-5)
+FUENTES = dict(vivo='GFS actual de Open-Meteo (gfs_global)', historico='GFS oficial de la competencia (data/test.npz)',
+               archivo='GFS histórico de Open-Meteo')
+
+
+class _Estatico(Mapping):
+    """data/static.npz cargado recién al usarlo (antes se cargaba al importar el módulo)."""
+    def __getitem__(self, k): return estatico()[k]
+    def __iter__(self): return iter(estatico())
+    def __len__(self): return len(estatico())
+
+
+ST = _Estatico()
 
 
 @lru_cache(maxsize=2)
 def redes(pesos=None):
-    import torch
-    from modelo_r12 import Corrida12
-    torch.set_num_threads(os.cpu_count() or 4)
-    pesos = pesos or ROOT / 'train' / 'runs'
-    return {f: [Corrida12(pesos / c, st=ST, dev='cpu') for c in cs] for f, cs in FAMILIAS.items()}
+    """Redes del ensamble ya cargadas. Por defecto, las del servicio compartido (models/senderismo/ versionado)."""
+    if pesos is None: return servicio().modelo.cargar()
+    return _modelo_en(pesos).cargar()
+
+
+@lru_cache(maxsize=2)
+def _modelo_en(pesos):
+    from weather.inference import EnsambleFamilias
+    return EnsambleFamilias('r13', dict(_REGISTRO['modelos']['r13'], carpeta=str(Path(pesos).resolve())))
 
 
 def ensamble(X, t, *, pesos=None):
-    """GFS (n,17,13,4) -> media y desviación de las 5 familias (n,70,35,4), y segundos de inferencia."""
-    fam = redes(pesos).values(); t0 = time.time()      # sin contar la carga de los pesos
-    P = np.stack([np.mean([m.predecir(X, t) for m in ms], 0) for ms in fam])
-    return P.mean(0), P.std(0), time.time() - t0
+    """GFS (n,17,13,4) -> media y desviación de las 5 familias (n,70,35,4), y segundos de inferencia (sin la carga)."""
+    p = (servicio().modelo if pesos is None else _modelo_en(pesos)).predecir(X, t)
+    return p.media, p.desv, p.segundos
+
+
+def _rango_historico(fecha):
+    d0, d1 = pd.Timestamp(fecha) - pd.Timedelta(days=1), pd.Timestamp(fecha) + pd.Timedelta(days=3, hours=23)
+    return d0, d1
 
 
 def gfs_historico(fecha):
-    """GFS de [fecha−1, fecha+3] UTC: data oficial (test.npz, julio 2024) si cubre el rango; si no, Open-Meteo."""
-    d0, d1 = pd.Timestamp(fecha) - pd.Timedelta(days=1), pd.Timestamp(fecha) + pd.Timedelta(days=3, hours=23)
-    test = np.load(ROOT / 'data' / 'test.npz'); tt = pd.to_datetime(test['times'], format='%Y%m%d%H')
-    m = (tt >= d0) & (tt <= d1)
-    if m.sum() == 5 * 24: return test['X'][m], test['times'][m], 'GFS oficial de la competencia (data/test.npz)'
-    X, t = get_gfs_forecast(start_date=d0.strftime('%Y-%m-%d'), end_date=d1.strftime('%Y-%m-%d'))
-    return X, t, 'GFS histórico de Open-Meteo'
+    """GFS de [fecha−1, fecha+3] UTC: data oficial (test.npz, julio 2024) si cubre el rango; si no, Open-Meteo histórico."""
+    d0, d1 = _rango_historico(fecha)
+    srv = servicio()
+    try:
+        d = srv.datos_oficiales(); tt = pd.to_datetime(d.t, format='%Y%m%d%H'); m = (tt >= d0) & (tt <= d1)
+        if m.sum() == 5 * 24: return d.X[m], d.t[m], FUENTES['historico']
+    except FileNotFoundError:
+        pass
+    d = srv.datos_archivo(d0.strftime('%Y-%m-%d'), d1.strftime('%Y-%m-%d'))
+    return d.X, d.t, FUENTES['archivo']
 
 
 def gfs_vivo():
-    cache, aviso = APP / 'gfs_cache.npz', None
-    try:
-        X, t = get_gfs_forecast(forecast_hours=HORIZONTE + MARGEN, past_hours=36, cache_path=str(cache), cache_max_age_h=3)
-        if len(t) < 36 + HORIZONTE:       # el cache lo dejó otra llamada más corta: se baja de nuevo
-            X, t = get_gfs_forecast(forecast_hours=HORIZONTE + MARGEN, past_hours=36, cache_path=str(cache), cache_max_age_h=0)
-    except Exception as e:            # sin internet: el último GFS guardado, avisando; nunca datos inventados
-        if not cache.exists(): raise RuntimeError(f'No se pudo bajar el GFS ({e}) y no hay cache guardado.')
-        d = np.load(cache); X, t = d['X'], d['times']
-        aviso = f'Sin conexión: se usa el último GFS guardado ({pd.Timestamp(os.path.getmtime(cache), unit="s") + LIMA:%d/%m %H:%M} Lima).'
-    return X, t, 'GFS actual de Open-Meteo (gfs_global)', aviso
+    """La misma descarga GFS compartida que Senda, con la configuración de Open-Meteo que reproduce el GFS oficial."""
+    d = servicio().datos_vivo(horas=HORIZONTE + R.CONFIG['fut_h'])
+    return d.X, d.t, FUENTES['vivo'], d.aviso
 
 
 def salidas(modo='historico', fecha=FECHA_DEMO, _hora=None):
     """Todo lo que muestra la app, como dict serializable. _hora solo entra en la clave del cache (modo vivo)."""
+    srv, n_total = servicio(), HORIZONTE + R.CONFIG['fut_h']
     if modo == 'vivo':
-        X, t, fuente, aviso = gfs_vivo()
-        ahora = pd.Timestamp.now(tz='UTC').floor('h').tz_localize(None).strftime('%Y%m%d%H')
+        inicio = pd.Timestamp.now(tz='UTC').floor('h').to_pydatetime()
+        b, idx = srv.ventana('vivo', inicio, n_total)
     else:
-        X, t, fuente = gfs_historico(fecha); aviso = None
-        ahora = (pd.Timestamp(fecha) - LIMA).strftime('%Y%m%d%H')     # 00 h de Lima = 05 UTC
-    t = np.asarray(t).astype(str)
-    if ahora not in t: raise RuntimeError(f'El GFS no trae la hora {ahora} UTC.')
-    i0 = int(np.where(t == ahora)[0][0]); i1 = i0 + HORIZONTE + R.CONFIG['fut_h']
-    utc = pd.to_datetime(t[i0:i1], format='%Y%m%d%H')
-    if len(utc) < i1 - i0 or (np.diff(utc.values) != np.timedelta64(1, 'h')).any():
-        raise RuntimeError('Faltan horas del GFS en ese rango; prueba otra fecha.')
+        inicio = (pd.Timestamp(fecha) - LIMA).tz_localize('UTC').to_pydatetime()     # 00 h de Lima = 05 UTC
+        d0, d1 = _rango_historico(fecha)
+        oficial = False
+        try:
+            tt = pd.to_datetime(srv.datos_oficiales().t, format='%Y%m%d%H')
+            oficial = ((tt >= d0) & (tt <= d1)).sum() == 5 * 24
+        except FileNotFoundError:
+            pass
+        if oficial: b, idx = srv.ventana('historico', inicio, n_total)
+        else: b, idx = srv.ventana('archivo', inicio, n_total, desde=d0.strftime('%Y-%m-%d'), hasta=d1.strftime('%Y-%m-%d'))
+    fuente, aviso, t, seg = FUENTES[b.modo], b.aviso, b.t, b.inferencia_s
+    utc = pd.to_datetime(t[idx], format='%Y%m%d%H')
 
-    P, S, seg = ensamble(X, t)                               # bloque completo: los bordes no cambian lo que se muestra
-    P, S, lima = P[i0:i1], S[i0:i1], utc + LIMA
+    P, S, lima = b.ia[idx], b.desv[idx], utc + LIMA
     D = R.derivados(P)
-    from modelo import grid, interp
-    f27 = R.derivados(interp(X[i0:i1], grid(ST)))['ffwi']    # mismo índice desde el GFS crudo interpolado a 3 km
+    f27 = R.derivados(b.gfs_3km(idx))['ffwi']               # mismo índice desde el GFS crudo interpolado a 3 km
 
     n, hora = HORIZONTE, lima.hour.values
     fechas = sorted(set(lima[:n].strftime('%Y-%m-%d')))

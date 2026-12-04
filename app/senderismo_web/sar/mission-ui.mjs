@@ -9,10 +9,7 @@ export function mountMissionManager(container) {
   const counter = container.querySelector('#ag-active-missions')
   const createButton = container.querySelector('#ag-create-mission')
   root.innerHTML = `
-    <div class="ag-mission-heading">
-      <div><p class="eyebrow">GESTIÓN LOCAL · DEMOSTRACIÓN</p><h2>Misiones de búsqueda</h2></div>
-    </div>
-    <p class="ag-muted">Usa únicamente datos ficticios. Las misiones se guardan en este dispositivo; no se transmiten a operadores.</p>
+    <p class="ag-muted">Solo datos ficticios. Se guardan en este dispositivo.</p>
     <p id="ag-mission-message" role="status" aria-live="polite"></p>
     <form class="ag-mission-form" hidden>
       <h3 id="ag-form-title">Nueva misión</h3>

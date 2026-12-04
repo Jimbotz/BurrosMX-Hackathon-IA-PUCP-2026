@@ -6,8 +6,8 @@ export function mapControls({hasMission=false,mode='idle',vertexCount=0,hasPlan=
   return {mark:editable&&!drawing,draw:editable&&!drawing,undo:editable&&drawing&&vertexCount>0,finish:editable&&drawing&&vertexCount>=3,clear:editable&&(hasPlan||drawing),save:editable&&!drawing&&!outside&&dirty,export:editable&&hasPlan&&!dirty,grid:editable}
 }
 export function cardSummary(headers,row){
-  const ia=headers.indexOf('IA mín / media / máx'),gfs=headers.indexOf('GFS mín / media / máx')
-  if(ia>=0&&gfs>=0){const mean=v=>String(v).split(' / ')[1]??'—';return `IA media: ${mean(row[ia])} · GFS media: ${mean(row[gfs])}`}
-  const a=headers.indexOf('IA media'),b=headers.indexOf('GFS media')
-  return a>=0&&b>=0?`IA media: ${row[a]} · GFS media: ${row[b]}`:'Ver detalles'
+  const ia=headers.indexOf('Modelo mín / media / máx'),gfs=headers.indexOf('GFS mín / media / máx')
+  if(ia>=0&&gfs>=0){const mean=v=>String(v).split(' / ')[1]??'—';return `Modelo media: ${mean(row[ia])} · GFS media: ${mean(row[gfs])}`}
+  const a=headers.indexOf('Modelo media'),b=headers.indexOf('GFS media')
+  return a>=0&&b>=0?`Modelo media: ${row[a]} · GFS media: ${row[b]}`:'Ver detalles'
 }

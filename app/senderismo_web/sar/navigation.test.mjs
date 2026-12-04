@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {isSarPage,resolveMission,rememberMission,createHashGuard} from './navigation.mjs'
 const storage = () => { const values=new Map();return {getItem:k=>values.get(k)??null,setItem:(k,v)=>values.set(k,v),removeItem:k=>values.delete(k)} }
 const missions=[{id:'a'},{id:'b'},{id:'con espacio'}]
-test('only SAR routes activate SAR navigation',()=>{for(const p of ['sar','sar-misiones','sar-mapa','sar-meteo','sar-mas'])assert.ok(isSarPage(p));for(const p of ['inicio','mas','ventanas','perfiles','sar-inventado'])assert.ok(!isSarPage(p))})
+test('only SAR routes activate SAR navigation',()=>{for(const p of ['sar','sar-sos','sar-misiones','sar-mapa','sar-meteo','sar-mas'])assert.ok(isSarPage(p));for(const p of ['inicio','mas','ventanas','perfiles','sar-inventado'])assert.ok(!isSarPage(p))})
 test('explicit mission takes precedence over remembered mission',()=>{const s=storage();rememberMission('b',s);assert.equal(resolveMission(missions,'a',s),'a');assert.equal(resolveMission(missions,'con%20espacio',s),'con espacio')})
 test('map and weather reuse selection without explicit mission',()=>{const s=storage();rememberMission('b',s);assert.equal(resolveMission(missions,undefined,s),'b');assert.equal(resolveMission(missions,'',s),'b')})
 test('deleted or invalid selection falls back without crashing',()=>{const s=storage();rememberMission('deleted',s);assert.equal(resolveMission(missions,'%zz',s),'a');assert.equal(resolveMission([],undefined,s),null)})

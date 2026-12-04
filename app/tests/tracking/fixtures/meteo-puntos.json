@@ -1,0 +1,24 @@
+{
+  "_comment": "Respuesta real de POST /api/meteo/puntos (Huaraz, 2 de diciembre de 2026, 2 h), copiada de docs/WEATHER_API.md de feature/weather-ai.",
+  "meta": {
+    "mode": "vivo", "source": "NOAA GFS vía Open-Meteo", "model_version": "r13-2a08b3eb4286", "resolution_km": 3,
+    "generated_at": "2026-12-02T20:14:13Z", "stale": false, "data_kind": "pronostico_vivo",
+    "start_time": "2026-12-02T21:00:00Z", "end_time": "2026-12-02T22:00:00Z", "forecast_hours": 2, "points": 1,
+    "notice": null, "warnings": []
+  },
+  "points": [{
+    "id": "p", "latitude": -9.53, "longitude": -77.53,
+    "coverage": {"ia": true, "gfs": true},
+    "cells": {"ia": {"row": 27, "col": 18, "latitude": -9.5359, "longitude": -77.541, "elevation_m": 3187.2, "distance_km": 1.37},
+              "gfs": {"row": 9, "col": 6, "latitude": -9.5, "longitude": -77.5, "distance_km": 4.69}},
+    "warnings": [],
+    "series": [
+      {"time": "2026-12-02T21:00:00Z",
+       "ia":  {"temperature_c": 17.01, "humidity_pct": 40.57, "u_mps": 2.3, "v_mps": -5.52, "wind_speed_mps": 5.98},
+       "gfs": {"temperature_c": 14.7, "humidity_pct": 65.0, "u_mps": 2.79, "v_mps": 1.81, "wind_speed_mps": 3.33}},
+      {"time": "2026-12-02T22:00:00Z",
+       "ia":  {"temperature_c": 15.91, "humidity_pct": 43.25, "u_mps": 1.9, "v_mps": -6.14, "wind_speed_mps": 6.42},
+       "gfs": {"temperature_c": 14.6, "humidity_pct": 61.0, "u_mps": 2.51, "v_mps": 1.28, "wind_speed_mps": 2.82}}
+    ]
+  }]
+}

@@ -24,6 +24,8 @@ export const wait = ms => new Promise(resolve => setTimeout(resolve, ms))
 // Un "dispositivo": contexto aislado (su propio almacenamiento y sesión) con ubicación simulada.
 export async function device(env, path, { latitude = -9.046841, longitude = -77.60952, onError } = {}) {
   const context = await env.browser.newContext({ permissions: ['geolocation'], geolocation: { latitude, longitude, accuracy: 10 } })
+  // Batería llena: con la batería real de la máquina en ≤ 20 % el ahorro de energía espacia las lecturas y cambia los tiempos.
+  await context.addInitScript(() => Object.defineProperty(navigator, 'getBattery', { value: async () => ({ level: 1, charging: true }) }))
   const page = await context.newPage()
   page.on('pageerror', error => onError?.(error))
   page.on('dialog', dialog => dialog.accept(dialog.type() === 'prompt' ? dialog.defaultValue() : undefined))
@@ -39,10 +41,11 @@ export const waitRow = (page, term, pattern, timeout = 40_000) => page.waitForFu
   new RegExp(source).test([...document.querySelectorAll('#datos dt')].find(d => d.textContent === t)?.nextElementSibling.textContent ?? ''),
 [term, pattern.source], { timeout, polling: 250 })
 
-export async function signIn(page, email, password) {
-  await page.fill('#cuenta [name=email]', email)
-  await page.fill('#cuenta [name=password]', password)
-  await page.click('#cuenta form button:not([name])')
+// root: contenedor del formulario de cuenta (#cuenta en prueba.html, #sos-cuenta en el panel de SOS).
+export async function signIn(page, email, password, root = '#cuenta') {
+  await page.fill(`${root} [name=email]`, email)
+  await page.fill(`${root} [name=password]`, password)
+  await page.click(`${root} form button:not([name])`)
   await page.waitForFunction(() => document.querySelector('.sesion span')?.textContent || document.querySelector('.error-cuenta')?.textContent)
   const error = await page.textContent('.error-cuenta')
   if (error) throw new Error(`No se pudo iniciar sesión con ${email}: ${error}`)

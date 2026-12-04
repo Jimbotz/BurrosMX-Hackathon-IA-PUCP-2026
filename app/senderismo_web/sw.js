@@ -1,4 +1,4 @@
-const CACHE = 'senda-andesguard-fusion-v5'
+const CACHE = 'senda-andesguard-fusion-v8'
 
 const STATIC = [
   './',
@@ -14,6 +14,7 @@ const STATIC = [
   // AndesGuard AI
   'perfiles.mjs',
   'andesguard.css',
+  'tema.css',
 
   // AndesSAR
   'sar/index.mjs',
@@ -49,12 +50,16 @@ const STATIC = [
   'tracking/navigation.mjs',
   'tracking/offline.mjs',
   'tracking/tracking-ui.mjs',
+  'tracking/sos-panel.mjs',
+  'tracking/sos-panel.css',
+  'tracking/seguimiento.css',
   'services/auth.mjs',
   'services/expeditions.mjs',
   'services/incidents.mjs',
   'services/routes.mjs',
   'services/supabase.mjs',
   'services/sync.mjs',
+  'services/weather.mjs',
   'vendor/supabase.js',
 
   // PWA
@@ -62,10 +67,6 @@ const STATIC = [
   'icono.svg',
   'icono-192.png',
   'icono-512.png',
-
-  // Fuentes
-  'fonts/dm-sans.woff2',
-  'fonts/fraunces.woff2',
 
   // Mapas
   'vendor/leaflet.js',
