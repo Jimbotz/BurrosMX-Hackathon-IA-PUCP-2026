@@ -11,6 +11,13 @@ const { E2E_HIKER_A, E2E_HIKER_B, E2E_RESCUER, E2E_PASSWORD } = process.env
 const skip = !(E2E_HIKER_A && E2E_HIKER_B && E2E_RESCUER && E2E_PASSWORD) && 'faltan E2E_HIKER_A, E2E_HIKER_B, E2E_RESCUER o E2E_PASSWORD'
 
 let env
+
+// El SOS se envía desde la hoja inferior: abrir, elegir el motivo y confirmar.
+async function sendSos(page, reason) {
+  await page.click('#abrir-sos')
+  await page.check(`#hoja-sos [name=motivo][value="${reason}"]`)
+  await page.click('#sos')
+}
 const errors = []
 before(async () => { if (!skip) env = await start() })
 after(() => env?.close())
@@ -36,6 +43,7 @@ test('grupo en tiempo real y SOS: enviado, recibido, atendido y cerrado', { skip
 
   const B = await device(env, 'senderismo_web/tracking/prueba.html', { latitude: -9.0455, longitude: -77.6093, onError: e => errors.push(e) })
   await signIn(B.page, E2E_HIKER_B, E2E_PASSWORD)
+  await B.page.click('#abrir-unirse')
   await B.page.fill('#unirse-id', expeditionId)
   await B.page.click('#unirse')
   await B.page.waitForFunction(id => document.getElementById('exp-id').textContent === id, expeditionId, { timeout: 10_000 })
@@ -52,8 +60,7 @@ test('grupo en tiempo real y SOS: enviado, recibido, atendido y cerrado', { skip
   await Promise.all([waitRow(A.page, 'Grupo', /^1 /, 60_000), waitRow(B.page, 'Grupo', /^1 /, 60_000)])
   assert.match(await row(A.page, 'Último envío'), /^enviadas \d+/)
 
-  await A.page.selectOption('#motivo', 'Lesión')
-  await A.page.click('#sos')
+  await sendSos(A.page, 'Lesión')
   await A.page.waitForFunction(() => /Enviado/.test(document.getElementById('sos-estado').textContent), null, { timeout: 15_000 })
 
   // El rescatista lo recibe sin recargar.
@@ -94,8 +101,7 @@ test('AndesSAR (#sar-sos): recibe el SOS con el pronóstico, lo atiende y lo cie
   await A.page.selectOption('#ruta', 'laguna69')
   await A.page.click('#iniciar')
   await A.page.waitForFunction(() => document.getElementById('exp-id').textContent.length === 36)
-  await A.page.selectOption('#motivo', 'Me perdí')
-  await A.page.click('#sos')
+  await sendSos(A.page, 'Me perdí')
   await A.page.waitForFunction(() => /Enviado/.test(document.getElementById('sos-estado').textContent), null, { timeout: 15_000 })
 
   await R.page.waitForFunction(n => document.querySelectorAll('#sos-incidentes li').length > n, before, { timeout: 15_000 })
@@ -124,7 +130,7 @@ test('grabar una ruta, guardarla y seguirla como ruta planeada', { skip }, async
   await waitRow(page, 'Recorrido', /^0\.[1-9]/, 30_000)
   await page.click('#finalizar')
   await page.click('#guardar-ruta')
-  await page.waitForFunction(n => document.getElementById('aviso').textContent.includes(n), name, { timeout: 10_000 })
+  await page.waitForFunction(n => document.getElementById('toast').textContent.includes(n), name, { timeout: 10_000 })
 
   await page.reload()
   const option = await page.waitForFunction(n =>

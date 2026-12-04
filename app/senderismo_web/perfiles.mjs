@@ -1,144 +1,44 @@
-
 /**
  * AndesGuard AI
  * Selector principal de perfiles.
  */
 
+const profile = (href, image, alt, label, title, text, extra = '') => `
+  <a class="ag-profile-card ag-profile-option${extra}" href="${href}">
+    <img class="ag-profile-image" src="${image}" alt="${alt}">
+    <span class="ag-profile-content">
+      <span class="ag-profile-label">${label}</span>
+      <strong class="ag-profile-title">${title}</strong>
+      <span class="ag-profile-text">${text}</span>
+    </span>
+    <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg>
+  </a>`
+
 export function renderProfiles(container) {
   container.innerHTML = `
     <section class="ag-welcome">
       <div class="ag-welcome-content">
-        <p class="ag-eyebrow">
-          BURROSMX · HACKATHON IA PUCP 2026
-        </p>
-
-        <h1 id="page-title" tabindex="-1">
-          Explora. Previene. Rescata.
-        </h1>
-
-        <p class="ag-description">
-          Inteligencia meteorológica para la planificación
-          de expediciones y el apoyo a operaciones de
-          búsqueda y rescate en los Andes.
-        </p>
-
-        <span class="ag-model-tag">
-          Pronóstico meteorológico IA · 3 km
-        </span>
-      </div>
-
-      <div class="ag-welcome-image">
-        <img
-          src="fotos/laguna69.webp"
-          alt="Laguna 69 en la Cordillera Blanca"
-        >
-        <span>Áncash · Cordillera Blanca</span>
+        <p class="ag-eyebrow">BurrosMX · Áncash</p>
+        <h1 id="page-title" tabindex="-1">Explora. Previene. Rescata.</h1>
+        <p class="ag-description">Pronóstico de montaña a 3 km con IA.</p>
       </div>
     </section>
 
-    <section class="ag-profile-section">
-      <p class="eyebrow">ANDESGUARD AI</p>
-      <h2>Selecciona tu perfil</h2>
-
-      <p class="ag-muted">
-        Accede a las herramientas correspondientes
-        a tu actividad.
-      </p>
-
+    <section class="ag-profile-section" aria-labelledby="ag-profile-heading">
+      <h2 id="ag-profile-heading">Elige tu perfil</h2>
       <div class="ag-profile-grid">
-
-        <article class="ag-profile-card">
-          <img
-            class="ag-profile-image"
-            src="fotos/churup.webp"
-            alt="Paisaje de montaña en Laguna Churup"
-          >
-
-          <div class="ag-profile-content">
-            <span class="ag-profile-label">SENDA</span>
-
-            <h3>Senderista</h3>
-
-            <p>
-              Explora senderos, crea rutas y planifica
-              tus excursiones con información meteorológica
-              de alta resolución.
-            </p>
-
-            <ul class="ag-feature-list">
-              <li>Exploración de rutas</li>
-              <li>Planificación meteorológica</li>
-              <li>Cartografía y terreno 3D</li>
-              <li>Navegación GPS — en desarrollo</li>
-            </ul>
-
-            <a class="button primary ag-profile-button"
-               href="#inicio">
-              Entrar a senderismo →
-            </a>
-          </div>
-        </article>
-
-        <article class="ag-profile-card">
-          <img
-            class="ag-profile-image"
-            src="fotos/pastoruri.webp"
-            alt="Terreno montañoso de Pastoruri"
-          >
-
-          <div class="ag-profile-content">
-            <span class="ag-profile-label ag-sar-label">
-              ANDESSAR
-            </span>
-
-            <h3>Búsqueda y rescate</h3>
-
-            <p>
-              Espacio de trabajo para planificar misiones,
-              analizar áreas de búsqueda y evaluar las
-              condiciones meteorológicas.
-            </p>
-
-            <ul class="ag-feature-list">
-              <li>Centro de operaciones SAR</li>
-              <li>Planificación de misiones</li>
-              <li>Análisis de sectores — en desarrollo</li>
-              <li>Ventanas operativas — en desarrollo</li>
-            </ul>
-
-            <a class="button ag-sar-button ag-profile-button"
-               href="#sar">
-              Entrar a rescate →
-            </a>
-          </div>
-        </article>
-
+        ${profile('#inicio', 'fotos/churup.webp', 'Laguna Churup', 'Senda', 'Senderista', 'Rutas, mejor hora para salir y GPS.')}
+        ${profile('#sar', 'fotos/pastoruri.webp', 'Nevado Pastoruri', 'AndesSAR', 'Búsqueda y rescate', 'SOS, misiones y clima por sector.', ' ag-profile-sar')}
       </div>
     </section>
 
-    <section class="ag-model-info">
-      <div>
-        <p class="eyebrow">NUESTRO MOTOR DE INTELIGENCIA</p>
-        <h2>Un modelo, dos aplicaciones.</h2>
-        <p class="ag-muted">
-          Ambos perfiles compartirán el motor meteorológico
-          desarrollado por BurrosMX.
-        </p>
-      </div>
-
+    <a class="ag-model-info" href="#modelo">
       <div class="ag-resolution">
-        <div>
-          <strong>27 km</strong>
-          <span>GFS global</span>
-        </div>
-
+        <div><strong>27 km</strong><span>GFS global</span></div>
         <span aria-hidden="true">→</span>
-
-        <div>
-          <strong>3 km</strong>
-          <span>Modelo IA</span>
-        </div>
+        <div><strong>3 km</strong><span>Modelo BurrosMX</span></div>
       </div>
-    </section>
-  `;
+      <span class="ag-model-link">Cómo funciona →</span>
+    </a>
+  `
 }

@@ -9,7 +9,7 @@ Rama: `feature/gps-backend`. PR previsto hacia `propuesta_andesguard`.
 | Seguimiento GPS en primer plano | Hecho | `app/senderismo_web/tracking/gps.mjs` |
 | Navegación: distancia a la ruta, desvíos, exportación | Hecho | `app/senderismo_web/tracking/navigation.mjs` |
 | Almacenamiento local y cola de envío | Hecho | `app/senderismo_web/tracking/offline.mjs` |
-| Páginas de prueba | Hecho | `tracking/prueba.html` (senderista), `tracking/sar-prueba.html` (recepción de SOS) |
+| Pantalla de seguimiento y página de prueba de SOS | Hecho | `tracking/prueba.html` (senderista, estilo en `tracking/seguimiento.css`), `tracking/sar-prueba.html` (recepción de SOS) |
 | Esquema de base de datos y RLS | Hecho y aplicado en el proyecto de prueba | `supabase/migrations/` |
 | Cuentas, sincronización, grupos y SOS | Hecho | `app/senderismo_web/services/` |
 | Grabar ruta nueva y reutilizarla como ruta planeada | Hecho | `services/routes.mjs`, botón *Guardar como ruta* |
@@ -136,7 +136,7 @@ También exporta:
 - `bearing(a, b)`: el rumbo en grados;
 - `compass(grados)`: el rumbo en palabras (`'norte'`, `'noreste'`…).
 
-`prueba.html` muestra los campos nuevos, dibuja una línea punteada roja hacia la ruta y hace vibrar el teléfono cuando empieza o empeora un desvío. Safari en iPhone no vibra.
+`prueba.html` muestra el estado en una tarjeta de color (verde en el sendero, ámbar ante un posible desvío, rojo fuera del sendero) con el dato principal: lo que falta o hacia dónde volver. Dibuja una línea punteada roja hacia la ruta y hace vibrar el teléfono cuando empieza o empeora un desvío (Safari en iPhone no vibra). Los demás datos están en el desplegable *Datos del GPS*.
 
 ### `tracking/offline.mjs` (IndexedDB `senda-tracking`)
 
@@ -323,9 +323,9 @@ node --test "<repo>/app/tests/tracking/e2e/local.e2e.mjs"
 
 **Comunicación entre dispositivos:** sirven dos navegadores distintos, o una ventana normal y otra InPrivate o de incógnito, porque cada una guarda su propia sesión.
 
-1. En la primera ventana crea una cuenta en `prueba.html`, pulsa Iniciar y copia el id de la excursión.
-2. En la segunda ventana crea otra cuenta y pega el id en **Unirse**. En unos 15 s cada una ve a la otra en el mapa (punto morado).
-3. Pulsa **SOS** en la primera. Debe decir *Enviado*.
+1. En la primera ventana crea una cuenta en `prueba.html`, pulsa Iniciar y copia el código del grupo.
+2. En la segunda ventana crea otra cuenta, pulsa **Unirme a un grupo** y pega el código. En unos 15 s cada una ve a la otra en el mapa (punto morado).
+3. Pulsa el botón rojo **SOS** en la primera, elige el motivo y confirma. La tarjeta *Tu SOS* debe decir *Enviado*.
 4. En `sar-prueba.html`, con una cuenta rescatista, el SOS aparece sin recargar. Pulsa **Atender** y la primera ventana pasa a *Atendido*.
 
 - **Sin celular:**

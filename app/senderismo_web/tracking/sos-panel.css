@@ -1,19 +1,44 @@
-/* Panel de SOS (tracking/sos-panel.mjs): AndesSAR #sar-sos y tracking/sar-prueba.html. */
-.sos-cuenta .cuenta { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; margin: 10px 0; }
-.sos-cuenta label { display: grid; gap: 2px; }
-.sos-cuenta input, .sos-cuenta button, .sos-acciones button {
-  font: inherit; padding: 8px 12px; border-radius: 8px; border: 1px solid var(--line, #888); background: var(--white, #fff); color: inherit;
+/* Panel de SOS (tracking/sos-panel.mjs): AndesSAR #sar-sos y tracking/sar-prueba.html. Tokens de ../tema.css. */
+.sos-panel [hidden] { display: none !important; }
+.sos-panel { display: grid; gap: 14px; }
+.sos-cuenta, .sos-incidente {
+  padding: 16px; border-radius: 20px; background: var(--white, #fff); box-shadow: var(--sombra, 0 1px 3px #0002);
 }
-.sos-aviso:not(:empty), .sos-cuenta .error-cuenta:not(:empty) {
-  padding: 8px 10px; border-radius: 8px; background: var(--accent, #fff4d6); color: var(--accent-ink, inherit);
+.sos-cuenta > * { margin: 0; }
+.sos-cuenta .cuenta { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.sos-cuenta label {
+  display: grid; gap: 6px; grid-column: 1 / -1;
+  font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted, #555);
 }
-.sos-mapa { height: 40vh; min-height: 220px; border-radius: 8px; background: #e8e4da; }
-.sos-incidentes { list-style: none; padding: 0; }
-.sos-incidente { border: 1px solid var(--line, #ccc); border-radius: 8px; padding: 10px; margin: 8px 0; background: var(--white, #fff); }
-.sos-incidente.sent { border-color: #b3261e; border-width: 2px; }
+.sos-cuenta input {
+  font: 500 15px var(--fuente, system-ui); min-height: 48px; padding: 10px 14px; box-sizing: border-box; width: 100%;
+  border: 1px solid var(--line, #ccc); border-radius: 12px; background: var(--white, #fff); color: var(--ink, inherit);
+  letter-spacing: 0; text-transform: none;
+}
+.sos-cuenta button, .sos-acciones button {
+  font: inherit; font-weight: 650; min-height: 44px; padding: 8px 16px; border: 0; border-radius: 14px; cursor: pointer;
+  background: var(--soft, #eaf0e5); color: var(--green, inherit); transition: transform .2s var(--curva, ease);
+}
+.sos-cuenta button:active, .sos-acciones button:active { transform: scale(.96); }
+.sos-cuenta .cuenta button:not([name]), .sos-acciones button:first-child { background: var(--green, #175343); color: #fff; }
+.sos-cuenta .sesion { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 14px; }
+.sos-cuenta .error-cuenta { color: #a3262c; }
+.sos-cuenta .error-cuenta:empty, .sos-aviso:empty { display: none; }
+.sos-aviso { margin: 0; padding: 12px 14px; border-radius: 16px; background: var(--soft, #eaf0e5); color: var(--green, inherit); font-size: 14px; }
+.sos-mapa { height: 40vh; min-height: 220px; border-radius: 20px; background: var(--soft, #e8e4da); box-shadow: var(--sombra, none); }
+.sos-titulo { margin: 4px 0 0; }
+.sos-incidentes { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+
+/* Color solo por estado: nuevo (alto), atendido (medio), cerrado (apagado). */
+.sos-incidente { display: grid; gap: 6px; border-left: 6px solid var(--muted, #888); }
+.sos-incidente.sent { border-left-color: var(--alto, #e5484d); }
+.sos-incidente.acknowledged { border-left-color: var(--medio, #f59f0a); }
 .sos-incidente.closed { opacity: .6; }
-.sos-incidente p { margin: 4px 0; }
-.sos-estado { font-weight: 700; }
-.sos-acciones { display: flex; flex-wrap: wrap; gap: 8px; }
-.sos-incidente .meteo { background: #eef4fb; border-radius: 6px; padding: 6px 8px; margin: 6px 0; }
-.sos-incidente .meteo p { margin: 2px 0; }
+.sos-incidente p { margin: 0; font-size: 14px; color: var(--muted, inherit); }
+.sos-incidente .sos-estado { font-size: 17px; font-weight: 750; letter-spacing: -.01em; color: var(--ink, inherit); }
+.sos-incidente.sent .sos-estado::before { content: ''; display: inline-block; width: 10px; height: 10px; margin-right: 8px; border-radius: 50%; background: var(--alto, #e5484d); animation: sos-faro 1.8s infinite; }
+@keyframes sos-faro { from { box-shadow: 0 0 0 0 #e5484d99; } to { box-shadow: 0 0 0 10px #e5484d00; } }
+.sos-incidente .meteo { display: grid; gap: 2px; padding: 10px 12px; border-radius: 14px; background: var(--soft, #eaf0e5); }
+.sos-incidente .meteo p { color: var(--green, inherit); }
+.sos-acciones { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+@media (prefers-reduced-motion: reduce) { .sos-incidente .sos-estado::before { animation: none; } }

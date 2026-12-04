@@ -23,6 +23,7 @@ const n0 = v => Math.round(v)
 
 // options.baseLayer(L) → capa base del mapa; options.bounds → encuadre inicial (si no, la Cordillera Blanca).
 export function mountSosPanel(root, { L = globalThis.L, baseLayer, bounds } = {}) {
+  root.classList.add('sos-panel')
   root.innerHTML = `
     <section id="sos-cuenta" class="sos-cuenta" aria-label="Cuenta"></section>
     <p id="sos-aviso" class="sos-aviso" role="status"></p>
@@ -92,6 +93,7 @@ export function mountSosPanel(root, { L = globalThis.L, baseLayer, bounds } = {}
     if (error) return only(`no disponible. ${error}`)
     if (!f.source) return only(`sin datos. ${f.warnings.join(' ')}`)
     const label = f.source === 'ia' ? `modelo de 3 km${f.cellElevationM === null ? '' : `, celda a ${n0(f.cellElevationM)} m`}` : 'GFS de ~27 km, fuera de la zona del modelo'
+    if (f.source === 'ia') box.append(el('span', 'Modelo BurrosMX · 3 km', { className: 'model-seal' }))
     box.append(
       el('p', `Pronóstico en el lugar (próximas ${f.hours} h · ${label})`, { style: 'font-weight:700' }),
       el('p', `Ahora: ${n0(f.now.temperatureC)} °C · viento ${n0(f.now.windKmh)} km/h · humedad ${n0(f.now.humidityPct)} %`),
@@ -138,7 +140,10 @@ export function mountSosPanel(root, { L = globalThis.L, baseLayer, bounds } = {}
       stopIncidents = null
       incidents = []
       say('')
-      if (!user) return render()
+      if (!user) {
+        say('Entra con una cuenta de rescatista para ver los SOS en tiempo real.')
+        return render()
+      }
       if (profile && profile.role !== 'rescuer') {
         say('Esta cuenta es de senderista: solo verás tus propios SOS y los de tu grupo. ' +
           'El rol rescatista se asigna desde Supabase (ver docs/GPS_BACKEND.md).')

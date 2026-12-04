@@ -10,8 +10,8 @@ const areaLabel=a=>a<.001?`${Math.round(a*1e6)} m²`:`${a.toFixed(3)} km²`
 export function mountSearchMap(container, missionId, {weatherOnly = false} = {}) {
   container.innerHTML=`<section class="ag-map-page ${weatherOnly ? 'ag-weather-view' : 'ag-search-view'}">
     <a class="button secondary" href="#sar">← Centro de operaciones</a>
-    <p class="eyebrow">ANDESSAR · ${weatherOnly ? 'INTELIGENCIA METEOROLÓGICA' : 'CARTOGRAFÍA OPERATIVA'}</p><h1 id="page-title" tabindex="-1">${weatherOnly ? 'Análisis meteorológico' : 'Mapa de búsqueda'}</h1>
-    <p class="ag-muted">${weatherOnly ? 'Consulta el pronóstico sobre los sectores guardados. La geometría se edita desde el mapa operativo.' : 'Ejercicio local. Selecciona una misión ficticia, marca la última posición y dibuja un área convexa. Los sectores son divisiones geométricas, no probabilidades de localización.'}</p>
+    <h1 id="page-title" tabindex="-1">${weatherOnly ? 'Análisis meteorológico' : 'Mapa de búsqueda'}</h1>
+    <p class="ag-muted">${weatherOnly ? 'Pronóstico sobre los sectores guardados.' : 'Marca la última ubicación y dibuja el área. Los sectores son divisiones geométricas, no probabilidades.'}</p>
     <section id="ag-weather-panel" class="panel ag-weather-panel" aria-label="Capas meteorológicas" ${weatherOnly ? '' : 'hidden'}></section>
     <div class="ag-map-layout">
     <section class="panel ag-map-controls ag-map-mission-panel">
@@ -39,7 +39,7 @@ export function mountSearchMap(container, missionId, {weatherOnly = false} = {})
       <button type="button" class="button secondary" id="ag-share-plan" hidden>Compartir sectores GeoJSON</button>
       </div>
       <button type="button" id="ag-switch-map" class="button secondary">${weatherOnly ? 'Editar área en mapa operativo' : 'Consultar meteorología →'}</button>
-      <p class="ag-muted">${weatherOnly ? 'Vista de consulta. Solo se muestran geometrías guardadas.' : 'Guarda antes de salir: los cambios no guardados se descartan.'} El zoom superior a 13 amplía digitalmente la imagen, sin añadir detalle satelital.</p>
+      <p class="ag-muted">${weatherOnly ? 'Solo se muestran áreas guardadas.' : 'Guarda antes de salir: los cambios sin guardar se pierden.'}</p>
     </section></div>
     <section class="panel ag-sector-panel"><h2>Sectores de búsqueda</h2><p id="ag-area-summary"></p><div id="ag-sector-list"></div></section>
     <section id="ag-sector-weather" class="panel ag-sector-weather" ${weatherOnly ? '' : 'hidden'}></section>
