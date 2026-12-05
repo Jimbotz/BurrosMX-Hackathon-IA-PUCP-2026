@@ -65,7 +65,7 @@
           "origen": "Huaraz",
           "origenNota": "Paradero de la combi a Llupa: sin confirmar",
           "ida": [
-            { "modo": "combi", "min": 30, "a": "Llupa", "texto": "Huaraz → Llupa · horario y precio sin confirmar" },
+            { "modo": "combi", "min": 30, "a": "Llupa", "hasta": [-9.5161, -77.47691], "texto": "Huaraz → Llupa · horario y precio sin confirmar" },
             { "modo": "pie", "min": 90, "a": "Pitec", "texto": "1 a 2 h por camino rural, unos 4 km" }
           ],
           "vuelta": [
@@ -148,7 +148,7 @@
           "origenNota": "La agencia te recoge entre 8:30 y 9:30",
           "recojo": true,
           "ida": [
-            { "modo": "agencia", "min": 165, "a": "Estacionamiento de Pastoruri", "texto": "~2 h 45 min con paradas · S/25–80", "nota": "Para en Cátac, Pumapampa y las Puya Raimondi. No hay transporte público en los últimos 32 km." }
+            { "modo": "agencia", "min": 165, "a": "Estacionamiento de Pastoruri", "por": [[-9.85226, -77.40678]], "perfiles": ["auto", "trocha"], "texto": "~2 h 45 min con paradas · S/25–80", "nota": "Para en Cátac, Pumapampa y las Puya Raimondi. No hay transporte público en los últimos 32 km." }
           ],
           "vuelta": [
             { "modo": "agencia", "min": 150, "a": "Huaraz", "texto": "~2 h 30 min de regreso" }

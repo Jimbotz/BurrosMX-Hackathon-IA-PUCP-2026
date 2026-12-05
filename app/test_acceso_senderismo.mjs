@@ -50,3 +50,23 @@ test('Laguna 69: día a ritmo normal y aviso a ritmo tranquilo', () => {
   const slow = dayPlan(access.rutas.laguna69, access.rutas.laguna69.opciones[0], walkTimes(laguna, 1.3))
   assert.equal(slow.late, true)
 })
+
+test('guía con GPS sobre el camino real a Wilcacocha', async () => {
+  const { guide, pointAt } = await import('./senderismo_web/acceso.mjs')
+  const roads = read('./senderismo_web/caminos.json')
+  const wilca = route('wilcacocha'), option = access.rutas.wilcacocha.opciones[0], legs = roads.rutas.wilcacocha[0]
+  const at = fraction => guide(pointAt(legs[0].coords, fraction), wilca, option, legs)
+  assert.equal(at(0).kind, 'paradero')
+  const middle = at(.5)
+  assert.equal(middle.kind, 'camino')
+  assert.equal(middle.alight, false)
+  assert.ok(Math.abs(middle.left - legs[0].metros / 2) < 300, `faltan ${middle.left} m`)
+  const close = at(.95)
+  assert.equal(close.kind, 'camino')
+  assert.equal(close.alight, true)
+  assert.equal(guide(wilca.track[0], wilca, option, legs).kind, 'inicio')
+  const plaza = guide([-77.52894, -9.52999], wilca, option, legs)
+  assert.equal(plaza.kind, 'ciudad')
+  assert.ok(plaza.toStop > 100 && plaza.toStop < 1000)
+  assert.equal(guide([-99.1332, 19.4326], wilca, option, legs).kind, 'lejos')
+})

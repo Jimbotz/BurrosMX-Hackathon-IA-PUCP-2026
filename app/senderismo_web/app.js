@@ -13,6 +13,7 @@ import { createMissionStore } from './sar/mission-store.mjs'
 import { accessBanner, accessChip, accessLine, closedSection, dur, mountAccess, walkTimes } from './acceso.mjs'
 let disposeSarMap
 let access = { rutas: {} }
+let roads = { rutas: {} }  // caminos.json: trazado por carretera de cada tramo de ida
 let accessRequest
 let titleWatch
 const accessOf = route => access.rutas[route.areaId]
@@ -249,7 +250,7 @@ function detail(route, planning, regional) {
   const accessRoot = main.querySelector('[data-access]')
   if (accessRoot) {
     accessRequest = new AbortController()
-    mountAccess(accessRoot, route, info, verifiedLabel(), accessRequest.signal)
+    mountAccess(accessRoot, route, info, verifiedLabel(), accessRequest.signal, roads.rutas[route.areaId] ?? [])
   }
   // Barra de la ficha en celular: al salir el título de la pantalla, se fija con el nombre en chico.
   const bar = main.querySelector('.app-bar')
@@ -835,11 +836,13 @@ document.querySelector('.skip').addEventListener('click', event => {
 })
 
 try {
-  const [response, accessResponse] = await Promise.all([fetch('rutas.json'), fetch('acceso.json').catch(() => null)])
+  const [response, accessResponse, roadsResponse] = await Promise.all(
+    ['rutas.json', 'acceso.json', 'caminos.json'].map((file, index) => index ? fetch(file).catch(() => null) : fetch(file)))
   if (!response.ok) throw new Error('No se cargaron las rutas.')
   for (const route of await response.json()) routes.set(route.id, route)
-  // Sin acceso.json la app sigue funcionando con la ficha anterior.
+  // Sin acceso.json o caminos.json la app sigue funcionando: sin «Cómo llegar» o sin su mapa.
   if (accessResponse?.ok) access = await accessResponse.json()
+  if (roadsResponse?.ok) roads = await roadsResponse.json()
   navigate(false)
   window.addEventListener('hashchange', () => navigate(true))
   window.addEventListener('beforeunload', event => {
