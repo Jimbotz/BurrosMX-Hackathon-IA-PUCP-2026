@@ -52,7 +52,7 @@ ROUTES = [
                         wayNote='Se desvía por un camino rural sin asfaltar y vuelve a unirse al sendero de la laguna.',
                         avoid=[1271540610])],
          labels=[5733870295, 242886199, 441516208]),
-    dict(id='pastoruri', name='Mirador Pastoruri', area='Catac · Cordillera Blanca', difficulty='Exigente',
+    dict(id='pastoruri', name='Mirador Pastoruri', area='Cátac · Cordillera Blanca', difficulty='Exigente',
          origin='Acceso al sendero de Pastoruri', destination='Mirador del glaciar', minutes=150,
          description='El camino de la Ruta del Cambio Climático gana poca distancia horizontal y alcanza más de 5.000 m s. n. m.',
          official=PARK, bbox=(-77.223, -9.933, -77.164, -9.891), ends=(633747313, 5301913850),

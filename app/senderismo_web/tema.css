@@ -267,3 +267,112 @@ a.ag-model-info { display: grid; justify-items: center; gap: 6px; color: inherit
 .ag-sin-mision:not(.ag-weather-view) > :not(h1, .ag-empty-mission, a:first-child) { display: none; }
 .ag-weather-view.ag-sin-mision > :is(p.ag-muted, .ag-sector-panel, .ag-sector-weather),
 .ag-weather-view.ag-sin-mision :is(.ag-map-mission-panel, .ag-map-tools, .ag-map-actions) { display: none; }
+
+/* Diseño móvil v1: cabecera según la pantalla, barra de la ficha y «Cómo llegar y tu día». */
+
+/* La cordillera solo en Inicio y perfiles. En escritorio queda una barra verde compacta; en celular la ficha usa su propia barra. */
+body.compact-header .site-header { background: var(--green-dark); padding-bottom: 0; }
+body.compact-header .header-inner { min-height: 60px; }
+.app-bar { display: none; }
+@media (max-width: 850px) {
+  body.compact-header .site-header { display: none; }
+  body.compact-header main { padding-top: env(safe-area-inset-top, 0px); }
+  .route-view { padding-top: 0; }
+  .app-bar {
+    position: sticky; top: 0; z-index: 1100; display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; align-items: center; gap: .5rem;
+    margin-inline: -.5rem; padding: .5rem; background: var(--paper); border-bottom: 1px solid transparent;
+    transition: background .2s, border-color .2s, box-shadow .2s;
+  }
+  .app-bar .icon-button { width: 44px; height: 44px; min-height: 44px; border-radius: 50%; display: grid; place-items: center; }
+  .app-bar .save-button::after { display: none; }
+  .app-bar-title { text-align: center; font-weight: 720; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; opacity: 0; transition: opacity .2s; }
+  .app-bar.is-stuck { background: var(--white); border-bottom-color: var(--line); box-shadow: 0 6px 16px #172d2412; }
+  .app-bar.is-stuck .app-bar-title { opacity: 1; }
+  .route-view > .back-link, .route-heading .save-button { display: none; }
+}
+
+/* Aviso de estado: ámbar si solo se entra con agencia, rojo si está cerrada. */
+.access-alert { display: flex; gap: .75rem; margin: 0 0 1rem; padding: .9rem 1rem; border-radius: 16px; }
+.access-alert > .icon { width: 22px; height: 22px; margin-top: .1rem; }
+.access-alert strong { display: block; }
+.access-alert p { margin: .2rem 0 .3rem; font-size: .9rem; }
+.access-alert a { font-weight: 700; color: inherit; }
+.access-alert.is-agencia { background: #fff3dc; color: #4a2f00; }
+.access-alert.is-agencia > .icon { color: #b26b00; }
+.access-alert.is-cerrada { background: #fde8e7; color: #6e1a1d; }
+.access-alert.is-cerrada > .icon { color: #b42318; }
+
+/* Tarjetas: estado junto a la dificultad y una línea con cómo se llega. */
+.card-chips { position: absolute; left: .72rem; top: .72rem; display: flex; flex-wrap: wrap; gap: .35rem; }
+.card-photo .card-chips .difficulty { position: static; }
+.status-chip { display: inline-flex; align-items: center; padding: .22rem .55rem; border-radius: 99px; font-size: .77rem; font-weight: 760; }
+.status-chip.is-agencia { background: var(--medio); color: var(--medio-texto); }
+.status-chip.is-cerrada { background: #b42318; color: #fff; }
+.route-card.is-closed .card-photo img { filter: grayscale(.7); }
+.access-line { margin: .55rem 0 0; display: flex; align-items: center; gap: .45rem; padding: .45rem .6rem; border-radius: 12px; background: var(--paper); font-size: .86rem; font-weight: 600; }
+.access-line.is-cerrada { background: #fde8e7; color: #6e1a1d; }
+.metric-note, .metrics dd.metric-note { margin: 0; font-size: .74rem; font-weight: 500; color: var(--muted); }
+.trailheads dd small { display: block; font-size: .82rem; font-weight: 500; color: var(--muted); }
+.plan-cta:disabled, .track-cta:disabled { background: #e4e7e1; color: #5d6b63; cursor: not-allowed; }
+.closed-note { text-align: center; margin-top: .4rem; }
+
+/* «Cómo llegar y tu día». */
+.access { margin-top: 1rem; padding: 1.1rem; }
+.access-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .2rem 1rem; margin-bottom: .8rem; }
+.access-head h2 { margin: 0; }
+.day-note { display: block; font-size: .84rem; line-height: 1.4; color: var(--muted); }
+.access-head .day-note { display: inline-flex; align-items: center; gap: .3rem; }
+.access-grid { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 1rem 1.75rem; }
+.access-main { flex: 3 1 420px; min-width: 0; }
+.access-side { flex: 2 1 300px; min-width: 0; display: flex; flex-direction: column; gap: .8rem; }
+.access-label { margin: 0 0 .35rem; font-size: .84rem; font-weight: 700; color: var(--muted); }
+.segmented { display: flex; gap: 4px; margin-bottom: .8rem; padding: 3px; border-radius: 14px; background: var(--soft); }
+.access-main .segmented { max-width: 460px; }
+.segmented button {
+  flex: 1; min-height: 44px; padding: .3rem; border: 0; border-radius: 11px; background: transparent; color: var(--green); cursor: pointer;
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0 .35rem; font: inherit; font-size: .9rem; font-weight: 650; line-height: 1.2;
+}
+.segmented button small { flex-basis: 100%; font-size: .7rem; font-weight: 600; color: var(--muted); }
+.segmented button[aria-pressed="true"] { background: var(--white); box-shadow: var(--sombra); }
+.day-line { list-style: none; margin: .4rem 0 0; padding: 0; }
+.day-line li { display: grid; grid-template-columns: 2.9rem 22px minmax(0, 1fr); column-gap: .65rem; }
+.day-time { font-size: .84rem; font-weight: 750; font-variant-numeric: tabular-nums; text-align: right; }
+.day-stop.is-late .day-time { color: #b42318; }
+.day-stop strong { display: block; }
+.day-dot { justify-self: center; width: 14px; height: 14px; margin-top: 2px; border: 3px solid var(--muted); border-radius: 50%; background: var(--white); }
+.day-line .way-key { justify-self: center; }
+.day-leg { min-height: 3.6rem; }
+.rail { display: flex; justify-content: center; }
+.rail::before { content: ""; border-left: 3px dashed #8a9a90; }
+.rail.is-walk::before { border-left: 3px solid var(--green); }
+.day-leg > div { display: flex; flex-direction: column; gap: .15rem; padding: .4rem 0 .75rem; }
+.day-leg strong { font-size: .92rem; font-weight: 650; }
+.mode { display: inline-flex; align-items: center; gap: .35rem; width: fit-content; padding: .15rem .6rem .15rem .45rem; border-radius: 99px; background: #eceee9; color: #2b3a33; font-size: .84rem; font-weight: 700; }
+.mode.is-walk { background: var(--soft); color: var(--green); }
+.access-totals { margin: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .4rem; text-align: center; }
+.access-totals div { padding: .5rem .25rem; border-radius: 12px; background: var(--paper); }
+.access-totals .is-day { background: var(--soft); }
+.access-totals dt { font-size: .75rem; color: var(--muted); }
+.access-totals dd { margin: 0; font-size: .72rem; color: var(--muted); }
+.access-totals dd:first-of-type { font-size: 1rem; font-weight: 780; color: var(--ink); }
+.access-late { margin: 0; display: flex; gap: .6rem; padding: .75rem; border-radius: 12px; background: #fff3dc; color: #4a2f00; font-size: .88rem; }
+.access-late .icon { margin-top: .1rem; color: #b26b00; }
+.access-row { display: grid; grid-template-columns: 26px minmax(0, 1fr); gap: .6rem; padding-top: .75rem; border-top: 1px solid var(--line); }
+.access-row > .icon { width: 22px; height: 22px; color: var(--green); }
+.access-links { display: flex; flex-wrap: wrap; gap: .5rem; }
+.access-links .button { min-height: 44px; font-size: .88rem; }
+.access-tip { margin: 0; display: flex; gap: .6rem; padding: .75rem; border-radius: 12px; background: var(--paper); font-size: .88rem; color: #3a4d43; }
+.access-tip .icon { margin-top: .1rem; color: var(--muted); }
+.access > .access-tip { margin-bottom: .8rem; }
+.access-history { list-style: none; margin: 0 0 .9rem; padding: 0; }
+.access-history li { display: grid; grid-template-columns: 6rem minmax(0, 1fr); gap: .6rem; padding: .6rem 0; border-top: 1px solid var(--line); font-size: .92rem; }
+.access-history time { font-size: .85rem; font-weight: 700; color: #7a1f22; }
+
+/* Desde mi ubicación: punto azul en vivo; la ubicación no sale del teléfono. */
+.gps-box { display: flex; flex-direction: column; gap: .4rem; margin: 0 0 .9rem; padding: .8rem; border-radius: 14px; background: #eef3fb; }
+.gps-box[hidden] { display: none; }
+.gps-headline { font-size: 1.05rem; letter-spacing: -.01em; }
+.live-chip { display: inline-flex; align-items: center; gap: .35rem; width: fit-content; padding: .15rem .6rem; border-radius: 99px; background: #dce8fb; color: #1d4f9c; font-size: .75rem; font-weight: 700; }
+.live-chip i { width: 8px; height: 8px; border-radius: 50%; background: #1d63c8; }
+.access-link { display: inline-flex; align-items: center; min-height: 44px; font-size: .9rem; font-weight: 700; }
+.gps-box .button { justify-content: center; }
