@@ -64,7 +64,7 @@ export function dayPlan(access, option, walk) {
 }
 
 // Metros recorridos sobre un trazado hasta el punto más cercano (nearestOnTrack).
-function along(coords, near) {
+export function alongTrack(coords, near) {
   let done = 0
   for (let i = 1; i < near.index; i++) done += metresBetween(coords[i - 1], coords[i])
   return near.index ? done + near.t * metresBetween(coords[near.index - 1], coords[near.index]) : 0
@@ -83,7 +83,7 @@ export function guide(me, route, option, legs = [], context = {}) {
     if (!best || near.distance < best.near.distance) best = { index, near }
   })
   const leg = best && legs[best.index], item = best && option.ida[best.index]
-  const done = best ? along(leg.coords, best.near) : 0
+  const done = best ? alongTrack(leg.coords, best.near) : 0
   const atStop = best?.index === 0 && done < AT_START_M && item.modo !== 'pie' && !option.recojo
   const riding = item?.modo === 'pie' || context.boarded || (context.speed ?? 0) > 4 || metresBetween(me, HUARAZ) > URBAN_M
   if (best && best.near.distance <= ON_ROAD_M && (atStop || riding)) {
@@ -103,6 +103,10 @@ export function guide(me, route, option, legs = [], context = {}) {
   return { kind: 'ciudad', toStart, toStop: stop && metresBetween(me, stop), target: stop }
 }
 
+// Seguimiento con el plan elegido aquí: la pantalla de GPS calcula con él la vuelta prevista que verá AndesSAR.
+const trackingHref = (route, state, simulated) => `tracking/prueba.html?${new URLSearchParams({
+  ritmo: state.pace, opcion: state.option, ...(simulated && { simular: '' }) })}#${route.id}`
+
 const mapsLink = ([lon, lat], text) =>
   `<a class="access-link" href="https://www.google.com/maps/dir/?api=1&destination=${lat},${lon}&travelmode=walking" target="_blank" rel="noopener">${text} ↗</a>`
 
@@ -114,7 +118,7 @@ function guideBody(route, option, state) {
   const chip = simulated ? '<span class="live-chip is-sim"><i></i>Simulación</span>'
     : `<span class="live-chip"><i></i>En vivo · precisión ${Math.round(accuracy)} m</span>`
   const headline = text => `${chip}<strong class="gps-headline" role="status">${text}</strong>`
-  const startButton = `<a class="button primary" href="tracking/prueba.html${simulated ? '?simular' : ''}#${route.id}">${icon('target')} Empezar ruta con GPS y SOS</a>`
+  const startButton = `<a class="button primary" href="${trackingHref(route, state, simulated)}">${icon('target')} Empezar ruta con GPS y SOS</a>`
   const last = option.ida.at(-1).a
   switch (g.kind) {
     case 'inicio':
@@ -343,6 +347,7 @@ export function mountAccess(root, route, access, verified, signal, paths = []) {
     const up = walkTimes(route, PACES[state.pace][2]).up
     document.querySelectorAll('[data-walk-up]').forEach(node => { node.textContent = dur(up) })
     document.querySelectorAll('[data-pace-name]').forEach(node => { node.textContent = `ritmo ${PACES[state.pace][0].toLowerCase()}` })
+    document.querySelectorAll('a.track-cta').forEach(link => { link.href = trackingHref(route, state, simulate) })
   }
   const stop = () => {
     if (watch !== undefined) navigator.geolocation.clearWatch(watch)

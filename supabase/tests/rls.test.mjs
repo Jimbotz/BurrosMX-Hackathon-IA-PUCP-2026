@@ -113,4 +113,39 @@ await fails('A', `insert into routes (name, geometry) values ('Mal', '{"type":"P
 // Usuario anónimo (sin sesión): nada.
 await assert.rejects(db.transaction(async tx => { await tx.exec('set local role anon'); await tx.query('insert into incidents (id, expedition_id, reason, recorded_at) values (gen_random_uuid(), $1, $2, now())', [E, 'x']) }), /row-level security|permission/)
 
+// Plan de salida y excursión vencida (20261206000000_plan_salida_y_misiones.sql).
+const V = uuid()
+await as('D', `insert into expeditions (id, route_id, plan, expected_return_at) values ($1, 'churup', '{"ritmo":"normal"}', now() + interval '3 hours')`, [V])
+const contact = async () => (await db.query('select last_contact_at from expeditions where id = $1', [V])).rows[0].last_contact_at
+assert.ok(await contact())                                                          // lo pone el servidor
+await fails('D', `update expeditions set last_contact_at = now() where id = $1`, [V], /permission denied/)
+await as('D', `insert into gps_positions (id, expedition_id, latitude, longitude, battery_percent, recorded_at) values ($1, $2, -9.5, -77.44, 40, now())`, [uuid(), V])
+assert.equal((await as('R', 'select id from expeditions where id = $1', [V])).length, 0)   // a tiempo: no la ve
+// La vuelta prevista pasó hace más de 1 h: el rescatista ve la excursión y la posición de quien comparte.
+await as('D', `update expeditions set expected_return_at = now() - interval '2 hours' where id = $1`, [V])
+assert.equal((await as('R', 'select id from expeditions where id = $1', [V])).length, 1)
+assert.equal((await as('R', 'select id from gps_positions where expedition_id = $1', [V])).length, 1)
+assert.equal((await as('R', 'select user_id from expedition_members where expedition_id = $1', [V])).length, 1)
+assert.equal((await as('A', 'select id from expeditions where id = $1', [V])).length, 0)   // otro senderista no
+// Al terminar la excursión deja de estar vencida.
+await as('D', `update expeditions set status = 'finished' where id = $1`, [V])
+assert.equal((await as('R', 'select id from expeditions where id = $1', [V])).length, 0)
+// Aviso adelantado por batería: vencida si no hubo contacto después de la hora avisada.
+await as('D', `update expeditions set status = 'active', expected_return_at = now() + interval '3 hours', expected_contact_at = now() - interval '2 hours' where id = $1`, [V])
+await db.query(`update expeditions set last_contact_at = now() - interval '3 hours' where id = $1`, [V])   // el teléfono calló antes
+assert.equal((await as('R', 'select id from expeditions where id = $1', [V])).length, 1)
+await as('D', `insert into gps_positions (id, expedition_id, latitude, longitude, recorded_at) values ($1, $2, -9.5, -77.44, now())`, [uuid(), V])
+assert.equal((await as('R', 'select id from expeditions where id = $1', [V])).length, 0)   // volvió a dar señales
+
+// Misiones: solo rescatistas; una por SOS; ligadas al SOS, la excursión y la ruta.
+const M = uuid()
+await fails('A', `insert into missions (id, title, type) values ($1, 'x', 'missing')`, [M], /row-level security/)
+await as('R', `insert into missions (id, incident_id, expedition_id, route_id, title, type, status, latitude, longitude)
+               values ($1, $2, $3, 'laguna69', 'SOS · Laguna 69', 'injured', 'active', -9.04, -77.6)`, [M, S, E])
+assert.equal((await as('R', 'select incident_id from missions'))[0].incident_id, S)
+assert.equal((await as('A', 'select id from missions')).length, 0)
+await fails('R', `insert into missions (id, incident_id, title, type) values ($1, $2, 'otra', 'missing')`, [uuid(), S], /duplicate key|unique/)
+await fails('R', `insert into missions (id, title, type, latitude) values ($1, 'x', 'missing', -9)`, [uuid()], /check constraint/)
+assert.equal((await as('R', `update missions set status = 'closed', search_plan = '{"sectors":[]}' where id = $1 returning status`, [M]))[0].status, 'closed')
+
 console.log('PASS: migración y políticas RLS')

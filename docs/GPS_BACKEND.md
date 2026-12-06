@@ -15,6 +15,8 @@ Rama: `feature/gps-backend`. PR previsto hacia `propuesta_andesguard`.
 | Grabar ruta nueva y reutilizarla como ruta planeada | Hecho | `services/routes.mjs`, botón *Guardar como ruta* |
 | Pronóstico del modelo en el lugar del SOS | Hecho y probado con la API real | `services/weather.mjs`, `tracking/sos-panel.mjs` |
 | SOS recibidos en AndesSAR | Hecho y probado con la API real | `tracking/sos-panel.mjs`, ruta `#sar-sos` |
+| Plan de salida, excursiones vencidas y aviso de batería | Hecho y probado con PGlite; **falta aplicar la migración en el proyecto** | `supabase/migrations/20261206000000_plan_salida_y_misiones.sql`, `tracking/vuelta.mjs` |
+| Contexto de Senda en el SOS y misiones ligadas al SOS | Hecho y probado con servicios simulados; misiones compartidas al aplicar la migración | `sar/sos-context.mjs`, `services/missions.mjs`, `sar/mission-sync.mjs` |
 
 ## Contrato de datos
 
@@ -263,7 +265,7 @@ where id = (select id from auth.users where email = 'rescatista@ejemplo.pe');
 | Cualquier usuario | Su perfil, sus rutas, sus excursiones, sus posiciones y sus SOS. | Su nombre, sus rutas, sus excursiones, sus posiciones y SOS en excursiones donde participa. |
 | Integrante de una excursión | Los integrantes, los SOS del grupo y las posiciones de quienes activaron `sharing_enabled`. | Su `sharing_enabled`; puede salir del grupo. |
 | Dueño de la excursión | Lo mismo que un integrante. | Estado y fin de la excursión; puede expulsar integrantes. |
-| Rescatista | Todos los SOS, incluido el historial. Mientras un SOS está abierto (`sent` o `acknowledged`): su excursión, los integrantes, las posiciones de quienes comparten y las de quien pidió ayuda. | `status` y `assigned_operator_id` de los incidentes. |
+| Rescatista | Todos los SOS, incluido el historial. Mientras la excursión necesita rescate (SOS abierto o **vencida**): la excursión, los integrantes, las posiciones de quienes comparten y las de quien pidió ayuda. Todas las misiones. | `status` y `assigned_operator_id` de los incidentes. Misiones: crear, editar y borrar. |
 | Sin sesión | Nada. | Nada. |
 
 Otras reglas que impone la base de datos:
@@ -274,6 +276,15 @@ Otras reglas que impone la base de datos:
   - Un SOS siempre se crea como `sent`.
 - **Unirse a una excursión** requiere conocer su `id`. El id funciona como invitación: compártelo solo con el grupo.
 - **Tiempo real:** `incidents` y `gps_positions` están en la publicación `supabase_realtime`, y Realtime aplica las mismas políticas.
+
+### Plan de salida y excursiones vencidas (migración `20261206000000`)
+
+- **Plan de salida:** al empezar el seguimiento, Senda sube con la excursión `plan` (ruta, variante, ritmo, forma de llegar y minutos de cada parte) y `expected_return_at` (vuelta prevista al inicio del sendero, calculada con «Tu día»). Se calcula en `tracking/vuelta.mjs`; el ritmo y la forma de llegar llegan en la URL desde la ficha (`prueba.html?ritmo=normal&opcion=0#laguna69`).
+- **Último contacto:** el servidor pone `last_contact_at` cada vez que llega una posición, un SOS o un cambio del plan. Nadie lo puede escribir a mano.
+- **Aviso adelantado de batería:** si el ritmo de descarga indica que el teléfono se apagará antes de la vuelta prevista, Senda sube `expected_contact_at` con esa hora mientras todavía hay señal.
+- **Vencida (`public.is_overdue`):** excursión no finalizada con `expected_return_at` + 1 h ya pasada, o con `expected_contact_at` + 1 h pasada sin contacto posterior. Se evalúa en cada consulta, sin tareas programadas. Si el senderista olvida finalizar, también se verá como vencida.
+- **Misiones (`public.missions`):** solo rescatistas. Ligadas a `incident_id`, `expedition_id` y `route_id`; como máximo una por SOS (índice único). La app las guarda también en el dispositivo y las sincroniza (`sar/mission-sync.mjs`).
+- **Sin la migración** la app sigue funcionando como antes: las excursiones se crean sin plan, no aparecen vencidas y las misiones quedan solo en el dispositivo (`services/expeditions.mjs` detecta las columnas faltantes).
 
 Por confirmar con el equipo: si el rescatista debe ver todos los SOS o solo los asignados, y si el acceso a las posiciones debe terminar al cerrar el SOS (así está implementado).
 
@@ -364,6 +375,8 @@ Se hizo contra el proyecto de Supabase de prueba, con tres navegadores Edge inde
   - `vendor/supabase.js`: supabase-js 2.120.0, con licencia en `vendor/SUPABASE-LICENSE`.
 - **Senda:** `app.js` enlaza el seguimiento (`tracking/prueba.html`).
 - **AndesSAR:** la ruta `#sar-sos` muestra el panel, con un acceso desde el inicio de AndesSAR.
+  - Cada SOS abierto y cada excursión vencida muestran el contexto de Senda: ruta y variante, km recorridos, distancia al sendero, plan y vuelta prevista, último contacto, acceso en vehículo más cercano (`caminos.json`) y tramo más expuesto según el modelo (`/api/pronostico/<ruta>`).
+  - *Crear misión* precarga tipo (por el motivo), última posición, descripción y una zona de búsqueda de 3 × 3 sectores alrededor del tramo de sendero (±2 km, 500 m de margen), y abre el mapa operativo. Si la misión ya existe, el botón dice *Abrir misión*.
 
 ## Limitaciones conocidas
 

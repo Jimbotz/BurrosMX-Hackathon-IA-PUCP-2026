@@ -37,6 +37,7 @@
     <p class="seg-detalle" id="estado-detalle"></p>
   </section>
   <ul class="seg-chips" id="chips" aria-label="Estado del teléfono"></ul>
+  <p id="plan-vuelta" class="seg-plan" role="status" hidden></p>
 
   <div id="mapa"></div>
 
@@ -126,6 +127,8 @@ import {
 import { mountAccount } from './tracking-ui.mjs'
 import { exportGpx } from '../trazado.mjs'
 import { exportAppFile, exportMessages } from '../sar/export-file.mjs'
+import { returnPlan, batteryForecast, batteryNotice, RETURN_GRACE_MIN } from './vuelta.mjs'
+import { metresBetween } from '../acceso.mjs'
 
 const $ = id => document.getElementById(id)
 const LABELS = {
@@ -148,7 +151,9 @@ const clock = seconds => new Date(seconds * 1000).toISOString().slice(11, 19)
 const km = metres => (metres / 1000).toFixed(2)
 const km1 = metres => (metres / 1000).toFixed(1)
 const fixed = (value, digits, unit) => value === null || value === undefined ? '—' : `${value.toFixed(digits)} ${unit}`
-const simulate = new URLSearchParams(location.search).has('simular')
+const params = new URLSearchParams(location.search)
+const simulate = params.has('simular')
+const hhmm = value => new Date(value).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
 
 let toastTimer = null
 function toast(text) {
@@ -170,6 +175,9 @@ try {
 }
 
 const routes = await (await fetch('../rutas.json')).json()
+// Datos de acceso de Senda (ritmo, transporte): para calcular la vuelta prevista del plan de salida.
+const access = await fetch('../acceso.json').then(response => response.ok ? response.json() : null, () => null)
+const batterySamples = []
 for (const r of routes) $('ruta').add(new Option(r.wayName ? `${r.name} · ${r.wayName}` : r.name, r.id))
 const myRoutesGroup = Object.assign(document.createElement('optgroup'), { label: 'Mis rutas grabadas' })
 
@@ -232,14 +240,18 @@ function showRoute(id) {
 }
 $('ruta').onchange = () => showRoute($('ruta').value)
 
-// Proveedor simulado: recorre la ruta (o un tramo de prueba) con una lectura cada 5,5 s.
+// Proveedor simulado: recorre la ruta (o un tramo de prueba) con una lectura cada 5,5 s y una batería que se
+// descarga rápido, para ver el aviso adelantado a AndesSAR.
+let simulatedBattery = 40
 const simulator = {
+  battery: () => simulatedBattery,
   watch(onFix) {
     const track = route?.track ?? [[-77.6, -9.0], [-77.6, -9.01]]
     let i = 0
     const timer = setInterval(() => {
       const [lon, lat] = track[Math.min(i, track.length - 1)]
       i += 3
+      simulatedBattery = Math.max(2, simulatedBattery - 1)
       const shift = $('desvio').checked ? 0.0012 : 0
       onFix({ timestamp: Date.now(), coords: { latitude: lat, longitude: lon + shift, accuracy: 8 } })
     }, 5_500)
@@ -272,6 +284,17 @@ function track() {
   keepAwake()
 }
 
+// Plan de salida: la vuelta prevista con el ritmo y la forma de llegar elegidos en «Cómo llegar y tu día»
+// (prueba.html?ritmo=normal&opcion=0#ruta). Se sube al empezar, cuando todavía hay señal.
+function departurePlan() {
+  if (!route || route.mine) return { plan: null, expected_return_at: null }
+  const at = getTrackingState().lastPosition
+  return returnPlan({
+    route, access: access?.rutas?.[route.areaId], optionIndex: Number(params.get('opcion') ?? 0),
+    pace: params.get('ritmo') ?? 'normal', distanceToStartM: at ? metresBetween([at.longitude, at.latitude], route.track[0]) : 0
+  })
+}
+
 async function begin(id, routeId) {
   showRoute(routeId)
   nav = createNavigation({ route: route?.track })
@@ -279,8 +302,10 @@ async function begin(id, routeId) {
   wayBack.setLatLngs([])
   lastDeviation = 'none'
   sos = null
+  batterySamples.length = 0
   $('aviso').textContent = ''
-  await setExpedition({ id, route_id: routeId || null, status: 'active', started_at: new Date().toISOString(), ended_at: null })
+  await setExpedition({ id, route_id: routeId || null, status: 'active', started_at: new Date().toISOString(), ended_at: null,
+    ...departurePlan(), expected_contact_at: null })
   track()
   followGroup()
 }
@@ -432,8 +457,22 @@ subscribePosition(async position => {
   } catch (error) {
     $('aviso').textContent = `No se pudo guardar la posición en el dispositivo: ${error.message}`
   }
+  await warnBattery(position)
   render()
 })
+
+// Aviso adelantado: si la batería se agotaría antes de la vuelta prevista, se le dice a AndesSAR mientras hay señal.
+// El servidor marca la excursión como vencida si después de esa hora (+1 h) el teléfono no vuelve a dar señales.
+async function warnBattery(position) {
+  if (position.battery_percent == null || !expedition || expedition.status === 'finished') return
+  batterySamples.push({ t: Date.parse(position.recorded_at), percent: position.battery_percent })
+  if (batterySamples.length > 200) batterySamples.shift()
+  const notice = batteryNotice(batteryForecast(batterySamples), expedition.expected_return_at, expedition.expected_contact_at)
+  if (!notice) return
+  await setExpedition({ expected_contact_at: notice, plan: { ...expedition.plan, aviso: {
+    tipo: 'bateria', hora: notice, porcentaje: position.battery_percent, latitude: position.latitude, longitude: position.longitude } } })
+  toast(`Batería baja: avisamos a AndesSAR que se agotaría hacia las ${hhmm(notice)}`)
+}
 subscribeState(render)
 watchConnectivity(value => { online = value; render() })
 
@@ -477,6 +516,14 @@ function render() {
   const open = Boolean(expedition && expedition.status !== 'finished')
 
   const [level, title, datum, detail] = statusCard(gps, status, open)
+  const back = open && expedition.expected_return_at
+  $('plan-vuelta').hidden = !back
+  if (back) {
+    const alarm = Date.parse(expedition.expected_return_at) + RETURN_GRACE_MIN * 60_000
+    $('plan-vuelta').textContent = `Vuelta prevista ${hhmm(expedition.expected_return_at)}. Si a las ${hhmm(alarm)} no finalizas, ` +
+      `AndesSAR verá la excursión como vencida${me ? '' : ' (inicia sesión para que le llegue)'}.` +
+      (expedition.expected_contact_at ? ` Aviso de batería enviado: se agotaría hacia las ${hhmm(expedition.expected_contact_at)}.` : '')
+  }
   $('estado').dataset.nivel = level
   $('estado').classList.toggle('vivo', gps.status === 'tracking')
   $('estado-etiqueta').textContent = title
@@ -505,6 +552,7 @@ function render() {
     ['Fuera del sendero desde', status.deviatedSince ? new Date(status.deviatedSince).toLocaleTimeString() : '—'],
     ['Posición', p ? `${p.latitude.toFixed(6)}, ${p.longitude.toFixed(6)} ± ${Math.round(p.accuracy_m)} m` : '—'],
     ['Altitud', fixed(p?.altitude_m, 0, 'm')],
+    ['Vuelta prevista', expedition?.expected_return_at ? hhmm(expedition.expected_return_at) : '—'],
     ['Pendientes de enviar', `${pending} posiciones`],
     ['Último envío', syncText()],
     ['Grupo', services ? `${groupMarkers.size} integrantes visibles en el mapa` : '—'],

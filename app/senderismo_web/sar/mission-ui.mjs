@@ -1,5 +1,6 @@
 import { createMissionStore, MISSION_TYPES, MISSION_STATES } from './mission-store.mjs'
 import { rememberMission } from './navigation.mjs'
+import { pullMissions, pushMission, deleteSharedMission } from './mission-sync.mjs'
 
 const options = values => Object.entries(values).map(([key, label]) =>
   `<option value="${key}">${label}</option>`).join('')
@@ -9,7 +10,7 @@ export function mountMissionManager(container) {
   const counter = container.querySelector('#ag-active-missions')
   const createButton = container.querySelector('#ag-create-mission')
   root.innerHTML = `
-    <p class="ag-muted">Solo datos ficticios. Se guardan en este dispositivo.</p>
+    <p class="ag-muted">Solo datos ficticios. Se guardan en este dispositivo y, con sesión de rescatista, se comparten con el equipo.</p>
     <p id="ag-mission-message" role="status" aria-live="polite"></p>
     <form class="ag-mission-form" hidden>
       <h3 id="ag-form-title">Nueva misión</h3>
@@ -79,6 +80,7 @@ export function mountMissionManager(container) {
       const details = document.createElement('div')
       details.append(textNode('p',`${MISSION_TYPES[mission.type] ?? 'Otra'} · ${MISSION_STATES[mission.status] ?? 'Desconocido'}`,'ag-mission-status'))
       details.append(textNode('h3',mission.title))
+      if (mission.incident_id || mission.expedition_id) details.append(textNode('p',`Ligada a ${mission.incident_id ? 'un SOS' : 'una excursión vencida'} de Senda${mission.route_id ? ` · ruta ${mission.route_id}` : ''}`,'ag-mission-status'))
       if (mission.description) details.append(textNode('p',mission.description,'ag-muted'))
       details.append(textNode('p', mission.latitude == null || mission.longitude == null
         ? 'Última ubicación: no registrada'
@@ -89,6 +91,7 @@ export function mountMissionManager(container) {
         if (!window.confirm('¿Eliminar esta misión local?')) return
         try {
           store.remove(mission.id)
+          deleteSharedMission(mission.id)
           if (editingId === mission.id) closeForm()
           refresh()
           notify('Misión eliminada.')
@@ -102,6 +105,7 @@ export function mountMissionManager(container) {
   try {
     store = createMissionStore()
     refresh()
+    pullMissions(store).then(synced => { if (synced) refresh() })
   } catch (error) {
     if (counter) counter.textContent = '—'
     createButton.disabled = true
@@ -116,6 +120,7 @@ export function mountMissionManager(container) {
       const wasEditing = editingId !== null
       const savedMission = store.save(Object.fromEntries(new FormData(form)),editingId)
       rememberMission(savedMission.id)
+      pushMission(savedMission)
       closeForm()
       refresh()
       notify(wasEditing ? 'Misión actualizada.' : 'Misión creada.')

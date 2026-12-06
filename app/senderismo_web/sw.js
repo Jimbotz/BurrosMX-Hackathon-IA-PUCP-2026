@@ -1,4 +1,4 @@
-const CACHE = 'senda-andesguard-fusion-v10'
+const CACHE = 'senda-andesguard-fusion-v11'
 
 const STATIC = [
   './',
@@ -54,6 +54,11 @@ const STATIC = [
   'tracking/offline.mjs',
   'tracking/tracking-ui.mjs',
   'tracking/sos-panel.mjs',
+  'tracking/vuelta.mjs',
+  'sar/sos-context.mjs',
+  'sar/mission-sync.mjs',
+  'services/cargar.mjs',
+  'services/missions.mjs',
   'tracking/sos-panel.css',
   'tracking/seguimiento.css',
   'services/auth.mjs',
