@@ -149,6 +149,10 @@ function detail(route, planning, regional) {
   const info = accessOf(route)
   const closed = isClosed(route)
   const start = route.profile[0][2], end = route.profile.at(-1)[2]
+  // Comparar variantes con el modelo: en la ficha y en el planificador usan el mismo bloque.
+  const compareVariants = variants.length > 1 ? `<p>Los dos trazados parten de ${info?.inicio ?? route.origin} y llegan al mismo punto. El modelo compara el frío y el viento en las celdas de 3 km por donde pasa cada uno.</p>
+    <button class="button secondary" data-action="rank-destination">Comparar con el modelo ${icon('arrow')}</button>
+    <div id="rank-destination" hidden>${sourceField('destino-fuente')}<p role="status" class="weather-status"></p><div data-ranking></div></div>` : ''
   main.innerHTML = `<div class="route-view">
     ${planning ? `<p class="eyebrow planning-label">Planificador de rutas</p><div class="planning-tools"><div class="field route-picker">
       <label for="plan-destino">Destino</label><select id="plan-destino">${optionsFor(destinations(), route.areaId)}</select></div>
@@ -214,14 +218,14 @@ function detail(route, planning, regional) {
         ${info ? '' : `<a class="official" href="${route.official}" target="_blank" rel="noopener">Consultar acceso al sendero ${icon('up')}</a>`}
       </section>
     </div>
+    ${!planning && compareVariants && !closed ? `<section id="destino-opciones" class="panel sectional-panel" aria-labelledby="destino-title">
+      <h2 id="destino-title">¿Qué trazado conviene hoy?</h2>${compareVariants}</section>` : ''}
     ${!info ? '' : closed ? closedSection(info, verifiedLabel()) : '<section class="panel access" data-access aria-labelledby="access-title"></section>'}
     ${planning ? `<section id="destino-opciones" class="panel sectional-panel" aria-labelledby="destino-title">
       <h2 id="destino-title">Alternativas hacia el mismo destino</h2>
-      ${variants.length > 1 ? `<p>Los dos trazados parten de ${route.origin} y llegan al mismo punto.</p>
-        <button class="button secondary" data-action="rank-destination">Comparar alternativas de hoy ${icon('arrow')}</button>
-        <div id="rank-destination" hidden>${sourceField('destino-fuente')}<p role="status" class="weather-status"></p><div data-ranking></div></div>` :
+      ${compareVariants ||
         '<p>Hay un solo trazado verificado hasta este destino. Puedes comparar los demás destinos en Ventanas.</p><a class="button secondary" href="#ventanas">Comparar destinos</a>'}
-    </section>` : `<a class="button secondary planner-link" href="#planificador/${route.id}">${icon('route')} ${variants.length > 1 ? 'Comparar trazados y combinar rutas' : 'Combinar con otras rutas'}</a>`}
+    </section>` : `<a class="button secondary planner-link" href="#planificador/${route.id}">${icon('route')} Combinar con otras rutas</a>`}
     <details class="profile-section panel">
       <summary><span>${icon('up')} Perfil de elevación</span><span class="summary-end">${height(route.highest)} máx. ${icon('down')}</span></summary>
       <div class="profile-body">${elevation(route)}</div>
@@ -789,7 +793,7 @@ main.addEventListener('click', event => {
       group.querySelector('input:checked').focus()
       // Comparar variantes puede convivir con el pronóstico de un trazado.
       rankingRequest = new AbortController()
-      mountRanking(group, variantsOf(selected), rankingRequest.signal, true)
+      mountRanking(group, variantsOf(selected), rankingRequest.signal, true, accessOf(selected)?.variantes ?? '')
       break
     }
     case 'close':

@@ -70,3 +70,16 @@ test('guía con GPS sobre el camino real a Wilcacocha', async () => {
   assert.ok(plaza.toStop > 100 && plaza.toStop < 1000)
   assert.equal(guide([-99.1332, 19.4326], wilca, option, legs).kind, 'lejos')
 })
+
+test('variantes: el modelo solo elige si cruzan celdas distintas y la diferencia llega a 0.5', async () => {
+  const { variantVerdict } = await import('./senderismo_web/plan.mjs')
+  const option = (id, exposure) => ({ route: { id }, exposure })
+  const same = variantVerdict(option('a', 3.2), option('b', 3.4), { a: [[28, 22], [29, 22]], b: [[29, 22], [28, 22]] })
+  assert.equal(same.same, true)
+  assert.equal(same.tie, true)
+  const cells = { a: [[25, 18], [25, 19]], b: [[25, 19], [24, 19]] }
+  const close = variantVerdict(option('a', 2.0), option('b', 2.3), cells)
+  assert.deepEqual([close.same, close.tie, close.onlyWorst], [false, true, ['24,19']])
+  assert.equal(variantVerdict(option('a', 2.0), option('b', 2.9), cells).tie, false)
+  assert.equal(variantVerdict(option('a', 2.0), option('b', 2.9), {}), null)
+})

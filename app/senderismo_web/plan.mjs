@@ -71,3 +71,19 @@ export function gfsContrast(entries, date, now = Date.now()) {
     wind: { gfs: pick.wind, model: Math.max(...pick.steps.map(step => step.ia.wind)) },
   }
 }
+
+// Diferencia mínima para declarar un trazado mejor que otro: 0.5 puntos = medio grado o 2.5 km/h de viento.
+// ponytail: umbral fijo; por debajo, el modelo de 3 km no justifica la elección. Revisar con validación en campo.
+export const TIE_EXPOSURE = .5
+
+// ¿Justifica el modelo elegir una variante? best y worst salen de compareRoutes; cells: { [routeId]: [[fila, col], …] }.
+// same: cruzan las mismas celdas de 3 km (el modelo ve el mismo clima y la diferencia viene solo del horario).
+export function variantVerdict(best, worst, cells) {
+  const set = id => new Set((cells[id] ?? []).map(cell => cell.join(',')))
+  const a = set(best.route.id), b = set(worst.route.id)
+  if (!a.size || !b.size) return null
+  const onlyWorst = [...b].filter(cell => !a.has(cell)), onlyBest = [...a].filter(cell => !b.has(cell))
+  const same = !onlyWorst.length && !onlyBest.length
+  const diff = worst.exposure - best.exposure
+  return { same, diff, tie: same || diff < TIE_EXPOSURE, onlyBest, onlyWorst, shared: [...a].filter(cell => b.has(cell)) }
+}

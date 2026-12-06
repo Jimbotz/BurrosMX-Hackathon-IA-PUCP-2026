@@ -62,7 +62,8 @@ def route_forecast(route_id, mode):
         samples[..., 1] -= 273.15
         return np.round(samples[..., [1, 0, 2, 3]].astype('float64'), 2).tolist()
 
-    return dict(meta=meta, puntos=points, ia=weather(pred), gfs=weather(coarse))
+    # celdas: (fila, columna) de 3 km de cada punto, para saber si dos variantes pasan por el mismo clima del modelo.
+    return dict(meta=meta, puntos=points, celdas=[list(cell) for cell in cells], ia=weather(pred), gfs=weather(coarse))
 
 
 class App(SimpleHTTPRequestHandler):
