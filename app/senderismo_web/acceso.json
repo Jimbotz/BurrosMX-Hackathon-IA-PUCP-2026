@@ -1,0 +1,167 @@
+{
+  "verificado": "2026-12-04",
+  "fuente": "reports/Acceso a rutas de Áncash.md (investigación del 4 dic 2026)",
+  "rutas": {
+    "laguna69": {
+      "estado": "agencia",
+      "aviso": {
+        "titulo": "Solo con agencia autorizada por SERNANP",
+        "texto": "Desde el 9 de febrero de 2026 no se puede ir por cuenta propia. La agencia compra tu boleto. Bañarse, hacer fogatas o volar drones se multa con 1 a 10 UIT.",
+        "enlace": { "texto": "Ver agencias autorizadas", "url": "https://visitaareasnaturales.sernanp.gob.pe/anps/parque-nacional-huascaran/" }
+      },
+      "inicio": "Cebollapampa",
+      "inicioDetalle": "Paradero y estacionamiento",
+      "resumen": { "modo": "agencia", "texto": "Van de agencia · jornada de unas 14 h" },
+      "limite": "13:00",
+      "descanso": 30,
+      "tarde": "A este ritmo dejas la laguna después de las 13:00, y la van suele salir de Cebollapampa entre las 15:00 y las 16:00. Acuerda una hora de media vuelta: si a las 12:00 no llegaste, regresa.",
+      "opciones": [
+        {
+          "nombre": "Con agencia",
+          "salida": "04:30",
+          "origen": "Huaraz",
+          "origenNota": "La agencia te recoge en tu hotel",
+          "recojo": true,
+          "ida": [
+            { "modo": "agencia", "min": 255, "a": "Cebollapampa", "texto": "~4 h con paradas · S/40–120", "nota": "Desayuno en Yungay (S/15–20, aparte) y foto en Chinancocha." }
+          ],
+          "vuelta": [
+            { "modo": "agencia", "min": 180, "a": "Huaraz", "texto": "~3 h de regreso" }
+          ]
+        }
+      ],
+      "entrada": "S/30 extranjeros · S/15 peruanos",
+      "entradaNota": "Casi siempre se paga aparte del tour. Pregúntale a tu agencia.",
+      "enlaces": [
+        { "texto": "Agencias autorizadas", "url": "https://visitaareasnaturales.sernanp.gob.pe/anps/parque-nacional-huascaran/" },
+        { "texto": "Fuente: Andina, ene 2026", "url": "https://andina.pe/agencia/noticia-atencion-turista-ingreso-a-laguna-69-solo-se-hara-agencias-viaje-autorizadas-1060882.aspx" }
+      ]
+    },
+    "churup": {
+      "estado": "abierta",
+      "inicio": "Pitec",
+      "inicioDetalle": "Estacionamiento e inicio del sendero",
+      "resumen": { "modo": "colectivo", "texto": "Colectivo desde Huaraz · S/20 ida y vuelta" },
+      "limite": "12:00",
+      "descanso": 30,
+      "tarde": "A este ritmo dejas la laguna después de las 12:00. Si el colectivo vuelve a las 13:00 no llegas: acuerda una hora más tarde con el chofer o empieza a bajar antes.",
+      "opciones": [
+        {
+          "nombre": "Colectivo directo",
+          "salida": "07:45",
+          "origen": "Av. Gamarra con Av. Raymondi",
+          "origenNota": "Sale cuando se llena; hay salidas a las 7:00 y a las 8:00",
+          "punto": [-9.52627, -77.52625],
+          "ida": [
+            { "modo": "colectivo", "min": 50, "a": "Pitec", "texto": "45–60 min · S/20 ida y vuelta", "nota": "El mismo carro te espera en Pitec." }
+          ],
+          "vuelta": [
+            { "modo": "colectivo", "min": 50, "a": "Huaraz", "texto": "Vuelve entre 13:00 y 16:00: acuerda la hora con el chofer" }
+          ]
+        },
+        {
+          "nombre": "Combi + a pie",
+          "salida": "07:30",
+          "origen": "Huaraz",
+          "origenNota": "Paradero de la combi a Llupa: sin confirmar",
+          "ida": [
+            { "modo": "combi", "min": 30, "a": "Llupa", "hasta": [-9.5161, -77.47691], "texto": "Huaraz → Llupa · horario y precio sin confirmar" },
+            { "modo": "pie", "min": 90, "a": "Pitec", "texto": "1 a 2 h por camino rural, unos 4 km" }
+          ],
+          "vuelta": [
+            { "modo": "pie", "min": 75, "a": "Llupa", "texto": "Bajada a Llupa" },
+            { "modo": "combi", "min": 30, "a": "Huaraz", "texto": "Combi a Huaraz" }
+          ]
+        }
+      ],
+      "variantes": "Elige por el terreno: el sendero directo termina en un tramo de roca con cables, marcado como exigente (T3) en OpenStreetMap, y «Por el mirador» lo rodea. Toma el mirador si llovió, hay niebla o es tu primera vez; el directo es 25 min más corto.",
+      "entrada": "S/30 extranjeros · S/12–15 peruanos (aprox.)",
+      "entradaNota": "Se paga en la caseta de SERNANP, 1.3 km sendero arriba. Lleva efectivo en billetes chicos o compra antes en Tu Ticket.",
+      "extra": "También en taxi: S/130 ida y vuelta con espera, hasta 4 personas (agencia de Huaraz, 2026).",
+      "enlaces": [
+        { "texto": "Comprar en Tu Ticket", "url": "https://visitaareasnaturales.sernanp.gob.pe/tuticket/" }
+      ]
+    },
+    "paron": {
+      "estado": "cerrada",
+      "aviso": {
+        "titulo": "Cerrada oficialmente por SERNANP",
+        "texto": "Desde el 17 de julio de 2023, por riesgo de desborde de la laguna. Indecopi prohíbe vender tours mientras dure el cierre.",
+        "enlace": { "texto": "Ver comunicado", "url": "https://ancashnoticias.com/2026/03/24/parque-nacional-huascaran-reportan-accesos-habilitados-y-cierres-en-zonas-turisticas" }
+      },
+      "inicio": "Refugio Parón",
+      "inicioDetalle": "Final de la carretera AN-836, a unos 28 km de Caraz",
+      "resumen": { "modo": "cerrada", "texto": "Cerrada por SERNANP desde jul 2023" },
+      "historial": [
+        ["17 jul 2023", "SERNANP cierra la quebrada Parón por riesgo «muy alto» de desborde."],
+        ["mar 2026", "SERNANP confirma que sigue cerrada por tiempo indefinido."],
+        ["abr 2026", "Indecopi advierte que está prohibido vender tours a Parón."],
+        ["22 nov 2026", "El lago está 1.01 m por encima de su franja de seguridad."]
+      ],
+      "nota": "La comunidad Cruz de Mayo deja pasar visitantes y cobra S/5, pero no es un acceso autorizado. Senda no da indicaciones para llegar mientras siga cerrada.",
+      "enlaces": [
+        { "texto": "Fuente: Indecopi, abr 2026", "url": "https://ancashnoticias.com/2026/04/02/indecopi-advierte-sanciones-por-venta-de-tours-a-laguna-paron-pese-a-restriccion" },
+        { "texto": "Nivel del lago, nov 2026", "url": "https://ancashnoticias.com/2026/11/23/ancash-laguna-paron-rebasa-la-franja-de-seguridad-mientras-huaylas-afronta-emergencias-por-lluvias" }
+      ]
+    },
+    "wilcacocha": {
+      "estado": "abierta",
+      "inicio": "Puente Santa Cruz",
+      "inicioDetalle": "Carretera Huaraz–Recuay (PE-3N)",
+      "resumen": { "modo": "combi", "texto": "Combi desde Huaraz · S/1–2.50 · entrada libre" },
+      "limite": "14:00",
+      "descanso": 30,
+      "tarde": "A este ritmo dejas la laguna después de las 14:00 y volverías pasadas las 15:00, fuera del horario de visita.",
+      "opciones": [
+        {
+          "nombre": "Combi",
+          "salida": "08:30",
+          "origen": "Av. Raymondi con Jr. Hualcán",
+          "origenNota": "Junto al Mercado Central: línea 10 o E hacia el sur",
+          "punto": [-9.52592, -77.53037],
+          "ida": [
+            { "modo": "combi", "min": 20, "a": "Puente Santa Cruz", "texto": "15–25 min · S/1–2.50", "nota": "Pide bajar en el «Puente Santa Cruz». Se paga al bajar." }
+          ],
+          "vuelta": [
+            { "modo": "combi", "min": 20, "a": "Huaraz", "texto": "Cruza la carretera y para una 10 o E hacia Huaraz" }
+          ]
+        }
+      ],
+      "variantes": "Si el clima empata, el sendero rural es más corto (2.9 km frente a 3.5 km) y sube menos (+590 m frente a +635 m).",
+      "entrada": "Gratis: queda fuera del parque",
+      "entradaNota": "Horario de visita de 9:00 a 15:00 según MINCETUR. Hay perros guardianes en las casas del camino.",
+      "enlaces": [
+        { "texto": "Ficha MINCETUR", "url": "https://consultasenlinea.mincetur.gob.pe/fichaInventario/index.aspx?cod_Ficha=7278" }
+      ]
+    },
+    "pastoruri": {
+      "estado": "abierta",
+      "inicio": "Estacionamiento de Pastoruri",
+      "inicioDetalle": "Final de la vía AN-810, 32 km de trocha desde Pachacoto",
+      "resumen": { "modo": "agencia", "texto": "Tour desde Huaraz · sin transporte público" },
+      "limite": "13:00",
+      "descanso": 15,
+      "tarde": "A este ritmo dejas el mirador después de las 13:00, cuando el tour suele emprender el regreso. A más de 5,000 m, si te falta el aire, baja.",
+      "opciones": [
+        {
+          "nombre": "Tour compartido",
+          "salida": "09:00",
+          "origen": "Huaraz",
+          "origenNota": "La agencia te recoge entre 8:30 y 9:30",
+          "recojo": true,
+          "ida": [
+            { "modo": "agencia", "min": 165, "a": "Estacionamiento de Pastoruri", "por": [[-9.85226, -77.40678]], "perfiles": ["auto", "trocha"], "texto": "~2 h 45 min con paradas · S/25–80", "nota": "Para en Cátac, Pumapampa y las Puya Raimondi. No hay transporte público en los últimos 32 km." }
+          ],
+          "vuelta": [
+            { "modo": "agencia", "min": 150, "a": "Huaraz", "texto": "~2 h 30 min de regreso" }
+          ]
+        }
+      ],
+      "entrada": "S/30 extranjeros · S/12 peruanos (aprox.)",
+      "entradaNota": "Compra antes en Tu Ticket: no está claro quién cobra en el lugar desde que cerró el puesto de Carpa (abr 2025). Hay caballos para bajar si te sientes mal.",
+      "enlaces": [
+        { "texto": "Comprar en Tu Ticket", "url": "https://visitaareasnaturales.sernanp.gob.pe/tuticket/" }
+      ]
+    }
+  }
+}

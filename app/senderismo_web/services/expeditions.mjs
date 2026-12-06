@@ -8,14 +8,43 @@ async function userId() {
   return user.id
 }
 
+// Plan de salida (migración 20261206000000). Si el proyecto aún no la tiene, se sigue sin esas columnas.
+const PLAN = ['plan', 'expected_return_at', 'expected_contact_at']
+let planColumns = true
+const missingColumn = error => /plan|expected_|last_contact|column|schema cache/i.test(error?.message ?? '')
+async function withPlan(run) {
+  if (planColumns) {
+    try { return await run(PLAN) } catch (error) {
+      if (!missingColumn(error)) throw error
+      planColumns = false
+      console.warn('Supabase sin plan de salida: aplica supabase/migrations/20261206000000_plan_salida_y_misiones.sql')
+    }
+  }
+  return run([])
+}
+
 // Crea la excursión si no existe y le copia el estado local. Se puede repetir sin duplicar,
 // por eso la sincronización la llama antes de enviar posiciones o un SOS.
 export async function createExpedition(expedition) {
-  await must(supabase.from('expeditions')
-    .upsert(pick(expedition, ['id', 'route_id', 'status', 'started_at', 'ended_at']), { onConflict: 'id', ignoreDuplicates: true }))
+  await withPlan(extra => must(supabase.from('expeditions')
+    .upsert(pick(expedition, ['id', 'route_id', 'status', 'started_at', 'ended_at', ...extra]), { onConflict: 'id', ignoreDuplicates: true })))
   // Si quien sincroniza no es el dueño, RLS no actualiza ninguna fila y no es un error.
-  await must(supabase.from('expeditions').update(pick(expedition, ['status', 'ended_at'])).eq('id', expedition.id))
+  await withPlan(extra => must(supabase.from('expeditions').update(pick(expedition, ['status', 'ended_at', ...extra])).eq('id', expedition.id)))
 }
+
+// Excursiones abiertas que el rescatista puede ver (RLS: con SOS abierto o vencidas), con el nombre del dueño.
+// [] si el proyecto aún no tiene el plan de salida.
+export async function listRescueExpeditions() {
+  if (!planColumns) return []
+  try {
+    return await must(supabase.from('expeditions').select('*, owner:profiles(display_name)').neq('status', 'finished'))
+  } catch (error) {
+    if (missingColumn(error)) return []
+    throw error
+  }
+}
+
+export const getExpeditionRow = id => must(supabase.from('expeditions').select('*').eq('id', id).maybeSingle())
 
 // Une al usuario a la excursión cuyo id le compartieron y la devuelve.
 export async function joinExpedition({ expeditionId, sharing = true }) {

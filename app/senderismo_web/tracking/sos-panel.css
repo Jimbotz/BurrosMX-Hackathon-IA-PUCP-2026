@@ -42,3 +42,10 @@
 .sos-incidente .meteo p { color: var(--green, inherit); }
 .sos-acciones { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
 @media (prefers-reduced-motion: reduce) { .sos-incidente .sos-estado::before { animation: none; } }
+/* Excursiones vencidas y contexto de Senda (ruta, avance, plan, acceso y tramo más expuesto). */
+.sos-incidente.vencida { border-left-color: #b26b00; }
+.sos-nota { margin: -6px 0 0; font-size: 13px; color: var(--muted, #4f6358); }
+.sos-contexto { display: grid; gap: 2px; padding: 10px 12px; border-radius: 12px; background: #eef3fb; color: #1b3557; font-size: 13.5px; }
+.sos-contexto p { margin: 0; }
+.sos-contexto-titulo { font-weight: 700; }
+.sos-acciones button.principal { background: var(--green, #175343); color: #fff; }

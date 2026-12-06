@@ -23,7 +23,20 @@ export function normalizeMission(data) {
   if (hasLat && (!Number.isFinite(latitude) || !Number.isFinite(longitude) || Math.abs(latitude) > 90 || Math.abs(longitude) > 180)) {
     throw new Error('Las coordenadas no son válidas.')
   }
-  return {title, type: data.type, status: data.status, description, latitude, longitude}
+  return {title, type: data.type, status: data.status, description, latitude, longitude, ...links(data)}
+}
+
+// Vínculos con Senda: el SOS, la excursión y la ruta de donde salió la misión (o null si se creó a mano).
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+function links(data) {
+  const id = key => {
+    const value = data[key] ?? null
+    if (value !== null && !UUID.test(value)) throw new Error('Vínculo con Senda inválido.')
+    return value
+  }
+  const route = data.route_id ?? null
+  if (route !== null && (typeof route !== 'string' || route.length > 60)) throw new Error('Ruta inválida.')
+  return {incident_id: id('incident_id'), expedition_id: id('expedition_id'), route_id: route}
 }
 
 export function createMissionStore(storage = globalThis.localStorage, makeId = () => globalThis.crypto.randomUUID()) {
@@ -37,8 +50,10 @@ export function createMissionStore(storage = globalThis.localStorage, makeId = (
     storage.setItem(STORAGE_KEY, JSON.stringify(missions))
   }
   function save(data, id = null) {
-    const fields = normalizeMission(data)
     const missions = list()
+    const previous = id === null ? null : missions.find(m => m.id === id)
+    // Editar desde el formulario no borra los vínculos con Senda que la misión ya tenía.
+    const fields = normalizeMission({...(previous ? links(previous) : {}), ...data})
     const now = new Date().toISOString()
     const index = id === null ? -1 : missions.findIndex(m => m.id === id)
     if (id !== null && index === -1) throw new Error('La misión ya no existe.')
@@ -67,5 +82,17 @@ export function createMissionStore(storage = globalThis.localStorage, makeId = (
     write(missions)
     return mission
   }
-  return {list, save, remove, saveSearchPlan}
+  // Misiones compartidas (Supabase): se agregan las nuevas y se reemplazan las locales más antiguas.
+  function merge(remote) {
+    const missions = list()
+    for (const item of remote) {
+      const index = missions.findIndex(m => m.id === item.id)
+      if (index === -1) missions.push(item)
+      else if (Date.parse(item.updated_at) > Date.parse(missions[index].updated_at)) missions[index] = item
+    }
+    missions.sort((a, b) => Date.parse(b.updated_at) - Date.parse(a.updated_at))
+    write(missions)
+    return missions
+  }
+  return {list, save, remove, saveSearchPlan, merge}
 }

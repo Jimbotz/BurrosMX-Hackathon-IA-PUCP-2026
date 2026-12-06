@@ -1,4 +1,4 @@
-import { compareRoutes, gfsContrast } from './plan.mjs'
+import { compareRoutes, gfsContrast, TIE_EXPOSURE, variantVerdict } from './plan.mjs'
 
 const n = new Intl.NumberFormat('es-PE', { maximumFractionDigits: 1 })
 const fullDay = new Intl.DateTimeFormat('es-PE', {
@@ -94,11 +94,25 @@ function why(best, worst) {
     'Ambas opciones tienen condiciones similares a la resolución del modelo.'
 }
 
+// Variantes de un mismo destino: el modelo solo justifica elegir si pasan por celdas distintas y la diferencia es real.
+function verdictText(v, best, worst, advice) {
+  const name = item => `«${item.route.wayName}»`
+  const points = n.format(Math.abs(v.diff))
+  const cells = count => `${count} ${count === 1 ? 'celda' : 'celdas'} de 3 km`
+  if (v.same) {
+    return `<b>El modelo no distingue estos trazados.</b> Los dos cruzan las mismas ${cells(v.shared.length)}, así que ven el mismo frío y viento; la diferencia de ${points} puntos sale de cuánto tarda cada uno. ${advice}`
+  }
+  const extra = v.onlyWorst.length ? `${name(worst)} cruza ${cells(v.onlyWorst.length)} que ${name(best)} no toca`
+    : `${name(best)} cruza ${cells(v.onlyBest.length)} que ${name(worst)} no toca`
+  if (v.tie) return `<b>Empate.</b> ${extra}, pero la diferencia es de ${points} puntos, menos de ${n.format(TIE_EXPOSURE)}: medio grado o 2.5 km/h. ${advice}`
+  return `<b>Conviene ${name(best)}.</b> ${extra}. ${why(best, worst)} Son ${points} puntos menos de exposición.`
+}
+
 function rankCard(item, label, cls, scoped) {
   return `<article class="rank-card ${cls}">
     <p class="eyebrow">${label}</p>
     <h3>${scoped ? item.route.wayName : item.route.name}</h3>
-    <p class="rank-time"><strong>${timeLabel(item.hour)}–${clock.format(item.end)}</strong> · ${elapsed(item.route.minutes)} · ${n.format(item.route.distance)} km</p>
+    <p class="rank-time"><strong>${timeLabel(item.hour)}–${clock.format(item.end)}</strong> · ${elapsed(item.route.minutes)} · ${n.format(item.route.profile.at(-1)[3] / 1000)} km de ida</p>
     <dl class="weather-metrics">
       <div><dt>Temperatura mínima</dt><dd>${n.format(item.cold)} °C</dd></div>
       <div><dt>Viento máximo</dt><dd>${n.format(item.wind)} km/h</dd></div>
@@ -137,7 +151,7 @@ function contrastCard(c, scoped) {
   </section>`
 }
 
-export function mountRanking(root, candidates, signal, scoped = false) {
+export function mountRanking(root, candidates, signal, scoped = false, advice = '') {
   const source = root.querySelector('fieldset')
   const status = root.querySelector('[role=status]')
   const content = root.querySelector('[data-ranking]')
@@ -155,19 +169,21 @@ export function mountRanking(root, candidates, signal, scoped = false) {
     const contrast = gfsContrast(data, current)
     const [best] = ranked
     const worst = ranked.length > 1 ? ranked.at(-1) : null
-    const sameWeather = worst && Math.abs(worst.exposure - best.exposure) < .01
+    const verdict = scoped && worst ? variantVerdict(best, worst, Object.fromEntries(data.map(entry => [entry.route.id, entry.data.celdas]))) : null
+    const sameWeather = worst && (verdict ? verdict.tie : Math.abs(worst.exposure - best.exposure) < .01)
     const day = current === today && mode === 'vivo' ? 'hoy' : dateLabel(current)
     const next = dateInput?.options[dateInput.selectedIndex + 1]
     result.innerHTML = `<p class="ranking-date">${scoped ? 'Variantes hacia el mismo destino' : 'Destinos distintos en Áncash'} · ${day}</p>
-      ${best ? `<div class="rank-grid">${rankCard(best, worst ? 'Mejor caso' : 'Única opción disponible', 'rank-best', scoped)}
+      ${best ? `<div class="rank-grid">${rankCard(best, sameWeather ? 'Exposición similar' : worst ? 'Mejor caso' : 'Única opción disponible', 'rank-best', scoped)}
       ${worst ? rankCard(worst, sameWeather ? 'Exposición similar' : 'Peor caso', 'rank-worst', scoped) : ''}</div>` :
         '<p class="rank-empty">No hay salidas futuras que permitan completar la ida y la vuelta en la ventana de comparación.</p>'}
-      ${contrast ? contrastCard(contrast, scoped) : ''}
-      ${worst ? `<p class="rank-why"><b>Por qué cambia la elección.</b> ${why(best, worst)}</p>` : ''}
+      ${contrast && !(verdict?.tie && !contrast.sameRoute) ? contrastCard(contrast, scoped) : ''}
+      ${verdict ? `<p class="rank-why">${verdictText(verdict, best, worst, advice)}</p>`
+        : worst ? `<p class="rank-why"><b>Por qué cambia la elección.</b> ${why(best, worst)}</p>` : ''}
       ${unavailable.length ? `<details class="no-windows"><summary>${unavailable.length} ${unavailable.length === 1 ? 'opción sin horario' : 'opciones sin horario'}</summary>
         <ul>${unavailable.map(route => `<li>${scoped ? route.wayName : route.name} · necesita ${elapsed(route.minutes)} para ida y vuelta.</li>`).join('')}</ul></details>` : ''}
       ${!worst && current === today && next ? '<button class="button secondary next-day">Ver horarios de mañana</button>' : ''}
-      <details class="small-note rank-method"><summary>¿Cómo se compara?</summary><p>Cada opción se compara en su mejor horario disponible. Se pide partir desde las 06:00 y terminar hasta las 17:00, hora de Perú. El índice suma los grados por debajo de 8 °C y el viento máximo dividido entre 5. La lluvia, los rayos y las ráfagas quedan fuera del modelo.</p></details>`
+      <details class="small-note rank-method"><summary>¿Cómo se compara?</summary><p>Cada opción se compara en su mejor horario disponible. Se pide partir desde las 06:00 y terminar hasta las 17:00, hora de Perú. El índice suma los grados por debajo de 8 °C y el viento máximo dividido entre 5. La lluvia, los rayos y las ráfagas quedan fuera del modelo.${scoped ? ` Entre trazados del mismo destino, uno solo se declara mejor si cruza celdas de 3 km distintas y la diferencia llega a ${n.format(TIE_EXPOSURE)} puntos.` : ''}</p></details>`
     result.querySelector('.next-day')?.addEventListener('click', () => {
       dateInput.value = next.value
       render()

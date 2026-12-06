@@ -125,3 +125,5 @@ body.seguimiento { margin: 0; color: var(--ink); background: var(--paper); }
 .pasos li.hecho { color: var(--ink); font-weight: 650; }
 .pasos li.hecho::before { background: var(--bajo); border-color: var(--bajo); }
 .pasos li.hecho + li.hecho::after { background: var(--bajo); }
+/* Plan de salida: la vuelta prevista que AndesSAR conoce desde que empezaste. */
+.seg-plan { margin: 4px 0 0; padding: 10px 14px; border-radius: 14px; background: #eef3fb; color: #1d4f9c; font-size: 13.5px; line-height: 1.45; }

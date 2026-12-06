@@ -1,4 +1,5 @@
 import {createMissionStore} from './mission-store.mjs'
+import {pushMission} from './mission-sync.mjs'
 import {REGION,inRegion,buildSearchPlan,sectorGeoJSON} from './search-geometry.mjs'
 import {mountWeatherLayer} from './weather-map.mjs'
 import {mountSectorAnalysis} from './sector-weather-ui.mjs'
@@ -130,7 +131,7 @@ export function mountSearchMap(container, missionId, {weatherOnly = false} = {})
   act('ag-clear-area',()=>{if(!confirm('¿Quitar el área y todos sus sectores?'))return;plan=null;vertices=[];mode='idle';dirty=true;render();msg('Área retirada. Guarda para aplicar el cambio.')})
   grid.addEventListener('change',()=>{try{if(plan){plan=buildSearchPlan(plan.geometry.coordinates[0],Number(grid.value));dirty=true;render()}}catch(e){msg(e.message)}})
   map.on('click',e=>{if(weatherOnly||!mission||mode==='idle')return;const p=[e.latlng.lng,e.latlng.lat];if(!inRegion(p)){msg('Punto fuera de cobertura.');return}if(mode==='point'){point=p;outside=false;dirty=true;mode='idle';msg('Posición marcada. Guarda para conservarla.')}else{if(vertices.length>=64){msg('Máximo 64 vértices.');return}vertices.push(p);msg(`${vertices.length} vértices marcados.`)}render()})
-  act('ag-save-plan',()=>{mission=store.saveSearchPlan(mission.id,{latitude:point?.[1]??null,longitude:point?.[0]??null,vertices:plan?.geometry.coordinates[0]??null,grid:Number(grid.value)});plan=mission.search_plan;dirty=false;render();msg('Cambios guardados localmente.')})
+  act('ag-save-plan',()=>{mission=store.saveSearchPlan(mission.id,{latitude:point?.[1]??null,longitude:point?.[0]??null,vertices:plan?.geometry.coordinates[0]??null,grid:Number(grid.value)});plan=mission.search_plan;dirty=false;render();pushMission(mission);msg('Cambios guardados.')})
   async function exportPlan(action) {
     if (exportButton.disabled) return
     exporting = exportButton.disabled = shareButton.disabled = true
