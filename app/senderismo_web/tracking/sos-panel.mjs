@@ -144,7 +144,7 @@ export function mountSosPanel(root, { L = globalThis.L, baseLayer, bounds, servi
     const markers = new Map()
     const show = p => {
       const marker = markers.get(p.user_id) ?? L.circleMarker([0, 0], mark('member')).addTo(groupLayer)
-      marker.setLatLng([p.latitude, p.longitude]).bindTooltip(`Integrante · ${new Date(p.recorded_at).toLocaleTimeString()}`)
+      marker.setLatLng([p.latitude, p.longitude]).bindTooltip(`Integrante · ${hour(p.recorded_at)}`)
       markers.set(p.user_id, marker)
       cover()
     }
@@ -324,7 +324,7 @@ export function mountSosPanel(root, { L = globalThis.L, baseLayer, bounds, servi
 
   function incidentItem(i) {
     const { acknowledgeIncident, closeIncident } = services?.incidents ?? {}
-    const when = new Date(i.recorded_at).toLocaleString('es-PE', { dateStyle: 'short', timeStyle: 'short' })
+    const when = new Date(i.recorded_at).toLocaleString('es-PE', { dateStyle: 'short', timeStyle: 'short', hourCycle: 'h23', timeZone: 'America/Lima' })
     const where = i.latitude === null ? 'sin ubicación' : `${i.latitude.toFixed(5)}, ${i.longitude.toFixed(5)} ± ${Math.round(i.accuracy_m ?? 0)} m`
     if (i.latitude !== null) {
       const marker = L.circleMarker([i.latitude, i.longitude], mark(i.status))
@@ -370,7 +370,7 @@ export function mountSosPanel(root, { L = globalThis.L, baseLayer, bounds, servi
       }
       if (profile && profile.role !== 'rescuer') {
         say('Esta cuenta es de senderista: solo verás tus propios SOS y los de tu grupo. ' +
-          'El rol rescatista se asigna desde Supabase (ver docs/GPS_BACKEND.md).')
+          'El equipo de AndesSAR asigna el rol de rescatista.')
       }
       stopIncidents = services.incidents.subscribeIncidents(() => refresh().then(pollOverdue))
       await refresh()

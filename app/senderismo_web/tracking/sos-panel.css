@@ -26,9 +26,10 @@
 .sos-cuenta .error-cuenta:empty, .sos-aviso:empty { display: none; }
 .sos-aviso { margin: 0; padding: 12px 14px; border-radius: 16px; background: var(--soft, #eaf0e5); color: var(--green, inherit); font-size: 14px; }
 /* 4/5: la forma de la zona (region.json), para que el satélite llene el mapa sin recortar sus bordes. */
-.sos-mapa { aspect-ratio: 4 / 5; max-height: 60vh; min-height: 220px; border-radius: 20px; background: var(--soft, #e8e4da); box-shadow: var(--sombra, none); }
+/* En pantallas anchas el alto máximo angosta el mapa: se centra con su simbología. */
+.sos-mapa { aspect-ratio: 4 / 5; max-height: 60vh; margin-inline: auto; min-height: 220px; border-radius: 20px; background: var(--soft, #e8e4da); box-shadow: var(--sombra, none); }
 /* Simbología del mapa: colores de MARKS en sos-panel.mjs. */
-.sos-leyenda { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: -4px 0 0; padding: 0 4px; list-style: none; font-size: 13px; color: var(--muted, #4f6358); }
+.sos-leyenda { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 14px; margin: -4px 0 0; padding: 0 4px; list-style: none; font-size: 13px; color: var(--muted, #4f6358); }
 .sos-leyenda li { display: flex; align-items: center; gap: 6px; }
 .sos-leyenda span { width: 12px; height: 12px; border-radius: 50%; box-shadow: 0 0 0 2px #fff, 0 0 0 3px #0002; }
 .sos-titulo { margin: 4px 0 0; scroll-margin-top: 16px; }
