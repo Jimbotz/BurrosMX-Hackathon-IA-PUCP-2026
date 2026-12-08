@@ -3,9 +3,10 @@
 // (#sar-sos). Devuelve una función que lo desmonta.
 import { mountAccount } from './tracking-ui.mjs'
 import { forecastAt } from '../services/weather.mjs'
+import { apiUrl } from '../api.mjs'
 import { loadServices } from '../services/cargar.mjs'
 import { overdue } from './vuelta.mjs'
-import { contextLines, missionFromAlert, nearestAccess, searchArea, trailContext, worstStretch } from '../sar/sos-context.mjs'
+import { contextLines, infoLines, missionFromAlert, nearestAccess, searchArea, searchRoute, trailContext, worstStretch } from '../sar/sos-context.mjs'
 import { createMissionStore } from '../sar/mission-store.mjs'
 import { rememberMission } from '../sar/navigation.mjs'
 
@@ -30,7 +31,8 @@ function loadSenda() {
 const routeForecasts = new Map()
 function routeForecast(id) {
   if (!routeForecasts.has(id)) {
-    routeForecasts.set(id, fetch(asset(`api/pronostico/${encodeURIComponent(id)}?modo=vivo`))
+    const path = `api/pronostico/${encodeURIComponent(id)}?modo=vivo`
+    routeForecasts.set(id, fetch(apiUrl(path, asset(path)))
       .then(response => response.ok ? response.json() : null, () => null))
   }
   return routeForecasts.get(id)
@@ -38,7 +40,8 @@ function routeForecast(id) {
 
 // options.baseLayer(L) → capa base del mapa; options.bounds → encuadre inicial (si no, la Cordillera Blanca).
 // options.services → servicios ya cargados (pruebas); si no, se cargan los de Supabase.
-export function mountSosPanel(root, { L = globalThis.L, baseLayer, bounds, services: injected } = {}) {
+// options.compactAccount → en la app la cuenta es #cuenta y aquí solo se ve la sesión.
+export function mountSosPanel(root, { L = globalThis.L, baseLayer, bounds, services: injected, compactAccount = false } = {}) {
   root.classList.add('sos-panel')
   root.innerHTML = `
     <section id="sos-cuenta" class="sos-cuenta" aria-label="Cuenta"></section>
@@ -60,6 +63,7 @@ export function mountSosPanel(root, { L = globalThis.L, baseLayer, bounds, servi
   const groupLayer = L.layerGroup().addTo(map)
 
   let services = null, incidents = [], late = [], stopIncidents = null, stopGroup = null, pollTimer = null, disposed = false
+  let lead = null  // el rescatista con la sesión abierta: queda a cargo de las misiones que crea
   const forecasts = new Map() // id del incidente → pronóstico, error o carga en curso; se pide una vez
   const contexts = new Map()  // clave (incidente o exp:<id>) → contexto de Senda, error o carga en curso
   let missions = null
@@ -85,6 +89,8 @@ export function mountSosPanel(root, { L = globalThis.L, baseLayer, bounds, servi
         contexts.delete(`exp:${expedition.id}`)
       }
       late = rows
+      // Los SOS abiertos también se actualizan: la persona pudo cambiar de sendero desde que lo envió.
+      for (const i of incidents) if (i.status !== 'closed' && contexts.get(i.id)?.lines) refreshContext(i.id, i.expedition_id, i, undefined, i.user_id)
       if (!disposed) render()
     } catch (error) {
       console.warn('Excursiones vencidas:', error.message)
@@ -116,25 +122,45 @@ export function mountSosPanel(root, { L = globalThis.L, baseLayer, bounds, servi
     if (latitude != null) map.setView([latitude, longitude], 15)
   }
 
-  // Contexto de Senda: ruta, avance, plan, acceso en vehículo y tramo más expuesto según el modelo.
-  async function buildContext(expeditionId, position, known) {
-    const [{ routes, access, roads }, expedition] = await Promise.all([loadSenda(),
-      known ?? services.expeditions.getExpeditionRow(expeditionId).catch(() => null)])
-    const route = routes.get(expedition?.route_id) ?? null
+  // Contexto de Senda: ruta elegida y ruta real, avance, plan, acceso en vehículo y tramo más expuesto según el modelo.
+  // userId: quien envió el SOS (si no, el dueño de la excursión); su fila de integrante dice por dónde va.
+  async function buildContext(expeditionId, position, known, userId) {
+    const [{ routes, access, roads }, expedition, members] = await Promise.all([loadSenda(),
+      known ?? services.expeditions.getExpeditionRow(expeditionId).catch(() => null),
+      services.expeditions.listMembers(expeditionId).catch(() => [])])
+    const member = members.find(m => m.user_id === (userId ?? expedition?.owner_id)) ?? null
+    // Rutas de Senda o grabadas por el usuario (RLS deja verlas si la excursión necesita rescate).
+    const recorded = new Map()
+    for (const id of new Set([expedition?.route_id, member?.current_route_id, ...(member?.route_log ?? []).map(e => e.route)])) {
+      if (id && !routes.has(id)) recorded.set(id, await services.routes.getRoute(id).catch(() => null))
+    }
+    const find = id => routes.get(id) ?? recorded.get(id) ?? null
+    const planned = find(expedition?.route_id)
+    const route = searchRoute(member, planned, find)
     const point = position?.latitude != null ? [position.longitude, position.latitude] : null
     const trail = route && point ? trailContext(point, route) : null
     const near = route && point ? nearestAccess(point, route, access[route.areaId], roads[route.areaId]) : null
-    const worst = route ? worstStretch(await routeForecast(route.id)) : null
-    return { expedition, route, point, lines: contextLines({ route, trail, access: near, expedition, worst, late: overdue(expedition) }) }
+    const worst = route?.areaId ? worstStretch(await routeForecast(route.id)) : null
+    // A quién se busca: su nombre y su ficha para el rescate (RLS la deja ver mientras necesita rescate).
+    const personId = userId ?? expedition?.owner_id
+    const profile = personId && await services.personas?.getPerson(personId).catch(() => null)
+    const person = personId ? { id: personId, name: profile?.display_name ?? member?.profile?.display_name ?? null,
+      info: services.personas?.infoAvailable() ? infoLines(profile?.info) : [] } : null
+    return { expedition, route, point, person,
+      lines: contextLines({ route, planned, member, find, trail, access: near, expedition, worst, late: overdue(expedition) }) }
   }
-  function contextFor(key, expeditionId, position, known) {
+  function contextFor(key, expeditionId, position, known, userId) {
     if (!contexts.has(key)) {
       contexts.set(key, { loading: true })
-      buildContext(expeditionId, position, known)
+      buildContext(expeditionId, position, known, userId)
         .then(value => contexts.set(key, value), error => contexts.set(key, { error: error.message }))
         .then(() => disposed || render())
     }
     return contexts.get(key)
+  }
+  // Recalcula sin pasar por «cargando…»: el contexto anterior se ve hasta que llega el nuevo.
+  function refreshContext(key, ...args) {
+    buildContext(...args).then(value => { contexts.set(key, value); disposed || render() }, () => {})
   }
   function contextBox(context) {
     const box = el('section', '', { className: 'sos-contexto', ariaLabel: 'Contexto de la ruta en Senda' })
@@ -142,6 +168,10 @@ export function mountSosPanel(root, { L = globalThis.L, baseLayer, bounds, servi
     else if (context.error) box.append(el('p', `Contexto de Senda no disponible: ${context.error}`))
     else if (!context.lines.length) box.append(el('p', 'Sin ruta de Senda asociada.'))
     else box.append(el('p', 'Contexto de Senda', { className: 'sos-contexto-titulo' }), ...context.lines.map(line => el('p', line)))
+    if (context.person?.info.length) {
+      box.append(el('p', `Ficha para el rescate${context.person.name ? ` · ${context.person.name}` : ''}`, { className: 'sos-contexto-titulo' }),
+        ...context.person.info.map(line => el('p', line)))
+    }
     return box
   }
 
@@ -161,8 +191,9 @@ export function mountSosPanel(root, { L = globalThis.L, baseLayer, bounds, servi
         if (shared) mission = missions.merge([shared]).find(m => m.id === shared.id)
       }
       if (!mission) {
+        // La ficha médica no se copia a la misión: la misión queda después del rescate y la ficha deja de verse.
         mission = missions.save(missionFromAlert({ incident, expedition: context.expedition, route: context.route,
-          position: context.point, lines: context.lines }))
+          position: context.point, lines: context.lines, person: context.person, lead }))
         const vertices = context.route && context.point ? searchArea(context.point, context.route) : null
         if (vertices) mission = missions.saveSearchPlan(mission.id, { latitude: mission.latitude, longitude: mission.longitude, vertices, grid: 3 })
         try {
@@ -248,7 +279,7 @@ export function mountSosPanel(root, { L = globalThis.L, baseLayer, bounds, servi
           .bindTooltip(el('span', `${i.reason} · ${i.reporter?.display_name ?? 'Senderista'}`)).addTo(incidentLayer)
       }
       const open = i.status !== 'closed'
-      const context = open ? contextFor(i.id, i.expedition_id, i) : null
+      const context = open ? contextFor(i.id, i.expedition_id, i, undefined, i.user_id) : null
       const actions = el('div', '', { className: 'sos-acciones' })
       if (open && context) actions.append(...[missionButton(context, i)].filter(Boolean))
       if (i.status === 'sent') actions.append(el('button', 'Atender', { type: 'button', onclick: () => act(acknowledgeIncident, i.id) }))
@@ -272,6 +303,7 @@ export function mountSosPanel(root, { L = globalThis.L, baseLayer, bounds, servi
     services = loaded
     mountAccount($('sos-cuenta'), services.auth, async (user, profile) => {
       if (disposed) return
+      lead = user && profile?.role === 'rescuer' ? { id: user.id, name: profile.display_name ?? user.email } : null
       stopIncidents?.()
       stopIncidents = null
       clearInterval(pollTimer)
@@ -290,7 +322,7 @@ export function mountSosPanel(root, { L = globalThis.L, baseLayer, bounds, servi
       await refresh()
       await pollOverdue()
       pollTimer = setInterval(pollOverdue, OVERDUE_POLL_MS)
-    })
+    }, { compact: compactAccount })
   }, error => {
     if (!disposed) say(`El servicio de SOS no está disponible en este servidor (falta services/config.mjs o no hay conexión). ${error.message}`)
   })

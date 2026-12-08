@@ -88,3 +88,15 @@ test('progreso en la ruta y rumbo para volver', () => {
   assert.equal(compass(bearing([LON, LAT], [LON + 0.01, LAT - 0.01])), 'sureste')
   assert.deepEqual([createNavigation().update(at(LON, LAT)).backToRoute, createNavigation().getStatus().alongM], [null, null])
 })
+
+test('setRoute: cambia el sendero de referencia sin perder lo recorrido', () => {
+  const nav = createNavigation({ route })
+  const fix = (lon, lat, k) => ({ longitude: lon, latitude: lat, accuracy_m: 5, recorded_at: `2026-12-08T15:0${k}:00Z` })
+  for (let k = 0; k < 4; k++) nav.update(fix(-77.59, -9.005, k))   // ~1,1 km al este: alerta
+  assert.equal(nav.getStatus().deviation, 'alert')
+  nav.setRoute([[-77.59, -9.0], [-77.59, -9.01]])
+  assert.equal(nav.getStatus().deviation, 'none')
+  const s = nav.update(fix(-77.59, -9.006, 5))
+  assert.equal(s.deviation, 'none')
+  assert.ok(s.distanceM > 100 && Math.abs(s.alongM - 667) < 5, 'conserva la distancia y mide el avance en el nuevo sendero')
+})

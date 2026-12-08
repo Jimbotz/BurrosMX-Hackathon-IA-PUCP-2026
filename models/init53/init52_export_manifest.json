@@ -1,0 +1,88 @@
+{
+  "status": "EXPLORATORY_NOT_GATE_APPROVED",
+  "recipe": "residual_mixed_frequency",
+  "validation_rank": {
+    "recipe": "residual_mixed_frequency",
+    "mean_recent": 0.0004404916148679899,
+    "worst_recent": 0.00018319277168898248,
+    "p10_min": 1.692065333109856e-05,
+    "half_min": 7.454623265456117e-05,
+    "may_min": 0.000447729783864006,
+    "eligible": false
+  },
+  "validation_deltas": {
+    "6": 0.0006544824416058676,
+    "2": 0.000447729783864006,
+    "1": 0.0006977904580469974,
+    "0": 0.00018319277168898248
+  },
+  "gate": {
+    "mean_recent": 0.0005,
+    "worst_recent": 0.0002,
+    "p10_positive": true,
+    "half_min": -0.0001,
+    "may_nonnegative": true
+  },
+  "report_sha256": "5bd81c0890bf47e47a76b5c6a64a5febecdbcb75dee62fb2fbad404577b90ad8",
+  "input_hashes": {
+    "train": "f5120b7a7cf5661e8e4143a726f2d22d13905d11d878afb60c8ff5cd02444844",
+    "static": "0e181ff372a9a33fdbbcede81da6ddd2da8208f15b94594d78d3f10464852165",
+    "test": "97894492e5caae72e45b09f0d4d8bd87e03c12e5029f33d276b353870aa5c0bd",
+    "sample": "507d20c815b09f253b43696dc611312355672f1552d2b313e940b32f7f0ca6a7",
+    "champion": "5bb7f4ee4102ed258cbd0a89d599d188b74cb14432bfbd078f46370c664fa0bd",
+    "init52": "4d73205c0f9b63d56cf8c32f4ea1feaae1974e9b49743bfda1dba48d2233f9df",
+    "init51": "2fba74af4bda4a9cff6a1ff7ff90bef357a30d522c49280bb5530210694a4ff3",
+    "frequency47": "75aae94669e4a77d8f741d5ab52911da07c458d1cb99cb73f142b294cf8a9081"
+  },
+  "exporter_sha256": "5de1288d6222de1047e42226fe03b334d1436584d44bbe678f8ae031b4683719",
+  "cutoff": "2024070100",
+  "local_train_days": 123,
+  "spectral_train_rows": 2935,
+  "historical_local_prediction_max_diff": 0.0,
+  "weights_00_utc": [
+    0.25,
+    0.5,
+    0.5,
+    0.5
+  ],
+  "frequency_alpha": 0.05,
+  "rows": 646800,
+  "hours": 264,
+  "zero_utc_hours": 33,
+  "delta_rms": [
+    0.2757014427052573,
+    0.02721243547814286,
+    0.039885126560757385,
+    0.029620473525785465
+  ],
+  "delta_max": [
+    4.7609805471045235,
+    0.5432577634188647,
+    0.7886304055428819,
+    0.4337329901599407
+  ],
+  "ranges": {
+    "RH": [
+      0.03785232,
+      100.0
+    ],
+    "T": [
+      262.81104018,
+      300.04664526
+    ],
+    "U": [
+      -15.247965683408305,
+      17.098975455921458
+    ],
+    "V": [
+      -15.442378588197764,
+      9.85546034495579
+    ]
+  },
+  "files": {
+    "submission_init52_experimental.csv": "65a2fd31f8590eea5c777263598778a490377b7a872678890384b4c230eea33b",
+    "init52_local_full.npz": "7d98ae20475e3d2ad7390c5f2e1c2819b28ab1e2fbd3f81e031258409cf885be",
+    "frequency47_full_model.npz": "05a100d08959c8df177014b25c2188ce3bd0225ec18235b0abdce5953a4637a9"
+  },
+  "limitations": "Frozen report-informed recipe; reused folds, May mixed proxies, no independent holdout. Original validation gate failed. Test covariates used for inference only; no labels, tuning, or upload. Requires FUSION41 base for inference."
+}

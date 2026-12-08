@@ -1,0 +1,136 @@
+{
+  "status": "EXPLORATORY_NOT_GATE_APPROVED",
+  "recipe": "local_residual_ridge003",
+  "validation_rank": {
+    "recipe": "local_residual_ridge003",
+    "mean_recent": 0.0001966217269113111,
+    "worst_recent": 0.00018622442051105414,
+    "p10_min": 0.00014062904056327585,
+    "half_min": 0.00013771606161891992,
+    "may_min": 8.593011777471838e-05,
+    "eligible": false
+  },
+  "validation_rows": [
+    {
+      "fold": 6,
+      "reference": "INIT52_mixed_May_proxy",
+      "delta": 0.000148800678398,
+      "delta_vs_fusion41": 0.0008032831200038,
+      "p10": 0.0001033520563294,
+      "half_first": 0.0001079750920324,
+      "half_last": 0.0001875607236923,
+      "delta_RH": 2.348704831679598e-05,
+      "delta_T": 8.063988592280438e-05,
+      "delta_U": 2.1265473113818356e-05,
+      "delta_V": 2.3408271044601768e-05
+    },
+    {
+      "fold": 2,
+      "reference": "INIT52_mixed_May_proxy",
+      "delta": 8.593011777471838e-05,
+      "delta_vs_fusion41": 0.0005336599016387,
+      "p10": 5.485339957803239e-05,
+      "half_first": 0.0001367969662541,
+      "half_last": 3.025542498483237e-05,
+      "delta_RH": 2.8030452017150094e-05,
+      "delta_T": 3.678120433205747e-05,
+      "delta_U": 1.0794210190946852e-05,
+      "delta_V": 1.0324251234563963e-05
+    },
+    {
+      "fold": 1,
+      "reference": "INIT52_exact_June",
+      "delta": 0.000186224420511,
+      "delta_vs_fusion41": 0.0008840148785579,
+      "p10": 0.0001406290405632,
+      "half_first": 0.0001377160616189,
+      "half_last": 0.0002474499763223,
+      "delta_RH": 6.0548968536393655e-05,
+      "delta_T": 8.983114872666616e-05,
+      "delta_U": 2.170568151474684e-05,
+      "delta_V": 1.4138621733247513e-05
+    },
+    {
+      "fold": 0,
+      "reference": "INIT52_exact_June",
+      "delta": 0.0002070190333115,
+      "delta_vs_fusion41": 0.0003902118050004,
+      "p10": 0.0001505180262242,
+      "half_first": 0.0002645529677128,
+      "half_last": 0.000140199085563,
+      "delta_RH": 8.092143739889104e-05,
+      "delta_T": 8.625022969924878e-05,
+      "delta_U": 2.035358941302789e-05,
+      "delta_V": 1.949377680040032e-05
+    }
+  ],
+  "mean_cumulative_June_vs_fusion41": 0.00063711334177915,
+  "gate": {
+    "mean_recent": 0.0005,
+    "worst_recent": 0.0002,
+    "p10_positive": true,
+    "half_min": -0.0001,
+    "may_nonnegative": true
+  },
+  "report_sha256": "ecad183cd22fd244cae9345aab4dafa1fd2e5ab3241b4a28a0ebb2597b775712",
+  "source_sha256": "5fd6cc53f5ae35c323356b547b1dc6e2f878dc75169e57b7021866a62064bd73",
+  "exporter_sha256": "07a498d92a3820db8589a88c6747f7084fd5dc496ae1e987dca5e93c111f3175",
+  "input_hashes": {
+    "train": "f5120b7a7cf5661e8e4143a726f2d22d13905d11d878afb60c8ff5cd02444844",
+    "static": "0e181ff372a9a33fdbbcede81da6ddd2da8208f15b94594d78d3f10464852165",
+    "test": "97894492e5caae72e45b09f0d4d8bd87e03c12e5029f33d276b353870aa5c0bd",
+    "sample": "507d20c815b09f253b43696dc611312355672f1552d2b313e940b32f7f0ca6a7",
+    "champion": "5bb7f4ee4102ed258cbd0a89d599d188b74cb14432bfbd078f46370c664fa0bd",
+    "init52": "65a2fd31f8590eea5c777263598778a490377b7a872678890384b4c230eea33b"
+  },
+  "cutoff": "2024070100",
+  "train_days": 123,
+  "ridge": 0.03,
+  "weights_00_utc": [
+    0.25,
+    0.75,
+    0.75,
+    0.75
+  ],
+  "frequency_alpha": 0.05,
+  "historical_prediction_max_diff": 0.0,
+  "init52_reconstruction_max_diff": 5.000003966415534e-09,
+  "rows": 646800,
+  "hours": 264,
+  "modified_hours": 33,
+  "delta_rms_vs_init52": [
+    0.16962498622020988,
+    0.028472086171856273,
+    0.03142482550808216,
+    0.02210910400027405
+  ],
+  "delta_max_vs_init52": [
+    4.631316119999994,
+    0.4653609799999572,
+    0.5270730999999999,
+    0.42687554
+  ],
+  "ranges": {
+    "RH": [
+      0.03785232,
+      100.0
+    ],
+    "T": [
+      262.81104018,
+      300.04664526
+    ],
+    "U": [
+      -15.24796568,
+      17.09897546
+    ],
+    "V": [
+      -15.44237859,
+      9.85546034
+    ]
+  },
+  "files": {
+    "submission_init53_experimental.csv": "02f045c337e87d4d0f44c77741f9b72560f8f61cafe1d3f00ab1bce7058b88bb",
+    "init53_local_full.npz": "20caf4edf8364374e061a3caa992557973f511314e98c77d7caaecd10144156d"
+  },
+  "limitations": "Incremental gate failed; cumulative bootstrap not evaluated; reused folds; early historical proxies negative, May mixed proxies. Historical labels only; test covariates used for inference only. Nonzero UTC rows exactly INIT52; requires FUSION41 base and frozen FREQUENCY47 for arbitrary new inputs."
+}

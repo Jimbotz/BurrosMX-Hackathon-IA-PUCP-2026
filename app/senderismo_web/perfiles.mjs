@@ -32,6 +32,10 @@ export function renderProfiles(container) {
       </div>
     </section>
 
+    <a class="ag-model-info" href="#cuenta">
+      <span>Una sola cuenta para las dos: senderista o rescatista</span>
+      <span class="ag-model-link">Tu cuenta →</span>
+    </a>
     <a class="ag-model-info" href="#modelo">
       <div class="ag-resolution">
         <div><strong>27 km</strong><span>GFS global</span></div>

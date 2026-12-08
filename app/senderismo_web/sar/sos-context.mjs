@@ -14,6 +14,8 @@ const time = new Intl.DateTimeFormat('es-PE', { hour: '2-digit', minute: '2-digi
 const number = new Intl.NumberFormat('es-PE', { maximumFractionDigits: 1 })
 const distance = m => m < 1000 ? `${Math.round(m / 10) * 10} m` : `${number.format(m / 1000)} km`
 const PACE = { rapido: 'rápido', normal: 'normal', tranquilo: 'tranquilo' }
+const name = route => route ? `${route.name}${route.wayName ? ` · ${route.wayName}` : ''}` : 'ruta desconocida'
+const STATUS = { approach: 'camino al inicio', on_planned: 'en la ruta elegida', on_other: 'otra ruta', off_trail: 'fuera de los senderos' }
 
 const cumulative = track => track.reduce((acc, point, i) => [...acc, i ? acc[i - 1] + metresBetween(track[i - 1], point) : 0], [])
 
@@ -63,10 +65,36 @@ export function worstStretch(data, now = Date.now(), hours = 12) {
   return worst
 }
 
-// Líneas de contexto para el panel y para la descripción de la misión.
-export function contextLines({ route, trail, access, expedition, worst, late }) {
+// Sendero en el que hay que buscar: el que informa el teléfono (la persona pudo tomar otro) o, si todavía va camino al
+// inicio o no hay dato, el que eligió al empezar. find(id) → ruta o null.
+export function searchRoute(member, planned, find) {
+  const real = member?.route_status && member.route_status !== 'approach' ? find(member.current_route_id) : null
+  return real ?? planned ?? null
+}
+
+// Qué ruta eligió y por cuál va según el teléfono (expedition_members.route_status), con sus últimos cambios.
+export function routeLines(member, planned, find) {
+  if (!member?.route_status) return []
+  const since = member.route_status_since ? ` desde las ${time.format(new Date(member.route_status_since))}` : ''
+  const current = find(member.current_route_id)
+  const lines = [{
+    approach: `Aún no llega al sendero (camino al inicio)${since}`,
+    on_planned: `Va por la ruta que eligió${since}`,
+    on_other: `Tomó otra ruta${since}: ${name(current)}. Había elegido ${planned ? name(planned) : 'ninguna'}`,
+    off_trail: `Fuera de los senderos conocidos${since}. Último sendero: ${name(current)}`,
+  }[member.route_status]]
+  const log = (member.route_log ?? []).slice(-4)
+  if (log.length > 1) {
+    lines.push(`Cambios: ${log.map(e => `${time.format(new Date(e.t))} ${STATUS[e.status] ?? e.status}${e.status === 'on_other' ? ` (${name(find(e.route))})` : ''}`).join(' → ')}`)
+  }
+  return lines
+}
+
+// Líneas de contexto para el panel y para la descripción de la misión. route: el sendero real (searchRoute).
+export function contextLines({ route, trail, access, expedition, worst, late, member = null, planned = route, find = () => null }) {
   const lines = []
-  if (route) lines.push(`Ruta: ${route.name}${route.wayName ? ` · ${route.wayName}` : ''}`)
+  if (route) lines.push(`Ruta: ${name(route)}`)
+  lines.push(...routeLines(member, planned, find))
   if (trail) {
     lines.push(`Posición: km ${number.format(trail.alongM / 1000)} de ${number.format(trail.totalM / 1000)} · ${trail.onTrail
       ? 'en el sendero' : `a ${distance(trail.offM)} del sendero (queda al ${trail.towards})`}`)
@@ -104,17 +132,39 @@ export function searchArea(point, route) {
   return vertices.every(inRegion) ? vertices : null
 }
 
+// Nombre por defecto de una misión: a quién se busca, en qué ruta y quién la lleva.
+export function missionTitle({ person = null, route = null, lead = null }) {
+  return `${person || 'Persona sin identificar'} · ${route?.name ?? 'sin ruta'} · a cargo de ${lead || 'sin asignar'}`.slice(0, 100)
+}
+
+// Ficha para el rescate (emergency_info) en líneas para el panel y la misión. info null: no la llenó o no se ve.
+const EXPERIENCE = { first: 'primera vez en montaña', some: 'algunas salidas', experienced: 'con experiencia en montaña' }
+export function infoLines(info) {
+  if (!info) return ['Sin ficha para el rescate.']
+  const contact = [info.emergency_contact_name, info.emergency_contact_phone].filter(Boolean).join(', ')
+  return [
+    info.phone && `Teléfono: ${info.phone}`,
+    contact && `Contacto de emergencia: ${contact}`,
+    [info.blood_type && `Sangre ${info.blood_type}`, EXPERIENCE[info.experience]].filter(Boolean).join(' · '),
+    info.medical_notes && `Salud: ${info.medical_notes}`,
+  ].filter(Boolean)
+}
+
 // Misión precargada desde un SOS (incident) o desde una excursión vencida (sin incident).
-export function missionFromAlert({ incident = null, expedition = null, route = null, position = null, lines = [], now = new Date() }) {
-  const title = `${incident ? 'SOS' : 'Excursión vencida'} · ${route?.name ?? 'sin ruta'} · ${time.format(now)}`
+// person: { id, name } de quien se busca; lead: { id, name } del rescatista que la crea y la lleva.
+export function missionFromAlert({ incident = null, expedition = null, route = null, position = null, lines = [],
+  person = null, lead = null }) {
+  const title = missionTitle({ person: person?.name, route, lead: lead?.name })
   const head = incident ? `Motivo: ${incident.reason}.` : 'La excursión no volvió a tiempo y no pidió ayuda.'
   return {
-    title: title.slice(0, 100),
+    title,
     type: incident ? REASON_TYPE[incident.reason] ?? 'other' : 'missing',
     status: 'active',
     description: [head, ...lines.filter(line => !line.startsWith('Ruta:'))].join(' ').slice(0, 500),
     latitude: position?.[1] ?? null, longitude: position?.[0] ?? null,
     incident_id: incident?.id ?? null, expedition_id: expedition?.id ?? incident?.expedition_id ?? null,
-    route_id: route?.id ?? expedition?.route_id ?? null
+    route_id: route?.id ?? expedition?.route_id ?? null,
+    subject_user_id: person?.id ?? incident?.user_id ?? expedition?.owner_id ?? null, subject_name: person?.name ?? null,
+    assigned_to: lead?.id ?? null, assigned_name: lead?.name ?? null
   }
 }

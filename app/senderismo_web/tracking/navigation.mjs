@@ -50,9 +50,13 @@ const pointOf = position => [position.longitude, position.latitude]
 export function createNavigation({ route = null, ...overrides } = {}) {
   const options = { ...NAV_DEFAULTS, ...overrides }
   // Distancia acumulada hasta cada vértice, para saber cuánto de la ruta se ha recorrido.
-  const cumulative = [0]
-  for (let i = 1; i < (route?.length ?? 0); i++) cumulative.push(cumulative[i - 1] + metres(route[i - 1], route[i]))
-  const routeLengthM = route ? cumulative.at(-1) : null
+  let cumulative, routeLengthM
+  const measure = () => {
+    cumulative = [0]
+    for (let i = 1; i < (route?.length ?? 0); i++) cumulative.push(cumulative[i - 1] + metres(route[i - 1], route[i]))
+    routeLengthM = route ? cumulative.at(-1) : null
+  }
+  measure()
 
   const segments = [[]]
   let distanceM = 0, elapsedS = 0, warnStreak = 0, alertStreak = 0, okStreak = 0
@@ -106,6 +110,16 @@ export function createNavigation({ route = null, ...overrides } = {}) {
         backToRoute: { distanceM: offRouteM, bearingDeg: bearing(here, nearest.point), point: nearest.point },
       }
       return status
+    },
+
+    // Compara desde ahora con otro sendero (la persona tomó otra ruta): conserva el recorrido y quita el aviso.
+    setRoute(next) {
+      route = next
+      measure()
+      warnStreak = alertStreak = okStreak = 0
+      deviation = 'none'
+      deviatedSince = null
+      status = { ...status, offRouteM: null, deviation, deviatedSince, routeLengthM, alongM: null, remainingM: null, backToRoute: null }
     },
 
     // Llamar al reanudar tras una pausa: el tramo pausado no suma distancia ni tiempo.

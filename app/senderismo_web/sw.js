@@ -1,4 +1,4 @@
-const CACHE = 'senda-andesguard-fusion-v11'
+const CACHE = 'senda-andesguard-fusion-v17'
 
 const STATIC = [
   './',
@@ -6,6 +6,10 @@ const STATIC = [
   'estilos.css',
   'app.js',
   'plan.mjs',
+  'api.mjs',
+  'comparador.mjs',
+  'clima.mjs',
+  'cuenta.mjs',
   'rutas.json',
   'acceso.json',
   'acceso.mjs',
@@ -51,6 +55,8 @@ const STATIC = [
   'tracking/sar-prueba.html',
   'tracking/gps.mjs',
   'tracking/navigation.mjs',
+  'tracking/ruta-real.mjs',
+  'tracking/seguimiento.mjs',
   'tracking/offline.mjs',
   'tracking/tracking-ui.mjs',
   'tracking/sos-panel.mjs',
@@ -59,6 +65,7 @@ const STATIC = [
   'sar/mission-sync.mjs',
   'services/cargar.mjs',
   'services/missions.mjs',
+  'services/personas.mjs',
   'tracking/sos-panel.css',
   'tracking/seguimiento.css',
   'services/auth.mjs',

@@ -1,8 +1,11 @@
 import { compareDepartures } from './plan.mjs'
 import { fetchForecast, heading, mountExplorer, mountModelEvidence, mountRanking, mountTodayPick, optionsFor, showChain, sourceField } from './secciones.mjs'
 import { downloadGpx, roundTrip } from './trazado.mjs'
-import { composerMarkup, mountComposer } from './combinar.mjs'
+import { composerMarkup, mountComposer, palette } from './combinar.mjs'
 import { renderProfiles } from './perfiles.mjs'
+import { mountComparator } from './comparador.mjs'
+import { mountWeather } from './clima.mjs'
+import { apiBase, apiUrl, setApiBase } from './api.mjs'
 import { renderSarHome, renderSarMissions, renderSarMore, renderSarSos } from './sar/index.mjs'
 import { isSarPage, createHashGuard } from './sar/navigation.mjs'
 import { mountSearchMap } from './sar/search-map.mjs'
@@ -10,7 +13,10 @@ import { mountOperationalWindows } from './sar/operational-windows-ui.mjs'
 import { mountEquipment } from './sar/equipment-ui.mjs'
 import { mountSarReport } from './sar/report-ui.mjs'
 import { createMissionStore } from './sar/mission-store.mjs'
-import { accessBanner, accessChip, accessLine, closedSection, dur, mountAccess, walkTimes } from './acceso.mjs'
+import { accessBanner, accessChip, accessLine, accessRoads, closedSection, dur, mountAccess, walkTimes } from './acceso.mjs'
+import { mountTracking, onTrackingChange, trackingActive } from './tracking/seguimiento.mjs'
+import { mountCuenta, mountLogin } from './cuenta.mjs'
+import { loadServices } from './services/cargar.mjs'
 let disposeSarMap
 let access = { rutas: {} }
 let roads = { rutas: {} }  // caminos.json: trazado por carretera de cada tramo de ida
@@ -21,7 +27,21 @@ const isClosed = route => accessOf(route)?.estado === 'cerrada'
 const verifiedLabel = () => access.verificado
   ? new Intl.DateTimeFormat('es-PE', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }).format(new Date(access.verificado)) : ''
 // En celular, la cabecera con la cordillera solo se ve en Inicio y en perfiles; las pantallas internas usan su propia barra.
-const COMPACT = ['ruta', 'planificador', 'combinar', 'informe', 'rutas', 'guardadas', 'expediciones', 'ventanas', 'meteo', 'comparar', 'modelo', 'mas']
+const COMPACT = ['ruta', 'planificador', 'combinar', 'informe', 'rutas', 'guardadas', 'expediciones', 'ventanas', 'clima', 'meteo', 'comparar', 'modelo', 'mas', 'seguimiento', 'cuenta']
+// #cuenta es de las dos secciones: se ve con la barra de la última que se usó.
+let section = 'senda'
+// Iniciar sesión es obligatorio: sin sesión solo se ve la pantalla de entrada, y al entrar o salir se vuelve a dibujar.
+// Sin servidor configurado (sin services/config.mjs) la app funciona sin cuentas, como antes.
+let signedIn = null, accountServices = null
+const sessionReady = loadServices().then(async loaded => {
+  accountServices = Object.assign({}, ...Object.values(loaded))
+  signedIn = Boolean(await loaded.auth.currentUser())
+  loaded.auth.onAuthChange(user => {
+    if (Boolean(user) === signedIn) return
+    signedIn = Boolean(user)
+    navigate(true)
+  })
+}, () => { signedIn = true })
 const sarHashGuard = createHashGuard(location.hash)
 
 const main = document.querySelector('main')
@@ -48,6 +68,8 @@ const times = new Intl.DateTimeFormat(locale, {
 })
 const icon = name => `<svg class="icon" aria-hidden="true"><use href="#i-${name}"/></svg>`
 const labelDay = day => days.format(new Date(`${day}T12:00:00-05:00`))
+const shortDays = new Intl.DateTimeFormat(locale, { weekday: 'short', day: 'numeric', timeZone: 'America/Lima' })
+const chipDay = day => shortDays.format(new Date(`${day}T12:00:00-05:00`))
 const km = value => `${number.format(value)} km`
 const height = value => `${number.format(value)} m`
 const duration = mins => `${Math.floor(mins / 60)} h${mins % 60 ? ` ${mins % 60} min` : ''}`
@@ -63,6 +85,8 @@ let rankingRequest
 let forecast
 let schedule = {}
 let saved = new Set()
+let plan = []  // etapas del plan en Planear: las mismas de Combinar (senda:etapas)
+let chosen  // destino elegido en Planear (undefined: ninguno todavía)
 try {
   saved = new Set(JSON.parse(localStorage.getItem('senda:rutas')) || [])
 } catch {
@@ -144,7 +168,7 @@ function home() {
   mountTodayPick(main.querySelector('#today-pick'), openDestinations(), request.signal)
 }
 
-function detail(route, planning, regional) {
+function detail(route) {
   const variants = variantsOf(route)
   const info = accessOf(route)
   const closed = isClosed(route)
@@ -154,13 +178,11 @@ function detail(route, planning, regional) {
     <button class="button secondary" data-action="rank-destination">Comparar con el modelo ${icon('arrow')}</button>
     <div id="rank-destination" hidden>${sourceField('destino-fuente')}<p role="status" class="weather-status"></p><div data-ranking></div></div>` : ''
   main.innerHTML = `<div class="route-view">
-    ${planning ? `<p class="eyebrow planning-label">Planificador de rutas</p><div class="planning-tools"><div class="field route-picker">
-      <label for="plan-destino">Destino</label><select id="plan-destino">${optionsFor(destinations(), route.areaId)}</select></div>
-      <a class="button secondary" href="#combinar/${route.id}">${icon('route')} Combinar rutas</a></div>` : `<div class="app-bar">
+    <div class="app-bar">
         <a class="icon-button" href="#rutas" aria-label="Volver a todas las rutas">${icon('back')}</a>
         <span class="app-bar-title" aria-hidden="true">${route.name}</span>
         <button class="icon-button save-button" aria-pressed="${saved.has(route.id)}" data-action="save" aria-label="Guardar ruta">${icon('bookmark')}</button>
-      </div><a class="back-link" href="#rutas">${icon('back')} Todas las rutas</a>`}
+      </div><a class="back-link" href="#rutas">${icon('back')} Todas las rutas</a>
     <header class="route-heading">
       <div><p class="eyebrow">${icon('pin')} ${route.area}</p>
         <div class="route-title"><h1 id="page-title" tabindex="-1">${route.name}</h1>
@@ -170,7 +192,7 @@ function detail(route, planning, regional) {
     </header>
     ${accessBanner(info)}
     <div class="route-layout">
-      <section class="map-panel panel" aria-labelledby="map-title" data-regional="${regional}">
+      <section class="map-panel panel" aria-labelledby="map-title">
         <div class="panel-header">
           <div><h2 id="map-title">Mapa del sendero</h2></div>
           <div class="map-tools">
@@ -214,18 +236,14 @@ function detail(route, planning, regional) {
         </button>
         ${closed ? `<button class="button secondary track-cta" disabled>${icon('target')} Seguir con GPS y SOS</button>
           <p class="metric-note closed-note">Desactivados mientras la ruta esté cerrada.</p>`
-          : `<a class="button secondary track-cta" href="tracking/prueba.html#${route.id}">${icon('target')} Seguir con GPS y SOS</a>`}
+          : `<a class="button secondary track-cta" href="#seguimiento/${route.id}">${icon('target')} Seguir con GPS y SOS</a>`}
         ${info ? '' : `<a class="official" href="${route.official}" target="_blank" rel="noopener">Consultar acceso al sendero ${icon('up')}</a>`}
       </section>
     </div>
-    ${!planning && compareVariants && !closed ? `<section id="destino-opciones" class="panel sectional-panel" aria-labelledby="destino-title">
+    ${compareVariants && !closed ? `<section id="destino-opciones" class="panel sectional-panel" aria-labelledby="destino-title">
       <h2 id="destino-title">¿Qué trazado conviene hoy?</h2>${compareVariants}</section>` : ''}
     ${!info ? '' : closed ? closedSection(info, verifiedLabel()) : '<section class="panel access" data-access aria-labelledby="access-title"></section>'}
-    ${planning ? `<section id="destino-opciones" class="panel sectional-panel" aria-labelledby="destino-title">
-      <h2 id="destino-title">Alternativas hacia el mismo destino</h2>
-      ${compareVariants ||
-        '<p>Hay un solo trazado verificado hasta este destino. Puedes comparar los demás destinos en Ventanas.</p><a class="button secondary" href="#ventanas">Comparar destinos</a>'}
-    </section>` : `<a class="button secondary planner-link" href="#planificador/${route.id}">${icon('route')} Combinar con otras rutas</a>`}
+    <a class="button secondary planner-link" href="#planificador/${route.id}">${icon('route')} Combinar con otras rutas</a>
     <details class="profile-section panel">
       <summary><span>${icon('up')} Perfil de elevación</span><span class="summary-end">${height(route.highest)} máx. ${icon('down')}</span></summary>
       <div class="profile-body">${elevation(route)}</div>
@@ -299,9 +317,10 @@ function drawMap(route, target = 'mapa', interactive = true) {
   return surface
 }
 
+// Centrar viaja desde la vista actual (no recarga el mapa ni hace saltar los pines).
 function centerMap() {
-  if (mapMode === '3d' && terrain) terrain.reset()
-  else map?.fitBounds(selected.track.map(([lon, lat]) => [lat, lon]), { padding: [46, 44], animate: false })
+  if (mapMode === '3d' && terrain) terrain.reset(true)
+  else map?.fitBounds(selected.track.map(([lon, lat]) => [lat, lon]), { padding: [46, 44] })
 }
 
 async function switchMap(mode) {
@@ -331,7 +350,6 @@ async function switchMap(mode) {
   try {
     const { openTerrain } = await import('./terreno.mjs')
     const instance = await openTerrain(canvas, route, [...routes.values()], {
-      region: main.querySelector('[data-regional]').dataset.regional === 'true',
       onPanDetail: () => { panel.querySelector('[data-map-imagery]').textContent = 'Sentinel-2 · INPE' }
     })
     if (!canvas.isConnected || selected !== route) {
@@ -383,6 +401,120 @@ function profilePoint(input) {
   if (mark) mark.setLatLng([lat, lon])
   else mark = L.circleMarker([lat, lon], { radius: 7, color: '#fff', weight: 3, fillColor: '#8f4219', fillOpacity: 1 }).addTo(map)
   if (!map.getBounds().contains([lat, lon])) map.panTo([lat, lon], { animate: false })
+}
+
+// Planear: el mapa primero. Tocar una etiqueta, un sendero o un botón de la lista elige el destino sin recargar el mapa;
+// debajo aparecen sus datos, la mejor hora para salir según el modelo y el plan de varias caminatas.
+function loadPlan() {
+  try {
+    const prior = JSON.parse(localStorage.getItem('senda:etapas') || '[]')
+    plan = Array.isArray(prior) ? prior.filter(id => routes.has(id)) : []
+  } catch {
+    plan = []
+  }
+}
+
+const planTracks = () => plan.map((id, i) => ({ track: routes.get(id).track, color: palette[i % palette.length] }))
+
+function savePlan() {
+  try { localStorage.setItem('senda:etapas', JSON.stringify(plan)) } catch { /* El plan dura la sesión. */ }
+  renderStages()
+  terrain?.setTracks(planTracks())
+}
+
+function renderStages() {
+  const box = main.querySelector('[data-stages]')
+  if (!box) return
+  const total = plan.reduce((sum, id) => sum + routes.get(id).distance, 0)
+  box.innerHTML = plan.length ? `<ol class="stage-list">${plan.map((id, i) => {
+    const route = routes.get(id)
+    return `<li><span class="stage-color" style="--stage:${palette[i % palette.length]}"></span>
+      <button type="button" class="stage-name" data-pick="${route.id}">${route.name}${route.id !== route.areaId ? ` · ${route.wayName}` : ''}
+        <small>${km(route.distance)} ida y vuelta · ${route.difficulty}</small></button>
+      <button type="button" class="icon-button" data-action="remove-stage" data-index="${i}" aria-label="Quitar ${route.name} del plan">×</button></li>`
+  }).join('')}</ol>
+    <p class="metric-note">${plan.length} ${plan.length === 1 ? 'etapa' : 'etapas'} · ${km(total)} de caminata${plan.length > 1 ? ' · traslados aparte' : ''}</p>
+    <div class="plan-actions"><button class="button secondary" data-action="export-plan">${icon('download')} GPX del plan</button>
+      <a class="button secondary" href="#combinar/${plan[0]}">${icon('route')} Trazar por senderos</a></div>`
+    : '<p class="plan-empty">Toca «Agregar al plan» para juntar varias caminatas. El plan queda guardado en este teléfono.</p>'
+}
+
+function pick(route, fly = true) {
+  const card = main.querySelector('#plan-pick')
+  if (!card) return
+  main.querySelectorAll('.plan-chips [data-pick]').forEach(chip => chip.setAttribute('aria-pressed', String(chip.dataset.pick === route?.areaId)))
+  chosen = route
+  if (!route) {
+    card.innerHTML = `<p class="plan-empty">${icon('pin')} Toca un destino en el mapa o en la lista para ver su clima y armar tu plan.</p>`
+    return
+  }
+  request?.abort()
+  rankingRequest?.abort()
+  selected = route
+  lastRoute = route.id
+  history.replaceState(history.state, '', `#planificador/${route.id}`)
+  sarHashGuard.accept(location.hash)
+  if (fly) terrain?.select(route)
+  const closed = isClosed(route), variants = variantsOf(route)
+  card.innerHTML = `<p class="eyebrow">${icon('pin')} ${route.area}</p>
+    <div class="summary-top"><h2 id="pick-title">${route.name}</h2><span class="difficulty">${route.difficulty}</span></div>
+    ${variants.length > 1 ? `<div class="segmented" role="group" aria-label="Trazado">${variants.map(item =>
+      `<button type="button" data-pick="${item.id}" aria-pressed="${item.id === route.id}">${item.wayName}</button>`).join('')}</div>` : ''}
+    ${metrics(route)}
+    ${accessLine(accessOf(route))}
+    <div class="plan-actions">
+      <button class="button primary" data-action="add-stage"${closed ? ' disabled' : ''}>${plan.includes(route.id) ? `${icon('check')} En tu plan` : '+ Agregar al plan'}</button>
+      <a class="button secondary" href="#ruta/${route.id}">Ficha y cómo llegar ${icon('arrow')}</a>
+    </div>
+    ${closed ? '<p class="metric-note closed-note">Ruta cerrada: no se calcula la hora de salida.</p>' : `<div class="plan-weather">
+      <h3 id="weather-title" tabindex="-1">${icon('cloud')} Mejor hora para salir</h3>${sourceField('mode')}
+      <div id="weather-status" role="status" class="weather-status"></div><div id="weather-result"></div></div>`}`
+  if (!closed) loadWeather()
+}
+
+async function openPlanMap(route) {
+  const canvas = main.querySelector('#plan-map'), panel = canvas.parentElement
+  const all = [...routes.values()]
+  try {
+    const { openTerrain, openFlat } = await import('./terreno.mjs')
+    const roadLines = accessRoads(access.rutas, roads.rutas)
+    const instance = await openTerrain(canvas, route, all, { region: !route, roads: roadLines, onPick: id => pick(routes.get(id)) })
+      .catch(() => openFlat(canvas, all, undefined, roadLines))
+    if (!canvas.isConnected) {
+      instance?.dispose()
+      return
+    }
+    terrain = instance
+    terrain.setTracks(planTracks())
+    if (chosen !== route) terrain.select(chosen)  // si eligieron en la lista mientras cargaba
+    panel.querySelector('.terrain-status').hidden = true
+  } catch {
+    if (canvas.isConnected) panel.querySelector('.terrain-status').textContent = 'El mapa no está disponible. Elige el destino en la lista.'
+  }
+}
+
+function planner(route) {
+  loadPlan()
+  main.innerHTML = `${heading('Planear', 'Toca un destino en el mapa para ver su clima y armar tu plan.')}
+    <section class="panel plan-map" aria-label="Mapa de destinos">
+      <div class="terrain-panel plan-terrain">
+        <div id="plan-map" role="region" aria-label="Mapa 3D de los destinos. Toca una etiqueta o un sendero para elegirlo."></div>
+        <p class="terrain-status" role="status">Cargando el mapa…</p>
+        <div class="terrain-actions" role="group" aria-label="Controles del mapa">
+          <button data-action="zoom-in" aria-label="Acercar">+</button><button data-action="zoom-out" aria-label="Alejar">−</button>
+          <button data-action="view-region" aria-label="Ver todos los destinos">${icon('map')}</button>
+        </div>
+        <p class="map-attribution"><a href="creditos.html#satelite">Copernicus Sentinel-2 y DEM</a> · <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap</a></p>
+      </div>
+      <p class="plan-legend"><span><i class="key-road"></i>Carretera desde Huaraz</span><span><i class="key-walk"></i>A pie hasta el inicio</span></p>
+      <div class="chip-row plan-chips" role="group" aria-label="Destinos">${destinations().map(item =>
+        `<button type="button" data-pick="${item.id}" aria-pressed="false">${item.name}${isClosed(item) ? ' · cerrada' : ''}</button>`).join('')}</div>
+    </section>
+    <section class="panel plan-pick" id="plan-pick" aria-live="polite"></section>
+    <section class="panel plan-stages" aria-labelledby="stages-title"><h2 id="stages-title">Tu plan</h2><div data-stages></div></section>`
+  renderStages()
+  pick(route, false)
+  openPlanMap(route)
 }
 
 function compose(routeId) {
@@ -442,12 +574,15 @@ function renderWeather() {
   schedule.hour = current?.hour
   document.querySelector('#weather-result').innerHTML = `
     <div class="schedule-controls">
-      <label for="day">Día en Perú<select id="day">${dateOptions.map(date => `<option value="${date}"${date === schedule.date ? ' selected' : ''}>${labelDay(date)}</option>`).join('')}</select></label>
-      <label for="pace">Ritmo estimado<select id="pace">
-        ${[['.85', 'Ágil'], ['1', 'Habitual'], ['1.3', 'Pausado']].map(([value, name]) => `<option value="${value}"${value === schedule.pace ? ' selected' : ''}>${name}</option>`).join('')}
-      </select></label>
-      ${current ? `<label for="departure">Hora de salida<select id="departure">${options.map(option => `
-        <option value="${option.hour}"${option === current ? ' selected' : ''}>${option.hour.slice(11, 16)}${option === best ? ' · menor exposición' : ''}</option>`).join('')}</select></label>` : ''}
+      <p class="access-label" id="day-label">Día en Perú</p>
+      <div class="chip-row" role="group" aria-labelledby="day-label">${dateOptions.map(date =>
+        `<button type="button" data-schedule="date" data-value="${date}" aria-pressed="${date === schedule.date}" aria-label="${labelDay(date)}">${chipDay(date)}</button>`).join('')}</div>
+      <p class="access-label" id="pace-label">Ritmo</p>
+      <div class="segmented" role="group" aria-labelledby="pace-label">${[['.85', 'Ágil', 'casi sin parar'], ['1', 'Habitual', 'con pausas'], ['1.3', 'Pausado', 'primera vez']].map(([value, name, note]) =>
+        `<button type="button" data-schedule="pace" data-value="${value}" aria-pressed="${value === schedule.pace}">${name}<small>${note}</small></button>`).join('')}</div>
+      ${current ? `<p class="access-label" id="hour-label">Hora de salida</p>
+      <div class="chip-row departures" role="group" aria-labelledby="hour-label">${options.map(option =>
+        `<button type="button" data-schedule="hour" data-value="${option.hour}" aria-pressed="${option === current}">${option.hour.slice(11, 16)}${option === best ? '<small>mejor</small>' : ''}</button>`).join('')}</div>` : ''}
     </div>
     ${current ? report(current, best, minutes, gfsBest) : '<p>No hay salidas de ida y vuelta en el horario de comparación para este día y ritmo.</p>'}
     <p class="small-note">Se comparan salidas desde las 06:00 con regreso hasta las 17:00. El índice pondera el frío y el viento previstos en el recorrido. Consulta lluvia, rayos, ráfagas y el estado del sendero antes de salir.</p>
@@ -514,19 +649,45 @@ function expedition(route, params) {
 }
 
 const sections = [
+  ['ventanas', 'Ventanas de salida', 'La caminata con menos frío y viento', 'clock'],
   ['modelo', 'Nuestro modelo y los datos', 'Del GFS de 27 km a 3 km con los datos del hackathon', 'info'],
   ['meteo', 'Explorador meteo', 'Clima en cada punto de la ruta', 'cloud'],
-  ['comparar', 'GFS vs. modelo', '27 km frente a 3 km', 'layers'],
+  ['comparar', 'GFS y modelo lado a lado', 'Incluye INIT53, el modelo enviado a Kaggle', 'layers'],
   ['expediciones', 'Expediciones', 'Tus rutas guardadas', 'bookmark'],
 ]
 
 function more() {
   main.innerHTML = `${heading('Más secciones')}
     <div class="section-links">
-    <a href="tracking/prueba.html" class="panel"><span class="section-link-icon">${icon('target')}</span>
-    <div><h2>Seguimiento GPS</h2><p>Avisos de desvío y SOS</p></div>${icon('arrow')}</a>${sections.map(([id, name, copy, symbol]) => `
+    <a href="#cuenta" class="panel"><span class="section-link-icon">${icon('user')}</span>
+    <div><h2>Tu cuenta</h2><p>Sesión, nombre y ficha para el rescate</p></div>${icon('arrow')}</a>${sections.map(([id, name, copy, symbol]) => `
     <a href="#${id}" class="panel"><span class="section-link-icon">${icon(symbol)}</span>
-    <div><h2>${name}</h2><p>${copy}</p></div>${icon('arrow')}</a>`).join('')}</div>`
+    <div><h2>${name}</h2><p>${copy}</p></div>${icon('arrow')}</a>`).join('')}</div>
+    <details class="panel sectional-panel api-settings"${apiBase() ? ' open' : ''}><summary>Servidor de pronóstico</summary>
+      <form id="api-form"><p class="small-note">En la web es este mismo servidor. En Android, la dirección del servidor que ejecuta el modelo (HTTPS, o http://127.0.0.1:8000 con <code>adb reverse tcp:8000 tcp:8000</code>).</p>
+      <div class="field"><label for="api-base">Dirección</label><input id="api-base" type="url" inputmode="url" placeholder="Este mismo servidor" value="${apiBase()}"></div>
+      <div class="hero-actions"><button class="button primary">Guardar y probar</button><button type="button" class="button secondary" id="api-reset">Predeterminada</button></div>
+      <p role="status" class="weather-status"></p></form></details>`
+  const form = main.querySelector('#api-form'), status = form.querySelector('[role=status]'), input = form.querySelector('#api-base')
+  const check = async () => {
+    status.textContent = 'Probando la conexión…'
+    try {
+      const data = await fetch(apiUrl('api/meteo/status'), { cache: 'no-store' }).then(response => response.json())
+      status.textContent = `Conectado. Modelo en vivo: ${data.model?.name ?? '?'}${data.model?.status ? ` (${data.model.status})` : ''}.`
+    } catch {
+      status.textContent = `Sin respuesta de ${apiBase() || 'este servidor'}.`
+    }
+  }
+  form.addEventListener('submit', event => {
+    event.preventDefault()
+    try {
+      input.value = setApiBase(input.value)
+      check()
+    } catch (error) {
+      status.textContent = error.message
+    }
+  })
+  form.querySelector('#api-reset').addEventListener('click', () => { setApiBase(''); input.value = apiBase(); check() })
 }
 
 function model() {
@@ -548,7 +709,8 @@ function model() {
     <section class="panel sectional-panel model-section">
       <h2>Cómo llega al sendero</h2>
       <ol><li>Descargamos el GFS de NOAA cada 2 horas vía Open-Meteo, la misma fuente del reto.</li>
-      <li>Siete redes de cinco familias lo refinan a la grilla de 3 km; la app usa su promedio.</li>
+      <li>Nuestro modelo de Kaggle, INIT53 (0,52746 en el leaderboard público), es un ensamble neuronal con correctores finales. En <a href="#comparar">GFS vs. modelo</a> ves su predicción real del 15 de julio de 2024.</li>
+      <li>Mientras integramos ese ensamble completo en el servidor, el pronóstico en vivo usa una versión compacta provisional de siete redes (R13). Cada pantalla indica qué modelo responde.</li>
       <li>Cada punto del sendero toma su celda de 3 km a la hora en que pasarías por ahí.</li></ol>
       <details class="small-note rank-method"><summary>Qué tan confiable es</summary>
         <p>Esta versión compacta de 7 redes aún no tiene una validación propia frente a WRF. Por eso la app muestra siempre el GFS al lado. Lluvia, rayos y ráfagas quedan fuera del modelo.</p></details>
@@ -570,17 +732,12 @@ function windows() {
   mountRanking(main.querySelector('#ranking-global'), openDestinations(), request.signal)
 }
 
-function explorer(route, compare) {
-  main.innerHTML = `${heading(compare ? 'GFS vs. modelo' : 'Explorador meteo',
-      compare ? 'El mismo punto y hora a 27 km y a 3 km.' : 'Toca un punto del sendero.')}
+function explorer(route) {
+  main.innerHTML = `${heading('Explorador meteo', 'Toca un punto del sendero.')}
     <div class="explorer-layout">
       <section class="panel map-panel" aria-label="Mapa meteorológico">
         <div class="panel-header"><h2>${route.name}</h2></div>
-        <div class="${compare ? 'reveal-map' : ''}">
-          <div id="mapa" role="region" aria-label="Mapa interactivo de condiciones estimadas"></div>
-          ${compare ? '<div id="mapa-ia" aria-hidden="true"></div><div class="reveal-divider" aria-hidden="true"></div><span class="reveal-gfs">GFS · 27 km</span><span class="reveal-ia">Modelo · 3 km</span>' : ''}
-        </div>
-        ${compare ? `<div class="reveal-control"><label for="model-reveal">Desliza para comparar GFS y modelo</label><input id="model-reveal" type="range" min="12" max="88" value="50"></div>` : ''}
+        <div id="mapa" role="region" aria-label="Mapa interactivo de condiciones estimadas"></div>
         <p class="scale-legend" id="map-scale"></p></section>
       <section id="explorer" class="panel sectional-panel" aria-label="Pronóstico del sendero">
         <div class="field"><label for="explorer-destino">Destino</label><select id="explorer-destino">${optionsFor(destinations(), route.areaId)}</select></div>
@@ -588,36 +745,43 @@ function explorer(route, compare) {
       </section>
     </div>`
   map = drawMap(route)
-  const layers = [{ overlay: L.layerGroup().addTo(map), key: compare ? 'coarse' : 'value' }]
-  if (compare) {
-    comparisonMap = drawMap(route, 'mapa-ia', false)
-    layers.push({ overlay: L.layerGroup().addTo(comparisonMap), key: 'value' })
-    const sync = () => comparisonMap?.setView(map.getCenter(), map.getZoom(), { animate: false })
-    map.on('moveend zoomend', sync)
-    sync()
-    const slider = main.querySelector('#model-reveal')
-    slider.addEventListener('input', () => main.querySelector('.reveal-map').style.setProperty('--reveal', `${slider.value}%`))
-  }
+  const overlay = L.layerGroup().addTo(map)
   const updateMap = (points, active, select) => {
-    const values = compare ? points.flatMap(point => [point.value, point.coarse]) : points.map(point => point.value)
+    const values = points.map(point => point.value)
     const low = Math.min(...values), range = Math.max(...values) - low || 1
     const colors = ['#175646', '#655713', '#8e4318']
     const cut = k => number.format(low + range * k / 3)
     main.querySelector('#map-scale').innerHTML = colors.map((color, k) => `<span><i style="background:${color}"></i>${cut(k)}–${cut(k + 1)}</span>`).join('') +
-      ` ${points[0].unit}${compare ? ' · misma escala en ambos mapas' : ''}`
-    for (const { overlay, key } of layers) {
-      overlay.clearLayers()
-      points.forEach((sample, index) => {
-        const value = sample[key]
-        const color = colors[Math.min(2, Math.floor(3 * (value - low) / range))]
-        L.circleMarker([sample.lat, sample.lon], { radius: index === active ? 9 : 5, weight: 2,
-          color: '#fff', fillColor: color, fillOpacity: 1 }).bindTooltip(`${number.format(value)} ${sample.unit}`)
-          .on('click', () => select(index)).addTo(overlay)
-      })
-    }
+      ` ${points[0].unit}`
+    overlay.clearLayers()
+    points.forEach(({ lat, lon, value, unit }, index) => {
+      const color = colors[Math.min(2, Math.floor(3 * (value - low) / range))]
+      L.circleMarker([lat, lon], { radius: index === active ? 9 : 5, weight: 2,
+        color: '#fff', fillColor: color, fillOpacity: 1 }).bindTooltip(`${number.format(value)} ${unit}`)
+        .on('click', () => select(index)).addTo(overlay)
+    })
   }
   request = new AbortController()
-  mountExplorer(main.querySelector('#explorer'), route, request.signal, updateMap, compare)
+  mountExplorer(main.querySelector('#explorer'), route, request.signal, updateMap)
+}
+
+// Clima: mapa del pronóstico en vivo (modelo de 3 km o GFS) hora por hora y la serie de 72 h en el lugar que toques.
+function weather() {
+  main.innerHTML = `${heading('Clima', 'Pronóstico de montaña a 3 km para los próximos 3 días.')}
+    <div id="clima"></div>
+    <div class="section-links"><a href="#ventanas" class="panel"><span class="section-link-icon">${icon('clock')}</span>
+      <div><h2>Ventanas de salida</h2><p>La ruta con menos frío y viento</p></div>${icon('arrow')}</a></div>`
+  request = new AbortController()
+  map = mountWeather(main.querySelector('#clima'), destinations().map(route => ({
+    name: route.name, lon: route.track.at(-1)[0], lat: route.track.at(-1)[1], track: route.track.map(([lon, lat]) => [lat, lon])
+  })), request.signal)
+}
+
+function comparator() {
+  main.innerHTML = `${heading('GFS vs. modelo', 'La misma hora y región a 27 km y a 3 km, con una sola escala de color.')}<div id="comparador"></div>`
+  request = new AbortController()
+  ;[map, comparisonMap] = mountComparator(main.querySelector('#comparador'),
+    destinations().map(route => route.track.map(([lon, lat]) => [lat, lon])), request.signal)
 }
 
 // AndesSAR sin misiones: un solo paso claro en lugar de controles desactivados (la clase oculta el resto en tema.css).
@@ -648,17 +812,28 @@ function navigate(focus) {
   comparisonMap = undefined
   map?.remove()
   map = mark = terrain = undefined
+  if (signedIn === false) {
+    document.querySelectorAll('.bottom-nav').forEach(nav => { nav.hidden = true })
+    document.body.classList.remove('compact-header')
+    mountLogin(main, accountServices)
+    document.title = 'Entrar · AndesGuard AI'
+    if (focus) main.querySelector('#page-title').focus()
+    return
+  }
   const [fragment, query] = location.hash.slice(1).split('?')
   const [page = 'perfiles', id] = fragment.split('/').filter(Boolean)
+  if (isSarPage(page)) section = 'sar'
+  else if (!['perfiles', 'cuenta'].includes(page)) section = 'senda'
+  const sarNav = isSarPage(page) || (page === 'cuenta' && section === 'sar')
   const bottomNav = document.querySelector('.bottom-nav')
-  bottomNav.hidden = page === 'perfiles' || isSarPage(page)
+  bottomNav.hidden = page === 'perfiles' || sarNav
   document.body.classList.toggle('compact-header', COMPACT.includes(page))
-  document.querySelector('.ag-sar-nav').hidden = !isSarPage(page)
+  document.querySelector('.ag-sar-nav').hidden = !sarNav
   selected = routes.get(id) || routes.get(lastRoute)
-  if (page === 'ruta' || page === 'planificador') lastRoute = selected.id
+  if (page === 'ruta' || (page === 'planificador' && id)) lastRoute = selected.id
   const area = routes.get(selected.areaId)
   const navPage = ['sar-ventanas','sar-equipos','sar-informes'].includes(page) ? 'sar-mas' : page === 'sar-sos' ? 'sar' : page === 'ruta' ? 'rutas' : page === 'guardadas' ? 'expediciones' :
-    ['combinar', 'informe'].includes(page) ? 'planificador' : page
+    ['combinar', 'informe'].includes(page) ? 'planificador' : page === 'ventanas' ? 'clima' : page === 'cuenta' ? (sarNav ? 'sar-mas' : 'mas') : page
   const subpages = sections.map(([key]) => key)
   document.querySelectorAll('[data-nav]').forEach(link => {
     if (link.dataset.nav === navPage) link.setAttribute('aria-current', 'page')
@@ -697,8 +872,10 @@ function navigate(focus) {
       disposeSarMap = mountSearchMap(main, id, {weatherOnly: true})
       break
     case 'ruta':
+      detail(selected)
+      break
     case 'planificador':
-      detail(selected, page === 'planificador', page === 'planificador' && !id)
+      planner(id ? selected : undefined)
       break
     case 'combinar':
       compose(selected.id)
@@ -716,15 +893,31 @@ function navigate(focus) {
     case 'ventanas':
       windows()
       break
+    case 'clima':
+      weather()
+      break
     case 'meteo':
+      explorer(area)
+      break
     case 'comparar':
-      explorer(area, page === 'comparar')
+      comparator()
       break
     case 'modelo':
       model()
       break
     case 'mas':
       more()
+      break
+    case 'seguimiento': {
+      // #seguimiento/laguna69?ritmo=normal&opcion=0: la ruta y el plan elegidos en la ficha. La excursión sigue al
+      // cambiar de pestaña; esta pantalla solo la muestra.
+      main.innerHTML = heading('Seguimiento', 'GPS, aviso de desvío y SOS. Sigue registrando aunque cambies de pestaña.', 'Senda')
+      const view = main.appendChild(document.createElement('div'))
+      disposeSarMap = mountTracking(view, { routeId: routes.has(id) ? id : null, params: new URLSearchParams(query) })
+      break
+    }
+    case 'cuenta':
+      disposeSarMap = mountCuenta(main, heading)
       break
     default:
       home()
@@ -742,6 +935,21 @@ function navigate(focus) {
 }
 
 main.addEventListener('click', event => {
+  const choice = event.target.closest('[data-schedule]')
+  if (choice) {
+    const { schedule: key, value } = choice.dataset
+    const wasOpen = document.querySelector('#comparison')?.open
+    schedule[key] = value
+    renderWeather()
+    if (wasOpen && document.querySelector('#comparison')) document.querySelector('#comparison').open = true
+    main.querySelector(`[data-schedule="${key}"][data-value="${value}"]`)?.focus({ preventScroll: true })
+    return
+  }
+  const destination = event.target.closest('[data-pick]')
+  if (destination) {
+    pick(routes.get(destination.dataset.pick))
+    return
+  }
   const button = event.target.closest('[data-action]')
   if (!button) return
   switch (button.dataset.action) {
@@ -760,7 +968,7 @@ main.addEventListener('click', event => {
       centerMap()
       break
     case 'view-region':
-      terrain?.showRegion()
+      terrain?.showRegion(true)
       break
     case 'save': {
       const active = !saved.has(selected.id)
@@ -812,6 +1020,25 @@ main.addEventListener('click', event => {
     case 'gpx':
       downloadGpx(selected.id, `${selected.name} (ida y vuelta)`, [roundTrip(selected.track)])
       break
+    case 'add-stage':
+      if (!plan.includes(selected.id)) {
+        plan.push(selected.id)
+        savePlan()
+        announcement.textContent = `${selected.name} agregada a tu plan.`
+        showToast('Agregada a tu plan')
+      }
+      button.innerHTML = `${icon('check')} En tu plan`
+      break
+    case 'remove-stage': {
+      plan.splice(Number(button.dataset.index), 1)
+      savePlan()
+      const add = main.querySelector('[data-action=add-stage]')
+      if (add && !plan.includes(selected.id)) add.textContent = '+ Agregar al plan'
+      break
+    }
+    case 'export-plan':
+      downloadGpx('plan-senda', 'Plan de senderismo en Áncash', plan.map(id => roundTrip(routes.get(id).track)))
+      break
   }
 })
 
@@ -821,17 +1048,9 @@ main.addEventListener('input', event => {
 
 main.addEventListener('change', event => {
   const { id, name, value } = event.target
-  if (id === 'plan-destino') location.hash = `planificador/${value}`
   if (id === 'variant') location.hash = `${location.hash.startsWith('#planificador') ? 'planificador' : 'ruta'}/${value}`
   if (id === 'explorer-destino') location.hash = `${location.hash.startsWith('#comparar') ? 'comparar' : 'meteo'}/${value}`
   if (name === 'mode') loadWeather()
-  if (['day', 'pace', 'departure'].includes(id)) {
-    const wasOpen = document.querySelector('#comparison')?.open
-    schedule[{ day: 'date', pace: 'pace', departure: 'hour' }[id]] = value
-    renderWeather()
-    if (wasOpen && document.querySelector('#comparison')) document.querySelector('#comparison').open = true
-    document.getElementById(id)?.focus({ preventScroll: true })
-  }
 })
 
 document.querySelector('.skip').addEventListener('click', event => {
@@ -847,6 +1066,7 @@ try {
   // Sin acceso.json o caminos.json la app sigue funcionando: sin «Cómo llegar» o sin su mapa.
   if (accessResponse?.ok) access = await accessResponse.json()
   if (roadsResponse?.ok) roads = await roadsResponse.json()
+  await sessionReady
   navigate(false)
   window.addEventListener('hashchange', () => navigate(true))
   window.addEventListener('beforeunload', event => {
@@ -860,3 +1080,6 @@ try {
   main.innerHTML = '<p role="alert" class="catalog-status">No se pudieron cargar las rutas. <button class="button secondary" id="reload">Recargar</button></p>'
   document.querySelector('#reload').addEventListener('click', () => location.reload())
 }
+
+// Punto en la pestaña Seguir mientras hay una excursión en curso.
+onTrackingChange(() => document.querySelector('[data-nav=seguimiento]')?.toggleAttribute('data-activo', trackingActive()))

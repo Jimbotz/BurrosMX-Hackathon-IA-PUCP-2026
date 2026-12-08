@@ -148,4 +148,50 @@ await fails('R', `insert into missions (id, incident_id, title, type) values ($1
 await fails('R', `insert into missions (id, title, type, latitude) values ($1, 'x', 'missing', -9)`, [uuid()], /check constraint/)
 assert.equal((await as('R', `update missions set status = 'closed', search_plan = '{"sectors":[]}' where id = $1 returning status`, [M]))[0].status, 'closed')
 
+// Ruta real y rutas grabadas compartidas (20261208000000_ruta_real.sql).
+const T = uuid(), U = uuid()
+await as('A', `insert into expeditions (id, route_id) values ($1, 'churup')`, [T])
+await as('B', `insert into expedition_members (expedition_id, sharing_enabled) values ($1, true) returning *`, [T])
+// Cada integrante informa por dónde va en su propia fila; no en la de otro ni con un estado inventado.
+const log = '[{"t":"2026-12-08T15:42:00Z","status":"on_other","route":"churup-mirador"}]'
+await db.query(`update expeditions set last_contact_at = '2000-01-01' where id = $1`, [T])
+assert.equal((await as('B', `update expedition_members set current_route_id = 'churup-mirador', route_status = 'on_other',
+  route_status_since = now(), route_log = $2 where expedition_id = $1 and user_id = auth.uid() returning user_id`, [T, log])).length, 1)
+assert.notEqual((await db.query('select last_contact_at from expeditions where id = $1', [T])).rows[0].last_contact_at.getUTCFullYear(), 2000)
+assert.equal((await as('B', `update expedition_members set route_status = 'on_planned' where expedition_id = $1 and user_id = $2 returning user_id`, [T, ids.A])).length, 0)
+await fails('B', `update expedition_members set route_status = 'perdido' where expedition_id = $1 and user_id = auth.uid()`, [T], /check constraint/)
+await fails('B', `update expedition_members set route_log = '{}' where expedition_id = $1 and user_id = auth.uid()`, [T], /check constraint/)
+await fails('B', `update expedition_members set joined_at = now() where expedition_id = $1 and user_id = auth.uid()`, [T], /permission denied/)
+assert.equal((await as('A', `select route_status from expedition_members where expedition_id = $1 and user_id = $2`, [T, ids.B]))[0].route_status, 'on_other')
+assert.equal((await as('R', `select user_id from expedition_members where expedition_id = $1`, [T])).length, 0)   // sin rescate, nada
+// Una ruta grabada por A: la ve su grupo, el rescatista solo si la excursión necesita rescate, y nadie más.
+await as('A', `insert into routes (id, name, geometry) values ($1, 'Grabada', '{"type":"LineString","coordinates":[[-77.6,-9],[-77.61,-9.01]]}')`, [U])
+await as('A', `update expeditions set route_id = $2 where id = $1`, [T, U])
+assert.equal((await as('B', 'select id from routes where id = $1', [U])).length, 1)
+assert.equal((await as('D', 'select id from routes where id = $1', [U])).length, 0)
+assert.equal((await as('R', 'select id from routes where id = $1', [U])).length, 0)
+await as('B', `insert into incidents (id, expedition_id, reason, recorded_at) values ($1, $2, 'Me perdí', now())`, [uuid(), T])
+assert.equal((await as('R', 'select id from routes where id = $1', [U])).length, 1)
+assert.equal((await as('R', `select current_route_id from expedition_members where expedition_id = $1 and user_id = $2`, [T, ids.B]))[0].current_route_id, 'churup-mirador')
+assert.equal((await as('B', `update routes set name = 'mía' where id = $1 returning id`, [U])).length, 0)   // verla no es editarla
+
+// Ficha para el rescate y misiones centradas en una persona (20261208010000_personas_y_misiones.sql).
+await as('D', `insert into emergency_info (phone, emergency_contact_name, emergency_contact_phone, blood_type, medical_notes, experience)
+               values ('999 111 222', 'Rosa', '999 333 444', 'O+', 'Alergia a la penicilina', 'first')`)
+assert.equal((await as('D', 'select blood_type from emergency_info'))[0].blood_type, 'O+')
+await fails('D', `update emergency_info set blood_type = 'Z' where user_id = auth.uid()`, [], /check constraint/)
+await fails('A', `insert into emergency_info (user_id, phone) values ($1, '1')`, [ids.B], /row-level security/)
+assert.equal((await as('A', 'select user_id from emergency_info where user_id = $1', [ids.D])).length, 0)   // otro senderista no
+assert.equal((await as('R', 'select user_id from emergency_info where user_id = $1', [ids.D])).length, 0)   // D no necesita rescate
+await as('D', `update expeditions set expected_return_at = now() - interval '2 hours', expected_contact_at = null where id = $1`, [V])
+assert.equal((await as('R', 'select medical_notes from emergency_info where user_id = $1', [ids.D]))[0].medical_notes, 'Alergia a la penicilina')
+assert.equal((await as('R', `update emergency_info set phone = '0' where user_id = $1 returning user_id`, [ids.D])).length, 0)   // verla no es editarla
+await as('D', `update expeditions set status = 'finished' where id = $1`, [V])
+assert.equal((await as('R', 'select user_id from emergency_info where user_id = $1', [ids.D])).length, 0)   // terminó: ya no
+// La misión queda a cargo de quien la crea, y solo un rescatista puede llevarla.
+const P = uuid()
+await as('R', `insert into missions (id, expedition_id, subject_user_id, route_id, title, type) values ($1, $2, $3, 'churup', 'D · Laguna Churup · a cargo de R', 'missing')`, [P, V, ids.D])
+assert.equal((await as('R', 'select assigned_to from missions where id = $1', [P]))[0].assigned_to, ids.R)
+await fails('R', `update missions set assigned_to = $2 where id = $1`, [P, ids.A], /a cargo de un rescatista/)
+
 console.log('PASS: migración y políticas RLS')

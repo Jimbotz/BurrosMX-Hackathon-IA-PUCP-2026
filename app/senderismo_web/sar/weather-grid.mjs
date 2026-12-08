@@ -1,4 +1,5 @@
 // Contrato de campos meteorológicos; independiente de Leaflet y del backend.
+import {apiUrl,offlineMessage} from '../api.mjs'
 export const VARIABLES = {
   temperature_c: {label:'Temperatura',unit:'°C',min:-15,max:25,colors:['#2548a5','#69a7e4','#f2e9a5','#e78442','#b52637']},
   humidity_pct: {label:'Humedad relativa',unit:'%',min:0,max:100,colors:['#b16b35','#eed4a5','#d5ebdf','#67b7ad','#075d83']},
@@ -43,7 +44,8 @@ export function demoGrid(query,region){
 }
 export async function requestGrid(query,signal,fetcher=globalThis.fetch){
   const params=new URLSearchParams(query)
-  const response=await fetcher(`/api/meteo/grid?${params}`,{signal,cache:'no-store'})
+  let response
+  try{response=await fetcher(apiUrl(`/api/meteo/grid?${params}`),{signal,cache:'no-store'})}catch(e){if(signal?.aborted||!(e instanceof TypeError))throw e;throw Error(offlineMessage())}  // TypeError = fallo de red
   if(!response.ok){let detail='';try{const d=await response.json();detail=typeof d.error==='string'?`: ${d.error}`:''}catch{}throw Error(`Servicio meteorológico no disponible (HTTP ${response.status})${detail}.`)}
   return validateGrid(await response.json(),query)
 }

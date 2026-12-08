@@ -21,6 +21,10 @@ LIMA = timezone(timedelta(hours=-5))
 ARCHIVE = datetime(2024, 7, 15, tzinfo=LIMA)
 N_HOURS = 72
 LOG = logging.getLogger(__name__)
+# Orígenes que pueden llamar a /api/* desde otro origen: la app Android (Capacitor sirve la web en https://localhost).
+# Lista explícita, nunca '*'. La web servida por este mismo servidor no necesita CORS.
+CORS_ORIGINS = {o.strip() for o in os.environ.get('ANDESGUARD_CORS_ORIGINS', 'https://localhost,capacitor://localhost').split(',')
+                if o.strip()}
 
 
 def forecast(mode, hour):
@@ -41,6 +45,7 @@ def forecast(mode, hour):
                   for i in range(N_HOURS)],
         'modelos': info['n_miembros'], 'familias': info['n_familias'],
         'modeloId': info['id'], 'modeloVersion': block.model_version,
+        'modeloNombre': info.get('nombre', info['id']), 'modeloEstado': info.get('estado'),
         'segundos': round(block.inferencia_s, 1),
     }
 
@@ -103,6 +108,28 @@ class App(SimpleHTTPRequestHandler):
         except Exception:
             LOG.exception('Falló la inferencia del sendero %s', route_id)
             self.send_json(503, {'error': 'No se pudo ejecutar el modelo. Vuelve a intentarlo.'})
+
+    def end_headers(self):
+        # Los archivos de la app no llevan versión en el nombre: sin esto el navegador los guarda por heurística
+        # (horas) y mezcla módulos viejos con nuevos. no-cache revalida con Last-Modified y responde 304 si no cambió.
+        if not self.path.startswith(('/api/', '/teselas/')):
+            self.send_header('Cache-Control', 'no-cache')
+        if self.path.startswith('/api/') and self.headers.get('Origin') in CORS_ORIGINS:
+            self.send_header('Access-Control-Allow-Origin', self.headers['Origin'])
+            self.send_header('Vary', 'Origin')
+        super().end_headers()
+
+    def do_OPTIONS(self):
+        # Preflight de los POST JSON (/api/meteo/puntos, /api/meteo/sectores) desde la app Android.
+        if not self.path.startswith('/api/') or self.headers.get('Origin') not in CORS_ORIGINS:
+            self.send_error(403)
+            return
+        self.send_response(204)
+        self.send_header('Access-Control-Allow-Methods', 'GET, POST')
+        self.send_header('Access-Control-Allow-Headers', 'Content-Type')
+        self.send_header('Access-Control-Max-Age', '600')
+        self.send_header('Content-Length', '0')
+        self.end_headers()
 
     def do_POST(self):
         url = urlparse(self.path)

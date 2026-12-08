@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Solo HTTPS, salvo el servidor de pronóstico local en desarrollo: con `adb reverse tcp:8000 tcp:8000`,
+     http://127.0.0.1:8000 del emulador o del teléfono por USB es el PC (ver app/senderismo_web/api.mjs). -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false" />
+    <domain-config cleartextTrafficPermitted="true">
+        <domain includeSubdomains="false">127.0.0.1</domain>
+        <domain includeSubdomains="false">10.0.2.2</domain>
+    </domain-config>
+</network-security-config>

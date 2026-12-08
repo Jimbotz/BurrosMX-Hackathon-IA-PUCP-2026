@@ -1,12 +1,13 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { clock, dayPlan, din, dur, walkTimes } from './senderismo_web/acceso.mjs'
+import { accessRoads, clock, dayPlan, din, dur, walkTimes } from './senderismo_web/acceso.mjs'
 
 const read = path => JSON.parse(readFileSync(new URL(path, import.meta.url)))
 const routes = read('./senderismo_web/rutas.json')
 const access = read('./senderismo_web/acceso.json')
 const route = id => routes.find(item => item.id === id)
+const roads = read('./senderismo_web/caminos.json')
 
 test('DIN 33466: el mayor tiempo más la mitad del menor', () => {
   assert.equal(din(4, 0, 0), 60)
@@ -82,4 +83,13 @@ test('variantes: el modelo solo elige si cruzan celdas distintas y la diferencia
   assert.deepEqual([close.same, close.tie, close.onlyWorst], [false, true, ['24,19']])
   assert.equal(variantVerdict(option('a', 2.0), option('b', 2.9), cells).tie, false)
   assert.equal(variantVerdict(option('a', 2.0), option('b', 2.9), {}), null)
+})
+
+test('caminos de acceso del mapa: cada tramo con su modo, carretera o a pie', () => {
+  const lines = accessRoads(access.rutas, roads.rutas)
+  const kinds = id => lines.filter(line => line.areaId === id).map(line => line.kind)
+  assert.deepEqual(kinds('churup'), ['vehiculo', 'vehiculo', 'pie'], 'colectivo directo; combi a Llupa y caminata a Pitec')
+  assert.deepEqual(kinds('paron'), [], 'cerrada: sin camino')
+  assert.ok(lines.every(line => line.coords.length > 1))
+  assert.deepEqual(accessRoads({}, roads.rutas), [], 'sin modo conocido no se dibuja')
 })

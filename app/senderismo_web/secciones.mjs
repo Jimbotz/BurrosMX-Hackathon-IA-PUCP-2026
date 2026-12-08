@@ -1,3 +1,4 @@
+import { apiUrl, offlineMessage } from './api.mjs'
 import { compareRoutes, gfsContrast, TIE_EXPOSURE, variantVerdict } from './plan.mjs'
 
 const n = new Intl.NumberFormat('es-PE', { maximumFractionDigits: 1 })
@@ -25,10 +26,13 @@ const elapsed = minutes => `${Math.floor(minutes / 60)} h${minutes % 60 ? ` ${mi
 
 
 export async function fetchForecast(id, mode, signal) {
-  const response = await fetch(
-    `api/pronostico/${id}?modo=${mode}`,
-    { signal }
-  )
+  let response
+  try {
+    response = await fetch(apiUrl(`api/pronostico/${id}?modo=${mode}`), { signal })
+  } catch (error) {
+    if (signal?.aborted || !(error instanceof TypeError)) throw error  // TypeError = fallo de red
+    throw new Error(offlineMessage())
+  }
 
   const contentType =
     response.headers.get('content-type') || ''
@@ -56,7 +60,7 @@ export async function fetchForecast(id, mode, signal) {
 export async function showChain(status, meta, signal) {
   let source = `GFS oficial del hackathon · ${Number(meta.horas[0].slice(8, 10))}–${shortDate.format(new Date(meta.horas.at(-1)))}`
   if (meta.modo === 'vivo') {
-    const run = await fetch('api/meteo/status', { signal })
+    const run = await fetch(apiUrl('api/meteo/status'), { signal })
       .then(response => response.json()).then(data => data.live?.gfs_run_initialisation?.ncep_gfs025).catch(() => null)
     source = run ? `GFS NOAA del ${runLabel.format(new Date(run))}` : 'GFS NOAA'
   }
@@ -65,7 +69,7 @@ export async function showChain(status, meta, signal) {
   const chain = document.createElement('p')
   chain.className = 'data-chain'
   chain.innerHTML = `${meta.modo === 'vivo' ? '<span class="chain-live">En vivo</span>' : ''}<span>${source}</span>
-    <span aria-hidden="true">→</span><span class="chain-model">Modelo BurrosMX ${meta.modeloId} · 3 km</span>`
+    <span aria-hidden="true">→</span><span class="chain-model">Modelo BurrosMX ${meta.modeloNombre ?? meta.modeloId}${meta.modeloEstado === 'provisional' ? ' (provisional)' : ''} · 3 km</span>`
   status.before(chain)
 }
 
@@ -239,22 +243,7 @@ const variables = {
   v: { label: 'Viento norte-sur (V)', unit: 'm/s', value: values => values[3] },
 }
 
-function modelChart(data, index, variable) {
-  const lines = ['gfs', 'ia'].map(key => data[key].map(row => variable.value(row[index])))
-  const flat = lines.flat()
-  const low = Math.floor(Math.min(...flat)), high = Math.ceil(Math.max(...flat)) + .01
-  const points = values => values.map((v, i) =>
-    `${i * 100 / Math.max(1, values.length - 1)},${37 - (v - low) * 34 / (high - low)}`).join(' ')
-  return `<div class="chart meteo-chart"><div class="chart-axis"><span>${n.format(high)} ${variable.unit}</span>
-    <span>${n.format(low)} ${variable.unit}</span></div>
-    <svg viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true">
-      <path d="M0 5H100M0 20H100M0 37H100" stroke="#d0ded0" stroke-width=".3"/>
-      <polyline points="${points(lines[0])}" fill="none" stroke="#86511d" stroke-width="2" vector-effect="non-scaling-stroke"/>
-      <polyline points="${points(lines[1])}" fill="none" stroke="#17644a" stroke-width="2" vector-effect="non-scaling-stroke"/>
-    </svg></div><p class="small-note">72 h · verde: modelo · ocre: GFS</p>`
-}
-
-export function mountExplorer(root, route, signal, mapValues, compare) {
+export function mountExplorer(root, route, signal, mapValues) {
   const modeField = root.querySelector('fieldset')
   const status = root.querySelector('[role=status]')
   const result = root.querySelector('[data-explorer]')
@@ -281,7 +270,7 @@ export function mountExplorer(root, route, signal, mapValues, compare) {
       if (signal.aborted || id !== generation) return
       status.textContent = data.meta.aviso || ''
       showChain(status, data.meta, signal)
-      result.innerHTML = `<div class="readings" aria-live="polite"></div><div class="meteo-plot"></div><div class="schedule-controls">
+      result.innerHTML = `<div class="readings" aria-live="polite"></div><div class="schedule-controls">
         <label for="variable">Variable<select id="variable">${Object.entries(variables).map(([key, item]) => `<option value="${key}">${item.label}</option>`).join('')}</select></label>
         <label for="meteo-hora">Hora en Perú<select id="meteo-hora">${data.meta.horas.map((hour, i) => `<option value="${i}">${hour.slice(8, 10)}/${hour.slice(5, 7)} · ${timeLabel(hour)}</option>`).join('')}</select></label>
         <label for="meteo-punto">Punto del sendero<select id="meteo-punto">${data.puntos.map((point, i) => `<option value="${i}">${n.format(point[3] / 1000)} km · ${n.format(point[2])} m</option>`).join('')}</select></label>
@@ -304,7 +293,6 @@ export function mountExplorer(root, route, signal, mapValues, compare) {
           <div><dt>Modelo BurrosMX · 3 km</dt><dd>${value('ia')}</dd></div>
           <div><dt>GFS · 27 km</dt><dd>${value('gfs')}</dd></div>
           <div><dt>Altitud del terreno</dt><dd>${n.format(data.puntos[j][2])} m</dd></div></dl>`
-        result.querySelector('.meteo-plot').innerHTML = compare ? modelChart(data, j, variable) : ''
         if (mapValues) {
           mapValues(data.puntos.map(([lon, lat], k) => ({
             lon, lat, value: variable.value(data.ia[i][k]), coarse: variable.value(data.gfs[i][k]), unit: variable.unit

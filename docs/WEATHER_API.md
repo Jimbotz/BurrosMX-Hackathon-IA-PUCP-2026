@@ -319,12 +319,16 @@ curl -s 'http://localhost:8000/api/meteo/grid?variable=temperature_c&source=ia&m
 | `source` | no | `ia` (modelo, 70 × 35, ~3 km) o `gfs` (entrada GFS nativa, 17 × 13, 0,25°) | `ia` |
 | `mode` | no | `vivo` o `historico` | `vivo` |
 | `time` | no | Hora ISO 8601 con zona y en punto (`2026-12-03T12:00:00Z`) | vivo: hora UTC actual; histórico: `2024-07-15T05:00:00Z` |
+| `model` | no | `init53`: el modelo enviado a Kaggle, solo con `source=ia&mode=historico` y las 8 horas del 15 jul 2024 (00, 03 … 21 UTC) | modelo activo del registro |
 
 Horas admitidas:
 - `source=ia`: horas del bloque con contexto GFS completo. En vivo incluye horas pasadas del GFS vigente (con
   advertencia `past_time`: es el valor del modelo, no una observación) y futuras hasta ~80 h.
 - `source=gfs`: cualquier hora presente en el GFS (no necesita contexto, porque no pasa por el modelo).
 - Fuera de rango: 400 `time_out_of_range` con `details[0].valid_ranges`.
+- `model=init53`: el servidor aplica los correctores de INIT53 (`models/init53/`) a la salida archivada de FUSION41 con el
+  GFS de `data/test.npz`; reproduce la submission con error < 1e-7. `meta.model_version` = `init53-…` y `meta.model_name`.
+  No hay INIT53 en vivo hasta integrar los checkpoints de FUSION41. `/api/meteo/status` lo describe en `kaggle_model`.
 
 ### Respuesta 200
 
@@ -603,10 +607,10 @@ marcados `stale` o con 503 `provider_unavailable`.
 curl -s --compressed 'http://localhost:8000/api/meteo/grid?variable=temperature_c' -o grid.json -w '%{size_download} bytes\n'
 ```
 
-- **CORS:** no se envían encabezados CORS. La web se sirve desde el mismo origen que la API. Si en el despliegue el
-  frontend y el backend quedan en orígenes distintos, habrá que configurar `Access-Control-Allow-Origin` con la lista
-  explícita de orígenes permitidos (nunca `*`) y responder a `OPTIONS`. Eso queda pendiente para cuando se conozca el
-  dominio.
+- **CORS:** `/api/*` envía `Access-Control-Allow-Origin` solo a los orígenes de `ANDESGUARD_CORS_ORIGINS` (por defecto
+  `https://localhost,capacitor://localhost`, la app Android de Capacitor) y responde al preflight `OPTIONS`. Lista
+  explícita, nunca `*`. La web servida por el mismo servidor no lo necesita. La app Android toma la dirección del
+  backend de `app/senderismo_web/api.mjs` (ver README).
 - **Cola de conexiones:** `python app/senderismo.py` usa `ANDESGUARD_HTTP_BACKLOG` (128). Antes era la cola por defecto
   de Python, de 5 conexiones: con ráfagas de 25–100 clientes, el kernel descartaba conexiones y los clientes esperaban
   1–108 s a que se reintentaran. Ver `docs/WEATHER_BENCHMARKS.md`.

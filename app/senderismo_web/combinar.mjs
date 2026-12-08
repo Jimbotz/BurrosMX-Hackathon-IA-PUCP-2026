@@ -1,7 +1,7 @@
 import { openTerrain, openFlat } from './terreno.mjs'
 import { downloadGpx, parseGpx, roundTrip, trackDistance, trailNetwork } from './trazado.mjs'
 
-const palette = ['#82f0c7', '#ffcf68', '#84cfff', '#ffb7ae', '#dbbcff', '#eee799', '#a9e987']
+export const palette = ['#82f0c7', '#ffcf68', '#84cfff', '#ffb7ae', '#dbbcff', '#eee799', '#a9e987']
 const number = new Intl.NumberFormat('es-PE', { maximumFractionDigits: 1 })
 const distanceLabel = m => `${number.format(m / 1000)} km`
 const trailLabel = route => route.wayName ? `${route.name} · ${route.wayName}` : route.name

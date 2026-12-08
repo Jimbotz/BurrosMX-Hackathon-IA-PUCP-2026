@@ -20,6 +20,7 @@
   <link rel="stylesheet" href="sar/navigation.css">
   <link rel="stylesheet" href="sar/operational-windows.css">
   <link rel="stylesheet" href="tracking/sos-panel.css">
+  <link rel="stylesheet" href="tracking/seguimiento.css">
   <link rel="stylesheet" href="tema.css">
   <script defer src="vendor/leaflet.js"></script>
   <script type="module" src="app.js"></script>
@@ -53,6 +54,11 @@
     <symbol id="i-ban" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m5.6 5.6 12.8 12.8"/></symbol>
     <symbol id="i-locate" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="7"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/></symbol>
     <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+    <symbol id="i-gps" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="8"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3"/></symbol>
+    <symbol id="i-nube" viewBox="0 0 24 24"><path d="M7 18h11a4 4 0 1 0-.8-7.9A5.5 5.5 0 0 0 6.4 11 3.5 3.5 0 0 0 7 18Z"/></symbol>
+    <symbol id="i-bateria" viewBox="0 0 24 24"><rect x="2" y="7" width="17" height="10" rx="2"/><path d="M22 11v2M6 11v2"/></symbol>
+    <symbol id="i-grupo" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3 20a6 6 0 0 1 12 0m1-9a3 3 0 1 0 0-6m2 15a6 6 0 0 0-3-5.2"/></symbol>
+    <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></symbol>
   </svg>
   <a class="skip" href="#contenido">Saltar al contenido</a>
   <header class="site-header">
@@ -82,7 +88,8 @@
       <a href="#inicio" data-nav="inicio"><svg class="icon" aria-hidden="true"><use href="#i-home"/></svg>Inicio</a>
       <a href="#rutas" data-nav="rutas"><svg class="icon" aria-hidden="true"><use href="#i-map"/></svg>Rutas</a>
       <a href="#planificador" data-nav="planificador"><svg class="icon" aria-hidden="true"><use href="#i-route"/></svg>Planear</a>
-      <a href="#ventanas" data-nav="ventanas"><svg class="icon" aria-hidden="true"><use href="#i-clock"/></svg>Ventanas</a>
+      <a href="#clima" data-nav="clima"><svg class="icon" aria-hidden="true"><use href="#i-cloud"/></svg>Clima</a>
+      <a href="#seguimiento" data-nav="seguimiento"><svg class="icon" aria-hidden="true"><use href="#i-locate"/></svg>Seguir</a>
       <a href="#mas" data-nav="mas" class="nav-more"><svg class="icon" aria-hidden="true"><use href="#i-more"/></svg>Más</a>
       <a href="#meteo" data-nav="meteo" class="nav-extra"><svg class="icon" aria-hidden="true"><use href="#i-cloud"/></svg>Meteo</a>
       <a href="#comparar" data-nav="comparar" class="nav-extra"><svg class="icon" aria-hidden="true"><use href="#i-layers"/></svg>GFS y modelo</a>

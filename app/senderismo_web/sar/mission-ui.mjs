@@ -81,6 +81,8 @@ export function mountMissionManager(container) {
       details.append(textNode('p',`${MISSION_TYPES[mission.type] ?? 'Otra'} · ${MISSION_STATES[mission.status] ?? 'Desconocido'}`,'ag-mission-status'))
       details.append(textNode('h3',mission.title))
       if (mission.incident_id || mission.expedition_id) details.append(textNode('p',`Ligada a ${mission.incident_id ? 'un SOS' : 'una excursión vencida'} de Senda${mission.route_id ? ` · ruta ${mission.route_id}` : ''}`,'ag-mission-status'))
+      const people = [mission.subject_name && `Busca a ${mission.subject_name}`, mission.assigned_name && `A cargo de ${mission.assigned_name}`].filter(Boolean)
+      if (people.length) details.append(textNode('p', people.join(' · '), 'ag-mission-people'))
       if (mission.description) details.append(textNode('p',mission.description,'ag-muted'))
       details.append(textNode('p', mission.latitude == null || mission.longitude == null
         ? 'Última ubicación: no registrada'

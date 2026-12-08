@@ -21,6 +21,7 @@ torch==2.14.1+cpu            # inferencia del ensamble R13 (modelo_r6 … modelo
 numpy==2.5.5                 # arrays, caché .npz, geometría de sectores
 pandas==3.1.2                # fechas en modelo_r6 (cadena de carga del R13) y quema_segura
 requests==2.34.2             # cliente de Open-Meteo
+scipy==1.18.1                # correctores de INIT53 (models/init53); paridad < 1e-7 verificada
 
 # --- transitivas (fijadas para reproducir el mismo entorno) --------------------------------------------------
 # de torch
