@@ -175,6 +175,9 @@ DOMINIO=demo.ejemplo.org docker compose -f deploy/compose.yaml up -d --build
 
 [`deploy/compose.yaml`](../deploy/compose.yaml) pone Caddy delante, que obtiene y renueva el certificado solo. La caché del pronóstico queda en un volumen y sobrevive a los reinicios.
 
+- **Con un túnel de Cloudflare** no hacen falta Caddy, IP pública ni puertos abiertos. Basta el servicio `app`, sin `ports`, en la red de Docker de `cloudflared`, y una ruta pública del túnel hacia `http://<contenedor>:8000`.
+- **En una CPU lenta** (probado en un i3 de 2 núcleos a 2,3 GHz), el primer pronóstico en vivo tras cada refresco del GFS tarda unos 45 s, y el primero histórico, unos 43 s. El GFS se refresca con la primera solicitud que llega pasadas 2 h. Un healthcheck que pida `/api/pronostico/laguna69?modo=vivo` cada 5 min, con `timeout` de 160 s, paga esa espera en lugar de un visitante. Tras un reinicio, la caché en disco responde en 1 s.
+
 Después de publicarla:
 
 - En Supabase, *Authentication → URL Configuration*: agregar `https://<dominio>` a las URL de redirección, para que funcione la entrada con Google.
