@@ -21,7 +21,7 @@ import numpy as np
 from .forecast import ModeloNoDisponible, ServicioNoDisponible, desde_stamp, iso, ruta_publica, sanear, servicio, stamp
 from .inference import contexto_completo, horas_absolutas
 from .openmeteo import ProveedorNoDisponible
-from . import spatial as S
+from . import init53 as I53, spatial as S
 
 LOG = logging.getLogger(__name__)
 
@@ -199,16 +199,24 @@ def estado_meteo(srv=None):
             hist.update(available=False, error=sanear(e, cfg))
     if not hist['available']: avisos.append(aviso('historical_unavailable', 'Modo histórico no disponible (falta data/test.npz).'))
 
+    # ---- INIT53 (modelo de Kaggle): salida archivada de FUSION41 + correctores; sin ejecutar nada aquí ----
+    kaggle = dict(id=I53.ID, name=I53.NOMBRE, kaggle_public_score=I53.KAGGLE_PUBLICO, live=False, mode='historico',
+                  query='source=ia&mode=historico&model=init53', notice=I53.AVISO,
+                  available=hist['available'] and I53.ARCHIVO.is_file())
+    if kaggle['available']:
+        try: kaggle['times'] = [iso_hora(s) for s in I53.horas()]
+        except Exception as e: kaggle.update(available=False, error=sanear(e, cfg))
+
     vivo_ok = d is not None and not vivo.get('needs_refresh') and vivo.get('forecast_hours_available_from_now', 0) >= HORAS_POR_DEFECTO
     general = 'unavailable' if not modelo['available'] else 'ok' if vivo_ok and estado_prov != 'cooldown' else 'degraded'
     return dict(status=general, generated_at=iso(ahora), model=modelo, source=fuente, live=vivo, cache=cache,
-                provider=proveedor, historical=hist,
+                provider=proveedor, historical=hist, kaggle_model=kaggle,
                 limits=dict(max_points=cfg.max_puntos, max_forecast_hours=cfg.max_horas_puntos, max_body_bytes=cfg.max_cuerpo_bytes,
                             max_sectors=cfg.max_sectores, max_vertices_per_sector=cfg.max_vertices_sector,
                             max_vertices_total=cfg.max_vertices_total, max_sectors_body_bytes=cfg.max_cuerpo_sectores_bytes),
                 metrics=_metricas(srv, ahora), recent_errors=list(srv.errores)[-10:],
                 http=dict(gzip=cfg.gzip_activo, gzip_min_bytes=cfg.gzip_min_bytes, gzip_level=cfg.gzip_nivel,
-                          cors='desactivado: mismo origen que la web'),
+                          cors='solo los orígenes de ANDESGUARD_CORS_ORIGINS (app Android); la web usa el mismo origen'),
                 warnings=avisos)
 
 
@@ -435,11 +443,11 @@ def pronostico_puntos(body, srv=None):
 # =============================================================================================================
 VARIABLES_GRID = ('temperature_c', 'humidity_pct', 'u_mps', 'v_mps', 'wind_speed_mps')
 FUENTES_GRID = ('ia', 'gfs')
-PARAMS_GRID = {'variable', 'time', 'source', 'mode'}
+PARAMS_GRID = {'variable', 'time', 'source', 'mode', 'model'}
 
 
 def validar_grid(qs):
-    """Parámetros de consulta (dict de listas, como parse_qs) -> (variable, source, mode, time|None, avisos)."""
+    """Parámetros de consulta (dict de listas, como parse_qs) -> (variable, source, mode, time|None, avisos, model|None)."""
     det, avisos = [], []
     extra = sorted(set(qs) - PARAMS_GRID)
     if extra: avisos.append(aviso('unknown_fields', f"Parámetros ignorados: {', '.join(extra)}."))
@@ -461,8 +469,11 @@ def validar_grid(qs):
         try: hora = _hora_iso(hora)
         except (ValueError, TypeError):
             det.append(dict(field='time', message="Hora ISO 8601 con zona y en punto, p. ej. '2026-12-03T12:00:00Z'."))
+    modelo = uno('model', None)
+    if modelo is not None and (modelo != I53.ID or fuente != 'ia' or modo != 'historico'):
+        det.append(dict(field='model', message=f"Solo '{I53.ID}', con source=ia y mode=historico (modelo de Kaggle, 15 jul 2024)."))
     if det: raise ErrorSolicitud(400, 'invalid_request', 'Solicitud inválida.', det)
-    return variable, fuente, modo, hora, avisos
+    return variable, fuente, modo, hora, avisos, modelo
 
 
 def _tramos(t, valido):
@@ -490,12 +501,21 @@ def _matriz(v):
 
 def grid_meteo(qs, srv=None):
     srv = srv or servicio(); cfg = srv.cfg
-    variable, fuente, modo, hora, avisos = validar_grid(qs)
+    variable, fuente, modo, hora, avisos, modelo = validar_grid(qs)
     ahora = _hora_actual(srv)
     with _errores_servicio(srv):
         if modo == 'historico': _historico_disponible(cfg)
         hora = hora or (ahora if modo == 'vivo' else INICIO_HISTORICO)
-        if fuente == 'ia':
+        if modelo == I53.ID:
+            la, lo = S.ejes_ia()
+            try: a = I53.archivo()
+            except (OSError, ImportError, ValueError) as e:
+                raise ErrorSolicitud(503, 'model_unavailable', f'INIT53 no disponible: {sanear(e, cfg)}') from e
+            i = _indice_hora(a['t'], np.ones(len(a['t']), bool), hora, 'salida archivada de INIT53')
+            crudo, generado, stale, nota = a['ia'][i], None, False, I53.AVISO
+            fuente_datos, version, descargado, corrida, valido_hasta = I53.FUENTE, a['version'], None, None, None
+            estado_modelo = 'kaggle'
+        elif fuente == 'ia':
             la, lo = S.ejes_ia()
             if modo == 'vivo':
                 b = srv.bloque('vivo', ahora, 1)                     # mismo bloque que puntos/Senda (toda la descarga)
@@ -506,6 +526,7 @@ def grid_meteo(qs, srv=None):
             i = _indice_hora(b.t, b.valido, hora, 'predicción con contexto GFS completo')
             crudo, generado, stale, nota = b.ia[i], b.generado, b.stale, b.aviso
             fuente_datos, version, descargado, corrida = b.fuente, b.model_version, b.descargado, b.corrida
+            estado_modelo = srv.modelo.info().get('estado')
             valido_hasta = srv.valido_hasta(srv.vivo_guardado(), cfg.horizonte_h) if modo == 'vivo' else None
         else:
             la, lo = S.ejes_gfs()
@@ -513,6 +534,7 @@ def grid_meteo(qs, srv=None):
             i = _indice_hora(d.t, np.ones(len(d.t), bool), hora, 'GFS')
             crudo, generado, stale, nota = d.X[i], None, d.stale, d.aviso
             fuente_datos, version, descargado, corrida = d.fuente, None, d.descargado, d.corrida
+            estado_modelo = None
             valido_hasta = None
     valores = _variables(crudo)[variable]                            # misma conversión y redondeo que /puntos
     nulos = int((~np.isfinite(valores)).sum())
@@ -535,6 +557,7 @@ def grid_meteo(qs, srv=None):
                 native_resolution_deg=RESOLUCION_GFS_DEG if fuente == 'gfs' else None,
                 cell_size_deg=dict(lat=round(float(abs(np.diff(la)).mean()), 5), lon=round(float(np.diff(lo).mean()), 5)),
                 bounds=dict(west=round(float(xe[0]), 5), south=round(float(ye[0]), 5), east=round(float(xe[-1]), 5), north=round(float(ye[-1]), 5)),
+                model_name=I53.NOMBRE if modelo else None, model_status=estado_modelo,
                 spatial_method='Salida directa del modelo en su grilla 70×35 de ~3 km, sin remuestreo.' if fuente == 'ia'
                 else 'Grilla GFS nativa de 0,25° (~27 km) tal como la recibe el modelo, sin interpolar.',
                 value_range=dict(min=float(finitos.min()) if len(finitos) else None, max=float(finitos.max()) if len(finitos) else None),

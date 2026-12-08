@@ -9,9 +9,9 @@ export function loadServices() {
       await new Promise((resolve, reject) => document.head.append(Object.assign(document.createElement('script'),
         { src: VENDOR, onload: resolve, onerror: () => reject(new Error('No se pudo cargar vendor/supabase.js.')) })))
     }
-    const [auth, incidents, expeditions, missions] = await Promise.all(
-      ['auth', 'incidents', 'expeditions', 'missions'].map(name => import(`./${name}.mjs`)))
-    return { auth, incidents, expeditions, missions }
+    const names = ['auth', 'incidents', 'expeditions', 'missions', 'routes', 'sync', 'personas']
+    const modules = await Promise.all(names.map(name => import(`./${name}.mjs`)))
+    return Object.fromEntries(names.map((name, i) => [name, modules[i]]))
   })()
   loading.catch(() => { loading = null })
   return loading

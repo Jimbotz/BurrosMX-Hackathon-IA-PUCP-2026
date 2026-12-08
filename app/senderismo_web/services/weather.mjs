@@ -1,20 +1,28 @@
 // Pronóstico del modelo (3 km) en un punto, con la API meteorológica del mismo servidor (docs/WEATHER_API.md).
 // Solo existe cuando la web la sirve `python app/senderismo.py`; con otro servidor la consulta falla con un mensaje.
 
-export async function forecastAt({ latitude, longitude }, hours = 12, fetcher = fetch) {
+import { apiUrl } from '../api.mjs'
+
+export async function forecastAt(point, hours = 12, fetcher = fetch) {
+  return summarize(await pointSeries(point, hours, fetcher))
+}
+
+// Respuesta completa de /api/meteo/puntos para un punto: series horarias del modelo (ia) y del GFS (gfs).
+export async function pointSeries({ latitude, longitude }, hours = 12, fetcher = fetch, signal) {
   let response, data
   try {
-    response = await fetcher('/api/meteo/puntos', {
-      method: 'POST',
+    response = await fetcher(apiUrl('/api/meteo/puntos'), {
+      method: 'POST', signal,
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ mode: 'vivo', forecast_hours: hours, points: [{ id: 'p', latitude, longitude }] }),
     })
     data = await response.json()
-  } catch {
+  } catch (error) {
+    if (signal?.aborted) throw error
     throw new Error('El servicio meteorológico no está disponible en este servidor.')
   }
   if (!response.ok) throw new Error(data?.error ?? `El servicio meteorológico respondió ${response.status}.`)
-  return summarize(data)
+  return data
 }
 
 // Resumen para quien atiende un SOS: condiciones ahora, la mínima y el viento máximo de las próximas horas.

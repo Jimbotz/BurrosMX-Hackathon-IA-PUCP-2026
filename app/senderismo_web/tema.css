@@ -395,3 +395,129 @@ body.compact-header .header-inner { min-height: 60px; }
 .sim-control input { flex: 1 1 160px; accent-color: #6b3fc4; }
 .sim-control .button { min-height: 40px; font-size: .84rem; }
 .gps-box [data-guide] { display: flex; flex-direction: column; gap: .4rem; }
+
+/* Diseño móvil v2: Clima en vivo, Planear con el mapa primero y controles táctiles. */
+
+/* En celular la app dibuja debajo de la barra de estado: una franja del color del fondo la tapa al hacer scroll. */
+@media (max-width: 850px) {
+  body.compact-header::before {
+    content: ''; position: fixed; inset: 0 0 auto; z-index: 1200; height: env(safe-area-inset-top, 0px); background: var(--paper);
+  }
+  .app-bar { top: env(safe-area-inset-top, 0px); }
+}
+/* En pantallas táctiles el :hover se queda pegado tras un toque: solo marca la pestaña actual. */
+@media (hover: none) {
+  .bottom-nav a:not([aria-current]):hover { background: none; color: var(--muted); }
+}
+
+/* Filas de botones que se deslizan de lado: días, horas de salida, destinos y lugares. */
+.chip-row {
+  display: flex; gap: 8px; margin: 0 0 .9rem; padding: 2px 2px 6px; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none;
+}
+.chip-row::-webkit-scrollbar { display: none; }
+.chip-row button {
+  flex: none; scroll-snap-align: start; display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+  min-height: 44px; padding: 6px 14px; border: 1px solid var(--line); border-radius: 99px; background: var(--white); color: var(--green);
+  font: inherit; font-size: .9rem; font-weight: 650; line-height: 1.15; white-space: nowrap; cursor: pointer;
+  transition: background .2s, color .2s, transform .2s var(--curva);
+}
+.chip-row button:active { transform: scale(.96); }
+.chip-row button:has(.icon) { flex-direction: row; gap: 6px; }
+.chip-row button .icon { width: 16px; height: 16px; }
+.chip-row button small { font-size: .68rem; font-weight: 600; color: var(--muted); }
+.chip-row button[aria-pressed="true"] { background: var(--green); border-color: var(--green); color: #fff; }
+.chip-row button[aria-pressed="true"] small { color: #cfe3c9; }
+.chip-row button:disabled { opacity: .6; }
+
+/* Planificador de la salida: día, ritmo y hora con un toque. */
+.schedule-controls { display: block; margin: .6rem 0 1rem; }
+.schedule-controls .segmented { max-width: 460px; }
+.schedule-controls .access-label { margin-top: .2rem; }
+
+/* Clima: el mapa del pronóstico ocupa la pantalla; la hora se mueve con el pulgar. */
+.wx-panel { padding: 12px; }
+.wx-vars { margin: 0 0 10px; }
+.wx-stage { position: relative; margin: 0 -12px; }
+#wx-map { height: min(56vh, 540px); background: #d7e1d9; }
+.wx-source { position: absolute; top: 10px; left: 10px; z-index: 500; margin: 0; background: #ffffffe8; box-shadow: var(--sombra); }
+.wx-source button { min-height: 40px; padding: .2rem .7rem; font-size: .82rem; white-space: nowrap; }
+.wx-time { display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; align-items: center; gap: 8px; margin-top: 12px; }
+.wx-days { margin-top: 12px; }
+.wx-slider { min-width: 0; }
+.wx-time input { width: 100%; height: 32px; margin: 0; accent-color: var(--green); }
+/* Marcas 0·6·12·18·23 h alineadas con el recorrido del pulgar (su centro no llega a los 8 px de cada borde). */
+.wx-ticks { position: relative; height: 16px; margin: 0 8px; font-size: .72rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.wx-ticks span { position: absolute; left: calc(var(--at) * 100%); transform: translateX(-50%); white-space: nowrap; }
+.wx-time .icon-button { width: 44px; height: 44px; min-height: 44px; padding: 0; border-radius: 50%; font-size: 1.6rem; line-height: 1; display: grid; place-items: center; }
+.wx-when { margin: 4px 0 8px; text-align: center; font-variant-numeric: tabular-nums; }
+.wx-when span { color: var(--muted); }
+.wx-legend { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 8px; font-size: 12px; font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; }
+.wx-legend i { height: 10px; border-radius: 99px; }
+.wx-panel .weather-status { margin: 8px 0 0; font-size: 13px; color: var(--muted); }
+.wx-point { margin-top: 1rem; padding: 16px 14px; }
+.wx-point h2 { margin: 0; }
+.wx-point > .small-note { margin: .2rem 0 .7rem; }
+.wx-now .eyebrow { margin: 0; }
+.wx-big { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin: .1rem 0 0; }
+.wx-big strong { font-size: 2.6rem; font-weight: 800; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+.wx-big span { color: var(--muted); font-weight: 650; }
+.wx-compare { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: .2rem 0 .9rem; font-size: 14px; color: var(--muted); }
+.wx-compare .model-seal { margin: 0; }
+.wx-compare b { color: var(--ink); font-variant-numeric: tabular-nums; }
+.wx-range { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 0 0 1rem; }
+.wx-range div { padding: 10px 12px; border-radius: 14px; background: var(--soft); }
+.wx-range dt { font-size: 12px; font-weight: 600; color: var(--muted); }
+.wx-range dd { margin: 0; font-size: 1.2rem; font-weight: 780; font-variant-numeric: tabular-nums; }
+.wx-range dd.metric-note { font-size: .74rem; font-weight: 500; }
+.wx-keys { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 0 0 4px; font-size: 12.5px; color: var(--muted); }
+.wx-keys span::before { content: ''; display: inline-block; width: 18px; margin-right: 6px; vertical-align: middle; border-top: 2px solid #1f7f5c; }
+.wx-keys .k-gfs::before { border-top: 2px dashed #c0651f; }
+.wx-chart { touch-action: pan-y; cursor: ew-resize; user-select: none; }
+.wx-chart svg { display: block; width: 100%; height: auto; overflow: visible; }
+.wx-grid { stroke: #e3e8df; stroke-width: 1; }
+.wx-zero { stroke: #8a9a90; stroke-width: 1; }
+.wx-cursor { stroke: var(--ink); stroke-width: 1; }
+.wx-ylabel { font: 600 10px var(--fuente); fill: var(--muted); text-anchor: end; dominant-baseline: middle; }
+.wx-xlabel { font: 600 10px var(--fuente); fill: var(--muted); text-anchor: middle; }
+.wx-table { margin-top: .6rem; }
+.wx-table summary { cursor: pointer; font-weight: 650; color: var(--green); min-height: 44px; display: flex; align-items: center; }
+#clima + .section-links { margin-top: 1rem; }
+
+/* Planear: mapa primero, destinos tocables y, debajo, el destino elegido y tu plan. */
+.plan-map { overflow: hidden; }
+.plan-terrain { height: min(58vh, 560px); }
+#plan-map { position: absolute; inset: 0; }
+.plan-chips { margin: 0; padding: 10px 12px; }
+.plan-pick, .plan-stages { margin-top: 1rem; padding: 16px 14px; }
+.plan-pick .eyebrow { margin: 0 0 .2rem; }
+.plan-pick h2 { margin: 0; font-size: 1.7rem; letter-spacing: -.02em; }
+.plan-pick .segmented { margin: .8rem 0 0; }
+.plan-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: .9rem 0 0; }
+.plan-actions .button { flex: 1 1 150px; justify-content: center; min-height: 48px; }
+.plan-weather { margin-top: 1.1rem; padding-top: 1rem; border-top: 1px solid var(--line); }
+.plan-weather h3 { display: flex; align-items: center; gap: 8px; margin: 0 0 .5rem; font-size: 1.2rem; }
+.plan-empty { display: flex; align-items: center; gap: 8px; margin: 0; color: var(--muted); font-weight: 600; }
+.plan-stages h2 { margin: 0 0 .4rem; }
+.stage-list { list-style: none; margin: 0 0 .5rem; padding: 0; }
+.stage-list li { display: grid; grid-template-columns: 14px minmax(0, 1fr) 44px; align-items: center; gap: 10px; border-top: 1px solid var(--line); }
+.stage-list .stage-color { margin: 0; }
+.stage-name { padding: 10px 0; border: 0; background: none; color: var(--ink); font: inherit; font-weight: 700; text-align: left; cursor: pointer; }
+.stage-name small { display: block; font-size: .82rem; font-weight: 500; color: var(--muted); }
+.stage-list .icon-button { width: 44px; height: 44px; min-height: 44px; padding: 0; border-radius: 50%; font-size: 1.35rem; display: grid; place-items: center; }
+/* Etiquetas del mapa de Planear: botones; la elegida, en blanco. */
+button.regional-label { pointer-events: auto; cursor: pointer; min-height: 30px; }
+.regional-label.is-selected { background: var(--white); color: var(--green-dark); border-color: var(--green-dark); z-index: 2; }
+
+/* Leyenda del mapa de destinos: cómo se llega a cada zona. */
+.plan-legend { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 10px 4px 0; font-size: .8rem; color: var(--muted); }
+.plan-legend span { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.plan-legend i { width: 22px; border-top: 4px solid #ff7a45; border-radius: 2px; }
+.plan-legend .key-walk { border-top: 3px dashed #ff7a45; border-radius: 0; }
+.regional-label.town-label { background: #3a1a0c; color: #fff; border-color: #ff7a45; pointer-events: none; }
+
+/* Pestaña Seguir: un punto mientras hay una excursión en curso, para volver a ella desde cualquier pestaña. */
+.bottom-nav a[data-activo] { position: relative; }
+.bottom-nav a[data-activo]::after {
+  content: ''; position: absolute; top: 8px; right: calc(50% - 16px); width: 8px; height: 8px; border-radius: 50%;
+  background: var(--bajo); box-shadow: 0 0 0 2px #fff;
+}

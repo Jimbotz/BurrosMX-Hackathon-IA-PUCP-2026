@@ -36,6 +36,15 @@ export function metresBetween([lon1, lat1], [lon2, lat2]) {
   return 2 * 6_371_000 * Math.asin(Math.sqrt(a))
 }
 
+// Caminos de acceso para el mapa de destinos: cada tramo de ida de caminos.json con su modo de acceso.json.
+// kind 'vehiculo' (carretera desde Huaraz) o 'pie' (caminata hasta el inicio A). Sin modo conocido, se omite.
+export function accessRoads(access = {}, roads = {}) {
+  return Object.entries(roads).flatMap(([areaId, options]) => options.flatMap((legs, o) => legs.flatMap((leg, i) => {
+    const item = access[areaId]?.opciones?.[o]?.ida?.[i]
+    return item && leg.coords?.length > 1 ? [{ areaId, to: item.a, kind: item.modo === 'pie' ? 'pie' : 'vehiculo', coords: leg.coords }] : []
+  })))
+}
+
 // DIN 33466: el mayor entre tiempo en plano y tiempo de desnivel, más la mitad del menor. Devuelve minutos.
 export function din(km, up, down) {
   const flat = km / 4, climb = up / 300 + down / 500
@@ -104,8 +113,8 @@ export function guide(me, route, option, legs = [], context = {}) {
 }
 
 // Seguimiento con el plan elegido aquí: la pantalla de GPS calcula con él la vuelta prevista que verá AndesSAR.
-const trackingHref = (route, state, simulated) => `tracking/prueba.html?${new URLSearchParams({
-  ritmo: state.pace, opcion: state.option, ...(simulated && { simular: '' }) })}#${route.id}`
+const trackingHref = (route, state, simulated) => `#seguimiento/${route.id}?${new URLSearchParams({
+  ritmo: state.pace, opcion: state.option, ...(simulated && { simular: '' }) })}`
 
 const mapsLink = ([lon, lat], text) =>
   `<a class="access-link" href="https://www.google.com/maps/dir/?api=1&destination=${lat},${lon}&travelmode=walking" target="_blank" rel="noopener">${text} ↗</a>`

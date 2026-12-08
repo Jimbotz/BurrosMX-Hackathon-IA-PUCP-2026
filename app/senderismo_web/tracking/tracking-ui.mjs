@@ -1,8 +1,9 @@
-// Formulario de cuenta compartido por las páginas de prueba.
-const ROLES = { hiker: 'senderista', rescuer: 'rescatista' }
+// Cuenta: formulario completo en las páginas de prueba; en la app (compact) solo la sesión y un enlace a #cuenta,
+// la cuenta única de Senda y AndesSAR.
+export const ROLES = { hiker: 'senderista', rescuer: 'rescatista' }
 
 // auth: el módulo services/auth.mjs. onChange(usuario, perfil) se llama al cargar y tras cada cambio de sesión.
-export function mountAccount(root, auth, onChange = () => {}) {
+export function mountAccount(root, auth, onChange = () => {}, { compact = false } = {}) {
   root.innerHTML = `
     <form class="cuenta">
       <label>Nombre <input name="name" autocomplete="nickname" placeholder="solo al crear la cuenta"></label>
@@ -11,7 +12,7 @@ export function mountAccount(root, auth, onChange = () => {}) {
       <button>Entrar</button>
       <button type="button" name="signup">Crear cuenta</button>
     </form>
-    <p class="sesion"><span></span> <button type="button" name="signout">Salir</button></p>
+    <p class="sesion"><span></span> <button type="button" name="signout">Salir</button><a href="#cuenta" hidden>Tu cuenta</a></p>
     <p class="error-cuenta" role="alert"></p>`
   const form = root.querySelector('form')
   const session = root.querySelector('.sesion')
@@ -21,11 +22,14 @@ export function mountAccount(root, auth, onChange = () => {}) {
     const user = await auth.currentUser()
     let profile = null
     try { profile = user && await auth.getProfile() } catch { /* sin conexión: se usa la sesión guardada */ }
-    form.hidden = Boolean(user)
-    session.hidden = !user
+    form.hidden = compact || Boolean(user)
+    session.hidden = !compact && !user
+    session.querySelector('[name=signout]').hidden = compact
+    session.querySelector('a').hidden = !compact
+    session.querySelector('a').textContent = user ? 'Tu cuenta' : 'Entrar o crear cuenta'
     session.querySelector('span').textContent = user
       ? `Sesión: ${profile?.display_name ?? user.email} (${profile ? ROLES[profile.role] : 'rol sin verificar, sin conexión'})`
-      : ''
+      : compact ? 'Sin sesión.' : ''
     onChange(user, profile)
   }
 

@@ -59,7 +59,7 @@ export async function analyzeWindows({sector,profile,mode,times,region,signal,fe
         }
         catch(e){check();fields[source][variable]={error:e.message??String(e)}}
       }));check()
-      if(done===0&&SOURCES.every(s=>/HTTP (404|503)|respuesta no JSON/.test(fields[s][variable].error??'')))unavailable=true
+      if(done===0&&SOURCES.every(s=>/HTTP (404|503)|respuesta no JSON|No hay conexión/.test(fields[s][variable].error??'')))unavailable=true
       done+=2;onProgress(done,times.length*6)
     }
     for(const source of SOURCES)rows[source].push({time,fields:fields[source],...evaluateHour(fields[source],p)})

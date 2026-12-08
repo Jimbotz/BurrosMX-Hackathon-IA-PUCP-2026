@@ -45,7 +45,7 @@ export function renderSarSos(container) {
   const [west, south, east, north] = REGION
   const bounds = L.latLngBounds([south, west], [north, east])
   return mountSosPanel(container.querySelector('#ag-sos'), {
-    bounds,
+    bounds, compactAccount: true,
     baseLayer: L => L.tileLayer('teselas/satelite/{z}/{x}/{y}.webp', { bounds, minZoom: 7, maxNativeZoom: 13, maxZoom: 16, noWrap: true,
       attribution: 'Copernicus Sentinel-2 · <a href="creditos.html">Fuentes y créditos</a>' }),
   })
@@ -62,6 +62,7 @@ export function renderSarMore(container) {
     ${link('sar-equipos','target','Perfiles de equipos','Drones y brigadas')}
     ${link('sar-informes','download','Informes SAR','Exportar misiones')}
     <a class="panel ag-sar-link" href="creditos.html"><span class="ag-sar-link-icon">${icon('info')}</span><span><strong>Fuentes y créditos</strong><small>Datos y atribuciones</small></span>${icon('arrow')}</a>
+    ${link('cuenta','user','Tu cuenta','Sesión y rol de rescatista')}
     ${link('perfiles','back','Cambiar perfil','Senderista o rescate')}
   </div></section>`
 }

@@ -1,8 +1,9 @@
-/* Pantalla de seguimiento (tracking/prueba.html). Usa los tokens de ../tema.css. */
+/* Pantalla de seguimiento: pestaña #seguimiento de la app y tracking/prueba.html. Usa los tokens de ../tema.css.
+   index.html también la carga: todo va bajo .seguimiento para no tocar el resto de la app. */
 [hidden] { display: none !important; }
 body.seguimiento { margin: 0; color: var(--ink); background: var(--paper); }
-.seguimiento main { max-width: 640px; margin: 0 auto; padding: 0 16px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
-.icon { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.seg-vista { max-width: 640px; margin: 0 auto; padding: 0 16px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+body.seguimiento .icon { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
 
 /* Cabecera de noche con la cordillera. */
 .seg-cabecera {
@@ -42,7 +43,7 @@ body.seguimiento { margin: 0; color: var(--ink); background: var(--paper); }
 .seg-chip.medio { background: #fff3dc; color: var(--medio-texto); }
 .seg-chip.alto { background: #fde8e8; color: #a3262c; }
 
-#mapa { height: 42vh; min-height: 240px; border-radius: 20px; background: var(--soft); box-shadow: var(--sombra); }
+.seguimiento #mapa { height: 42vh; min-height: 240px; border-radius: 20px; background: var(--soft); box-shadow: var(--sombra); }
 
 /* Tarjetas y controles. */
 .seg-tarjeta { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 16px; border-radius: 20px; background: var(--white); box-shadow: var(--sombra); }
@@ -58,7 +59,7 @@ body.seguimiento { margin: 0; color: var(--ink); background: var(--paper); }
 .seguimiento button.principal { background: var(--green); color: #fff; flex: 1; }
 .seg-botones button { flex: 1; }
 .seg-campo { display: grid; gap: 6px; font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
-.seguimiento select, .seguimiento input:not([type=checkbox]):not([type=radio]) {
+.seguimiento select, .seguimiento textarea, .seguimiento input:not([type=checkbox]):not([type=radio]) {
   font: 500 15px var(--fuente); min-height: 48px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 12px;
   background: var(--white); color: var(--ink); letter-spacing: 0; text-transform: none; width: 100%; box-sizing: border-box;
 }
@@ -127,3 +128,12 @@ body.seguimiento { margin: 0; color: var(--ink); background: var(--paper); }
 .pasos li.hecho + li.hecho::after { background: var(--bajo); }
 /* Plan de salida: la vuelta prevista que AndesSAR conoce desde que empezaste. */
 .seg-plan { margin: 4px 0 0; padding: 10px 14px; border-radius: 14px; background: #eef3fb; color: #1d4f9c; font-size: 13.5px; line-height: 1.45; }
+
+/* Dentro de la app: bajo la cabecera, con el SOS por encima de la barra inferior. */
+.shell > .seg-vista { padding: 0; margin-bottom: 24px; }
+.shell > .seg-vista .seg-sos { bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
+.seg-cuenta .sesion a { font-weight: 650; color: var(--green); }
+.seg-fila { display: flex; gap: 8px; }
+.seg-fila input { flex: 1; min-width: 0; }
+.seg-ficha { display: grid; gap: 12px; }
+.seg-vista .seg-botones .button { flex: 1; }

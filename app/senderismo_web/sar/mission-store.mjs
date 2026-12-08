@@ -30,13 +30,21 @@ export function normalizeMission(data) {
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 function links(data) {
   const id = key => {
-    const value = data[key] ?? null
+    const value = data[key] || null  // '' de un formulario = sin vínculo
     if (value !== null && !UUID.test(value)) throw new Error('Vínculo con Senda inválido.')
     return value
   }
   const route = data.route_id ?? null
   if (route !== null && (typeof route !== 'string' || route.length > 60)) throw new Error('Ruta inválida.')
-  return {incident_id: id('incident_id'), expedition_id: id('expedition_id'), route_id: route}
+  // Persona buscada y rescatista a cargo (cuentas de la app), con su nombre para verlo sin conexión.
+  const name = key => {
+    const value = data[key] == null || String(data[key]).trim() === '' ? null : String(data[key]).trim()
+    if (value !== null && value.length > 80) throw new Error('Nombre demasiado largo.')
+    return value
+  }
+  return {incident_id: id('incident_id'), expedition_id: id('expedition_id'), route_id: route,
+    subject_user_id: id('subject_user_id'), subject_name: name('subject_name'),
+    assigned_to: id('assigned_to'), assigned_name: name('assigned_name')}
 }
 
 export function createMissionStore(storage = globalThis.localStorage, makeId = () => globalThis.crypto.randomUUID()) {

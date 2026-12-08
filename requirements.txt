@@ -2,5 +2,6 @@ numpy>=1.24
 pandas>=2.0
 matplotlib>=3.7
 requests>=2.31
+scipy>=1.17          # correctores de INIT53 (models/init53)
 torch>=2.1
 jupyter>=1.0

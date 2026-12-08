@@ -23,6 +23,11 @@ async function withPlan(run) {
   return run([])
 }
 
+// Ruta real de cada integrante (migración 20261208000000), en su fila de expedition_members.
+const ROUTE = ['current_route_id', 'route_status', 'route_status_since', 'route_log']
+let routeColumns = true
+const pushedRoute = new Map()  // excursión → último estado enviado: la sincronización no lo reenvía cada 15 s
+
 // Crea la excursión si no existe y le copia el estado local. Se puede repetir sin duplicar,
 // por eso la sincronización la llama antes de enviar posiciones o un SOS.
 export async function createExpedition(expedition) {
@@ -30,6 +35,22 @@ export async function createExpedition(expedition) {
     .upsert(pick(expedition, ['id', 'route_id', 'status', 'started_at', 'ended_at', ...extra]), { onConflict: 'id', ignoreDuplicates: true })))
   // Si quien sincroniza no es el dueño, RLS no actualiza ninguna fila y no es un error.
   await withPlan(extra => must(supabase.from('expeditions').update(pick(expedition, ['status', 'ended_at', ...extra])).eq('id', expedition.id)))
+  await pushRouteStatus(expedition)
+}
+
+// Por dónde va (tracking/ruta-real.mjs). Solo si comparte su ubicación: quien la ocultó tampoco dice su sendero.
+async function pushRouteStatus(expedition) {
+  const sent = `${expedition.route_status}|${expedition.current_route_id}|${expedition.route_status_since}`
+  if (!routeColumns || !expedition.route_status || expedition.sharing === false || pushedRoute.get(expedition.id) === sent) return
+  try {
+    await must(supabase.from('expedition_members').update(pick(expedition, ROUTE))
+      .eq('expedition_id', expedition.id).eq('user_id', await userId()))
+    pushedRoute.set(expedition.id, sent)
+  } catch (error) {
+    if (!missingColumn(error)) throw error
+    routeColumns = false
+    console.warn('Supabase sin ruta real: aplica supabase/migrations/20261208000000_ruta_real.sql')
+  }
 }
 
 // Excursiones abiertas que el rescatista puede ver (RLS: con SOS abierto o vencidas), con el nombre del dueño.
@@ -60,8 +81,18 @@ export async function setSharing(expeditionId, enabled) {
     .eq('expedition_id', expeditionId).eq('user_id', await userId()))
 }
 
-export const listMembers = expeditionId => must(supabase.from('expedition_members')
-  .select('user_id, sharing_enabled, joined_at, profile:profiles(display_name)').eq('expedition_id', expeditionId))
+// Integrantes con su nombre y, si el proyecto tiene la migración, por dónde va cada uno.
+export async function listMembers(expeditionId) {
+  const query = extra => must(supabase.from('expedition_members')
+    .select(['user_id', 'sharing_enabled', 'joined_at', ...extra, 'profile:profiles(display_name)'].join(', ')).eq('expedition_id', expeditionId))
+  if (routeColumns) {
+    try { return await query(ROUTE) } catch (error) {
+      if (!missingColumn(error)) throw error
+      routeColumns = false
+    }
+  }
+  return query([])
+}
 
 // Última posición visible de cada integrante (las de quienes no comparten no llegan, por RLS).
 export async function listGroupPositions(expeditionId) {

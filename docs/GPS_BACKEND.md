@@ -9,7 +9,7 @@ Rama: `feature/gps-backend`. PR previsto hacia `propuesta_andesguard`.
 | Seguimiento GPS en primer plano | Hecho | `app/senderismo_web/tracking/gps.mjs` |
 | Navegación: distancia a la ruta, desvíos, exportación | Hecho | `app/senderismo_web/tracking/navigation.mjs` |
 | Almacenamiento local y cola de envío | Hecho | `app/senderismo_web/tracking/offline.mjs` |
-| Pantalla de seguimiento y página de prueba de SOS | Hecho | `tracking/prueba.html` (senderista, estilo en `tracking/seguimiento.css`), `tracking/sar-prueba.html` (recepción de SOS) |
+| Pantalla de seguimiento y página de prueba de SOS | Hecho | `tracking/seguimiento.mjs`: pestaña **Seguir** de la app (`#seguimiento/<ruta>`) y `tracking/prueba.html`; estilo en `tracking/seguimiento.css`; `tracking/sar-prueba.html` (recepción de SOS) |
 | Esquema de base de datos y RLS | Hecho y aplicado en el proyecto de prueba | `supabase/migrations/` |
 | Cuentas, sincronización, grupos y SOS | Hecho | `app/senderismo_web/services/` |
 | Grabar ruta nueva y reutilizarla como ruta planeada | Hecho | `services/routes.mjs`, botón *Guardar como ruta* |
@@ -17,6 +17,8 @@ Rama: `feature/gps-backend`. PR previsto hacia `propuesta_andesguard`.
 | SOS recibidos en AndesSAR | Hecho y probado con la API real | `tracking/sos-panel.mjs`, ruta `#sar-sos` |
 | Plan de salida, excursiones vencidas y aviso de batería | Hecho y probado con PGlite; **falta aplicar la migración en el proyecto** | `supabase/migrations/20261206000000_plan_salida_y_misiones.sql`, `tracking/vuelta.mjs` |
 | Contexto de Senda en el SOS y misiones ligadas al SOS | Hecho y probado con servicios simulados; misiones compartidas al aplicar la migración | `sar/sos-context.mjs`, `services/missions.mjs`, `sar/mission-sync.mjs` |
+| Ruta real: por qué sendero va cada integrante, y rutas grabadas visibles para el grupo y el rescate | Hecho y probado con PGlite y el simulador; **falta aplicar la migración en el proyecto** | `supabase/migrations/20261208000000_ruta_real.sql`, `tracking/ruta-real.mjs` |
+| Cuenta única con roles, ficha para el rescate y misiones centradas en una persona | Hecho y probado con PGlite; **falta aplicar la migración en el proyecto** | `supabase/migrations/20261208010000_personas_y_misiones.sql`, `cuenta.mjs` (`#cuenta`), `services/personas.mjs` |
 
 ## Contrato de datos
 
@@ -279,16 +281,55 @@ Otras reglas que impone la base de datos:
 
 ### Plan de salida y excursiones vencidas (migración `20261206000000`)
 
-- **Plan de salida:** al empezar el seguimiento, Senda sube con la excursión `plan` (ruta, variante, ritmo, forma de llegar y minutos de cada parte) y `expected_return_at` (vuelta prevista al inicio del sendero, calculada con «Tu día»). Se calcula en `tracking/vuelta.mjs`; el ritmo y la forma de llegar llegan en la URL desde la ficha (`prueba.html?ritmo=normal&opcion=0#laguna69`).
+- **Plan de salida:** al empezar el seguimiento, Senda sube con la excursión `plan` (ruta, variante, ritmo, forma de llegar y minutos de cada parte) y `expected_return_at` (vuelta prevista al inicio del sendero, calculada con «Tu día»). Se calcula en `tracking/vuelta.mjs`; el ritmo y la forma de llegar llegan en la URL desde la ficha (`#seguimiento/laguna69?ritmo=normal&opcion=0`).
 - **Último contacto:** el servidor pone `last_contact_at` cada vez que llega una posición, un SOS o un cambio del plan. Nadie lo puede escribir a mano.
 - **Aviso adelantado de batería:** si el ritmo de descarga indica que el teléfono se apagará antes de la vuelta prevista, Senda sube `expected_contact_at` con esa hora mientras todavía hay señal.
 - **Vencida (`public.is_overdue`):** excursión no finalizada con `expected_return_at` + 1 h ya pasada, o con `expected_contact_at` + 1 h pasada sin contacto posterior. Se evalúa en cada consulta, sin tareas programadas. Si el senderista olvida finalizar, también se verá como vencida.
 - **Misiones (`public.missions`):** solo rescatistas. Ligadas a `incident_id`, `expedition_id` y `route_id`; como máximo una por SOS (índice único). La app las guarda también en el dispositivo y las sincroniza (`sar/mission-sync.mjs`).
 - **Sin la migración** la app sigue funcionando como antes: las excursiones se crean sin plan, no aparecen vencidas y las misiones quedan solo en el dispositivo (`services/expeditions.mjs` detecta las columnas faltantes).
 
+### Ruta real (migración `20261208000000`)
+
+- **Ruta elegida y ruta real:** `expeditions.route_id` es la ruta que se eligió al empezar. Cada integrante es libre de tomar otra, así que el teléfono (`tracking/ruta-real.mjs`) compara cada posición con todos los senderos y, tras 3 lecturas seguidas, informa en **su** fila de `expedition_members`: `current_route_id` (sendero por el que va o el último que pisó), `route_status` (`approach` camino al inicio · `on_planned` · `on_other` · `off_trail`), `route_status_since` y `route_log` (últimos 30 cambios, sin coordenadas).
+- **En el teléfono:** si toma otra variante, la navegación pasa a medir el desvío contra ese sendero (`createNavigation().setRoute`) y deja de avisar «Fuera del sendero». Camino al inicio (Huaraz, la van) tampoco cuenta como desvío. Solo se informa al servidor si la persona comparte su ubicación.
+- **En AndesSAR:** el contexto del SOS dice qué ruta eligió, por cuál va y desde cuándo, con sus últimos cambios. La zona de búsqueda y la misión usan el sendero real (`searchRoute` en `sar/sos-context.mjs`).
+- **Rutas grabadas:** antes solo las veía su autor, así que una excursión por una ruta grabada llegaba a AndesSAR sin trazado. Ahora las ve también el grupo de una excursión que la usa y el rescatista mientras esa excursión necesita rescate (`public.route_shared_with_me`). Editarlas sigue siendo solo del autor.
+- **Último contacto:** un cambio de ruta también actualiza `expeditions.last_contact_at`. `expedition_members` entra en `supabase_realtime`.
+- **Sin la migración** la app sigue funcionando: el teléfono detecta la ruta real y guía por ella, pero no la informa (`services/expeditions.mjs` detecta las columnas faltantes).
+
+### Personas y misiones (migración `20261208010000`)
+
+- **Una cuenta para toda la app:** Senda y AndesSAR usan la misma sesión (`#cuenta`, a la que se llega desde Más en las dos secciones y desde la elección de perfil). El rol de `profiles` decide qué se ve: `hiker` (senderista) o `rescuer` (rescatista). El rol rescatista se sigue asignando solo con el SQL de *Asignar el rol rescatista*: si cualquiera pudiera elegirlo, vería las posiciones de quien pide ayuda.
+- **Ficha para el rescate (`public.emergency_info`):** teléfono, contacto de emergencia, grupo sanguíneo, experiencia y notas de salud (hasta 300 caracteres). Todo es opcional. La edita solo su dueño en `#cuenta`. Un rescatista la ve solo mientras esa persona está en una excursión que necesita rescate (`public.in_rescue`), igual que sus posiciones. El panel de SOS la muestra bajo el contexto de Senda; **no se copia a la misión**, porque la misión queda después del rescate.
+- **Misiones centradas en una persona:** `missions.subject_user_id` es a quién se busca (quien envió el SOS o el dueño de la excursión vencida) y `missions.assigned_to` el rescatista a cargo (por defecto quien la crea; un trigger impide dejarla a cargo de alguien que no sea rescatista). El nombre por defecto es «persona · ruta · a cargo de rescatista» (`missionTitle` en `sar/sos-context.mjs`). Las tarjetas de misión muestran a quién se busca y quién la lleva.
+- **Sin la migración** la app sigue funcionando: `#cuenta` no muestra la ficha y las misiones se comparten sin persona ni responsable (`services/personas.mjs` y `services/missions.mjs` detectan la tabla y las columnas faltantes).
+
+### Esquema completo
+
+```mermaid
+erDiagram
+  profiles ||--o{ expeditions : "owner_id"
+  profiles ||--o{ routes : "owner_id (rutas grabadas)"
+  expeditions ||--|{ expedition_members : "grupo: comparte ubicación, ruta real"
+  profiles ||--o{ expedition_members : "user_id"
+  expeditions ||--o{ gps_positions : "expedition_id + user_id"
+  expeditions ||--o{ incidents : "SOS"
+  incidents |o--o| missions : "una misión por SOS"
+  expeditions |o--o{ missions : "expedition_id"
+  profiles ||--o| emergency_info : "ficha para el rescate"
+  profiles |o--o{ missions : "subject_user_id (a quién se busca)"
+  profiles |o--o{ missions : "assigned_to (rescatista a cargo)"
+```
+
+- `route_id` (en `expeditions` y `missions`) y `current_route_id` (en `expedition_members`) son texto: un id de `rutas.json` (estático, en la app) o el uuid de una fila de `routes`.
+- Los ids de excursiones, posiciones y SOS se generan en el teléfono, para crearlos sin conexión y reenviarlos sin duplicar.
+- El rescatista solo ve una excursión, su grupo, sus posiciones y su ruta grabada mientras tiene un SOS abierto o está vencida (`public.needs_rescue`).
+
 Por confirmar con el equipo: si el rescatista debe ver todos los SOS o solo los asignados, y si el acceso a las posiciones debe terminar al cerrar el SOS (así está implementado).
 
 ## Cómo probar
+
+**Datos de demostración:** `supabase/seed_demo.sql` crea en el proyecto personas ficticias (correos `@demo.andesguard.invalid`, sin contraseña) con excursiones sobre los senderos reales y horas relativas al momento en que se ejecuta: dos que van bien (Laguna 69 y un grupo en Churup), un SOS sin atender (Laguna 69, con ficha para el rescate), un SOS atendido de alguien que tomó otra variante de Churup (con su misión a cargo de una brigada ficticia), una excursión vencida en Pastoruri y otra vencida por aviso de batería en Wilcacocha, más un SOS ya cerrado. Se pega en el editor SQL de Supabase después de aplicar todas las migraciones; se puede repetir y su primer bloque la borra. `supabase/tests/seed_demo.test.mjs` lo comprueba en PGlite.
 
 **Lógica del GPS y de navegación (Node 22):**
 
@@ -373,7 +414,7 @@ Se hizo contra el proyecto de Supabase de prueba, con tres navegadores Edge inde
   - los módulos de `tracking/`, incluido el panel de SOS;
   - `services/*.mjs`;
   - `vendor/supabase.js`: supabase-js 2.120.0, con licencia en `vendor/SUPABASE-LICENSE`.
-- **Senda:** `app.js` enlaza el seguimiento (`tracking/prueba.html`).
+- **Senda:** el seguimiento es la pestaña **Seguir** (`#seguimiento/<ruta>?ritmo=&opcion=`), a la que llevan la ficha de cada ruta y *Cómo llegar y tu día*. La excursión vive en `tracking/seguimiento.mjs` y no en la pantalla: al cambiar de pestaña el GPS sigue registrando, y la pestaña muestra un punto mientras hay una en curso. `tracking/prueba.html` es la misma pantalla con el formulario de cuenta incluido (la usan las pruebas e2e).
 - **AndesSAR:** la ruta `#sar-sos` muestra el panel, con un acceso desde el inicio de AndesSAR.
   - Cada SOS abierto y cada excursión vencida muestran el contexto de Senda: ruta y variante, km recorridos, distancia al sendero, plan y vuelta prevista, último contacto, acceso en vehículo más cercano (`caminos.json`) y tramo más expuesto según el modelo (`/api/pronostico/<ruta>`).
   - *Crear misión* precarga tipo (por el motivo), última posición, descripción y una zona de búsqueda de 3 × 3 sectores alrededor del tramo de sendero (±2 km, 500 m de margen), y abre el mapa operativo. Si la misión ya existe, el botón dice *Abrir misión*.

@@ -1,6 +1,8 @@
 """Prepara recursos Android de AndesGuard desde la raíz del repositorio."""
 from pathlib import Path
 import json
+import os
+import re
 import shutil
 import sqlite3
 import tempfile
@@ -29,6 +31,17 @@ def prepare(root: Path):
         if text.count(registration) != 1:
             raise RuntimeError('Cambió el registro del service worker; revisa app.js antes de empaquetar.')
         app.write_text(text.replace(registration, '// Android: recursos empaquetados, sin service worker.'), encoding='utf-8')
+        # Servidor de pronóstico de la APK: ANDESGUARD_API_URL (HTTPS en producción); sin ella, 127.0.0.1:8000 con adb reverse.
+        api_url = os.environ.get('ANDESGUARD_API_URL', '').strip().rstrip('/')
+        if api_url:
+            if not re.fullmatch(r'https://[^\s/?#@]+(/[^\s?#@]*)?|http://(127\.0\.0\.1|10\.0\.2\.2)(:\d+)?', api_url):
+                raise RuntimeError('ANDESGUARD_API_URL debe ser https://… (o http://127.0.0.1 / 10.0.2.2 para pruebas).')
+            api = stage / 'api.mjs'
+            line = "export const NATIVE_API = 'http://127.0.0.1:8000'"
+            source = api.read_text(encoding='utf-8')
+            if source.count(line) != 1:
+                raise RuntimeError('Cambió NATIVE_API en api.mjs; revisa el script antes de empaquetar.')
+            api.write_text(source.replace(line, f"export const NATIVE_API = '{api_url}'"), encoding='utf-8')
         count = 0
         total = 0
         with closing(sqlite3.connect(database.resolve().as_uri() + '?mode=ro', uri=True)) as db:
