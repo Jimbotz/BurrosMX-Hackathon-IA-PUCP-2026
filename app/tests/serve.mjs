@@ -13,10 +13,13 @@ const TYPES = {
   '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json',
 }
 
-// Sirve la carpeta app/ en 127.0.0.1. Devuelve { url, close }.
-export function serve(port = 0, root = APP) {
+// Sirve la carpeta app/ en 127.0.0.1. Devuelve { url, close }. hide: rutas que responden 404 (p. ej. services/config.mjs,
+// para probar la app sin servidor de Supabase aunque exista la configuración local).
+export function serve(port = 0, root = APP, { hide = [] } = {}) {
   const server = createServer(async (request, response) => {
-    let path = normalize(join(root, decodeURIComponent(new URL(request.url, 'http://x').pathname)))
+    const pathname = decodeURIComponent(new URL(request.url, 'http://x').pathname)
+    if (hide.includes(pathname)) return response.writeHead(404).end()
+    let path = normalize(join(root, pathname))
     if (!path.startsWith(root.endsWith(sep) ? root : root + sep)) return response.writeHead(403).end()
     if (path.endsWith(sep)) path = join(path, 'index.html')
     try {

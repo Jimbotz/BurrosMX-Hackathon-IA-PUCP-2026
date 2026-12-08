@@ -84,3 +84,15 @@ export function mountCuenta(root, heading) {
   })
   return () => { gone = true }
 }
+
+// Pantalla de entrada: iniciar sesión es obligatorio para usar la app (app.js la muestra mientras no haya sesión).
+export function mountLogin(root, services) {
+  root.innerHTML = `<section class="seguimiento seg-vista seg-entrada">
+      <p class="eyebrow">AndesGuard AI</p>
+      <h1 id="page-title" tabindex="-1">Entra para continuar</h1>
+      <p class="seg-muted">Una sola cuenta para Senda y AndesSAR: rutas, seguimiento GPS, SOS y misiones de rescate.</p>
+      <section class="seg-tarjeta seg-cuenta"><div id="cuenta"></div></section>
+      <p class="seg-muted">¿Eres rescatista? Crea tu cuenta y el equipo de AndesSAR te asigna el rol.</p>
+    </section>`
+  mountAccount(root.querySelector('#cuenta'), services)
+}

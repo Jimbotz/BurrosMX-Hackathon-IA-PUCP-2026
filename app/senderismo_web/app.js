@@ -15,7 +15,8 @@ import { mountSarReport } from './sar/report-ui.mjs'
 import { createMissionStore } from './sar/mission-store.mjs'
 import { accessBanner, accessChip, accessLine, accessRoads, closedSection, dur, mountAccess, walkTimes } from './acceso.mjs'
 import { mountTracking, onTrackingChange, trackingActive } from './tracking/seguimiento.mjs'
-import { mountCuenta } from './cuenta.mjs'
+import { mountCuenta, mountLogin } from './cuenta.mjs'
+import { loadServices } from './services/cargar.mjs'
 let disposeSarMap
 let access = { rutas: {} }
 let roads = { rutas: {} }  // caminos.json: trazado por carretera de cada tramo de ida
@@ -29,6 +30,18 @@ const verifiedLabel = () => access.verificado
 const COMPACT = ['ruta', 'planificador', 'combinar', 'informe', 'rutas', 'guardadas', 'expediciones', 'ventanas', 'clima', 'meteo', 'comparar', 'modelo', 'mas', 'seguimiento', 'cuenta']
 // #cuenta es de las dos secciones: se ve con la barra de la última que se usó.
 let section = 'senda'
+// Iniciar sesión es obligatorio: sin sesión solo se ve la pantalla de entrada, y al entrar o salir se vuelve a dibujar.
+// Sin servidor configurado (sin services/config.mjs) la app funciona sin cuentas, como antes.
+let signedIn = null, accountServices = null
+const sessionReady = loadServices().then(async loaded => {
+  accountServices = Object.assign({}, ...Object.values(loaded))
+  signedIn = Boolean(await loaded.auth.currentUser())
+  loaded.auth.onAuthChange(user => {
+    if (Boolean(user) === signedIn) return
+    signedIn = Boolean(user)
+    navigate(true)
+  })
+}, () => { signedIn = true })
 const sarHashGuard = createHashGuard(location.hash)
 
 const main = document.querySelector('main')
@@ -799,6 +812,14 @@ function navigate(focus) {
   comparisonMap = undefined
   map?.remove()
   map = mark = terrain = undefined
+  if (signedIn === false) {
+    document.querySelectorAll('.bottom-nav').forEach(nav => { nav.hidden = true })
+    document.body.classList.remove('compact-header')
+    mountLogin(main, accountServices)
+    document.title = 'Entrar · AndesGuard AI'
+    if (focus) main.querySelector('#page-title').focus()
+    return
+  }
   const [fragment, query] = location.hash.slice(1).split('?')
   const [page = 'perfiles', id] = fragment.split('/').filter(Boolean)
   if (isSarPage(page)) section = 'sar'
@@ -1045,6 +1066,7 @@ try {
   // Sin acceso.json o caminos.json la app sigue funcionando: sin «Cómo llegar» o sin su mapa.
   if (accessResponse?.ok) access = await accessResponse.json()
   if (roadsResponse?.ok) roads = await roadsResponse.json()
+  await sessionReady
   navigate(false)
   window.addEventListener('hashchange', () => navigate(true))
   window.addEventListener('beforeunload', event => {

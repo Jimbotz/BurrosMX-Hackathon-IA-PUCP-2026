@@ -137,3 +137,9 @@ body.seguimiento .icon { width: 20px; height: 20px; fill: none; stroke: currentC
 .seg-fila input { flex: 1; min-width: 0; }
 .seg-ficha { display: grid; gap: 12px; }
 .seg-vista .seg-botones .button { flex: 1; }
+/* Cuenta: avisos de cada acción y botón de Google. */
+.estado-cuenta { margin: 0; color: var(--green); font-size: 14px; font-weight: 600; }
+.estado-cuenta:empty { display: none; }
+.seg-cuenta .cuenta .cuenta-google { grid-column: 1 / -1; background: var(--white); color: var(--ink); border: 1px solid var(--line); }
+.seg-entrada { padding-top: 24px; }
+.seg-entrada h1 { margin: 0; font-size: 30px; letter-spacing: -.02em; }
