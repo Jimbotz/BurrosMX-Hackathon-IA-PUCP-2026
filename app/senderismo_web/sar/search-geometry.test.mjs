@@ -1,0 +1,11 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {buildSearchPlan,inRegion} from './search-geometry.mjs'
+import {createMissionStore} from './mission-store.mjs'
+const rect=[[-77.62,-9.02],[-77.58,-9.02],[-77.58,-8.98],[-77.62,-8.98]]
+test('rectángulo: 9 sectores y conservación de superficie',()=>{const p=buildSearchPlan(rect,3);assert.equal(p.sectors.length,9);assert.ok(Math.abs(p.sectors.reduce((a,s)=>a+s.area_km2,0)-p.area_km2)<1e-8);assert.deepEqual(p.geometry.coordinates[0][0],p.geometry.coordinates[0].at(-1))})
+test('triángulo: recorta la cuadrícula y conserva superficie',()=>{const p=buildSearchPlan(rect.slice(0,3),3);assert.ok(p.sectors.length<9);assert.ok(Math.abs(p.sectors.reduce((a,s)=>a+s.area_km2,0)-p.area_km2)<1e-8)})
+test('acepta orientación inversa y anillo cerrado',()=>{assert.ok(buildSearchPlan([...rect,rect[0]].reverse(),2).area_km2>0)})
+test('rechaza cruces, concavidad, línea y fuera de cobertura',()=>{for(const v of [[rect[0],rect[2],rect[1],rect[3]],[rect[0],rect[1],[-77.6,-9],rect[2],rect[3]],[rect[0],[-77.60,-9.02],rect[1]],[[1,-1],rect[1],rect[2]]])assert.throws(()=>buildSearchPlan(v));assert.equal(inRegion([1,-1]),false)})
+test('guarda plan sin perder misión, edita y elimina',()=>{const data=new Map();const storage={getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,v)};const store=createMissionStore(storage,()=> 'm1');const m=store.save({title:'Ejercicio',type:'missing',status:'active',description:'ficticio'});let out=store.saveSearchPlan(m.id,{latitude:-9,longitude:-77.6,vertices:rect,grid:3});assert.equal(out.search_plan.sectors.length,9);assert.equal(out.title,m.title);assert.equal(store.list()[0].longitude,-77.6);out=store.save({...out,title:'Editada'},m.id);assert.equal(out.search_plan.sectors.length,9);store.saveSearchPlan(m.id,{latitude:-9,longitude:-77.6,vertices:null,grid:3});assert.equal(store.list()[0].search_plan,null);store.remove(m.id);assert.equal(store.list().length,0)})
+test('rechaza posición fuera de región sin escribir cambios',()=>{const data=new Map();const store=createMissionStore({getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,v)},()=> 'm1');const m=store.save({title:'Ejercicio',type:'missing',status:'active'});assert.throws(()=>store.saveSearchPlan(m.id,{latitude:-1,longitude:1,vertices:rect,grid:3}));assert.deepEqual(store.list()[0],m)})

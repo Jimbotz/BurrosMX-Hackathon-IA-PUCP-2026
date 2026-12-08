@@ -1,0 +1,526 @@
+/* Tema «andino moderno» con la paleta verde y crema de Senda. Se carga después del resto de hojas y ajusta
+   forma, tipografía y movimiento sin tocar estilos.css, andesguard.css ni sar/*.css. */
+:root {
+  /* Paleta de Senda (la misma de estilos.css), repetida aquí para las páginas que no cargan estilos.css. */
+  --green-dark: #103d32;
+  --green: #175343;
+  --green-light: #23705a;
+  --soft: #eaf0e5;
+  --accent: #f7e8cf;
+  --accent-ink: #67451b;
+  --paper: #f8f7f1;
+  --white: #fffef9;
+  --ink: #172d24;
+  --line: #dce1d6;
+  --muted: #4f6358;
+  --chacra: #2e8b57;
+  --tierra: #a8692f;
+  /* Rojo, ámbar y verde solo para niveles de riesgo. */
+  --alto: #e5484d;
+  --medio: #f59f0a;
+  --medio-texto: #3b2600;
+  --bajo: #2fa36b;
+  --curva: cubic-bezier(.2, .8, .2, 1);
+  --sombra: 0 1px 2px #172d240f, 0 8px 24px #172d240f;
+  --fuente: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --round: 20px;
+
+  /* Cordillera con picos nevados: con suelo (cabecera) y sin suelo (tarjetas oscuras). */
+  --sierra: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 60' preserveAspectRatio='none'%3E%3Cpath fill='%2323705a' d='M0 44 40 22l30 12 40-24 40 20 40-14 40 16 40-24 40 20 40-10 50 16v26H0z'/%3E%3Cpath fill='%23fff' d='m110 10-8 5 5-1 3 3 4-3 4 1zm160-2-8 5 5-1 3 3 4-3 4 1z'/%3E%3Cpath fill='%23175343' d='m0 50 30-14 30 10 35-22 35 20 40-14 40 18 40-22 40 20 40-12 40 12 30-6v20H0z'/%3E%3Cpath fill='%23fff' d='m95 24-8 5 5-1 3 3 4-3 4 1zm155 2-8 5 5-1 3 3 4-3 4 1zm-80 4-6 4 6-1 6 1z'/%3E%3Cpath fill='%23f8f7f1' d='M0 56q100-6 200-1t200-1v6H0z'/%3E%3C/svg%3E");
+  --sierra-sola: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 60' preserveAspectRatio='none'%3E%3Cpath fill='%2323705a' d='M0 44 40 22l30 12 40-24 40 20 40-14 40 16 40-24 40 20 40-10 50 16v26H0z'/%3E%3Cpath fill='%23fff' d='m110 10-8 5 5-1 3 3 4-3 4 1zm160-2-8 5 5-1 3 3 4-3 4 1z'/%3E%3Cpath fill='%23175343' d='m0 50 30-14 30 10 35-22 35 20 40-14 40 18 40-22 40 20 40-12 40 12 30-6v20H0z'/%3E%3Cpath fill='%23fff' d='m95 24-8 5 5-1 3 3 4-3 4 1zm155 2-8 5 5-1 3 3 4-3 4 1zm-80 4-6 4 6-1 6 1z'/%3E%3C/svg%3E");
+
+  font: 400 15px/1.5 var(--fuente);
+}
+
+/* Tipografía del sistema: carga al instante y no gasta datos. Títulos compactos. */
+h1, h2, .logo, .section-links h2, .regional-label, .regional-pin, .ag-profile-content h3, .ag-resolution strong {
+  font-family: var(--fuente);
+}
+h1, h2 { font-weight: 750; }
+h1 { font-size: clamp(1.75rem, 5vw, 2.4rem); letter-spacing: -.03em; }
+h2 { font-size: clamp(1.25rem, 3.4vw, 1.6rem); letter-spacing: -.02em; }
+h3 { font-size: 1.1rem; font-weight: 700; letter-spacing: -.01em; }
+.eyebrow { font-size: 12px; font-weight: 600; letter-spacing: .06em; color: var(--muted); }
+.ag-eyebrow { font-size: 12px; font-weight: 600; letter-spacing: .06em; color: #cfe3c9; }
+
+/* El foco del teclado se ve solo con teclado; los títulos que reciben foco al navegar no se marcan. */
+:focus-visible { outline: 3px solid var(--green-light); outline-offset: 3px; }
+[tabindex="-1"]:focus-visible { outline: none; }
+
+/* Arriba, la noche andina. */
+.site-header {
+  position: relative; border: 0; color: #fff; padding-bottom: 34px;
+  background: var(--sierra) bottom / 100% 40px no-repeat, var(--green-dark);
+}
+.site-header .logo, .site-header .header-location { color: #fff; }
+.logo { font-size: 1.25rem; font-weight: 750; letter-spacing: -.02em; }
+.logo-mark { background: var(--chacra); border-radius: 12px; }
+.header-inner { min-height: 60px; }
+
+/* Abajo, el día: tarjetas blancas sin bordes duros. */
+body { background: var(--paper); }
+.route-card, .panel, .empty, .ag-profile-card, .ag-stat, .ag-selected-mission, .ag-model-info, .hero, .rank-card {
+  border-color: transparent; border-radius: 20px; background: var(--white); box-shadow: var(--sombra);
+}
+.rank-card.rank-worst { background: var(--white); }
+.rank-why, .rank-empty { background: var(--soft); border-radius: 14px; }
+.site-footer { border-top: 0; }
+
+/* Tarjetas oscuras: intro de perfiles y de AndesSAR. */
+.ag-welcome, .ag-sar-hero {
+  background: var(--sierra-sola) bottom / 100% 48px no-repeat, linear-gradient(160deg, var(--green-dark), var(--green));
+  border-radius: 20px; box-shadow: var(--sombra); padding-bottom: 64px;
+}
+.ag-welcome h1, .ag-sar-hero h1 { font-size: 32px; letter-spacing: -.03em; margin-bottom: .6rem; }
+.ag-description, .ag-sar-hero p:not(.ag-eyebrow) { color: #e6efe0; font-size: 15px; }
+.ag-model-tag { border-radius: 99px; border-color: #ffffff40; color: #fff; }
+.ag-stat strong { color: var(--ink); }
+.ag-action-number { background: var(--soft); color: var(--green); }
+.ag-sar-button { background: var(--green-dark); color: #fff; }
+.ag-sar-button:hover { background: var(--green); }
+.ag-profile-label, .ag-sar-label { color: var(--muted); }
+
+/* Selector de perfiles: intro sin foto y opciones grandes de toda la fila. */
+.ag-welcome { display: block; min-height: 0; }
+.ag-welcome-content { padding: 1.6rem 1.4rem 0; }
+.ag-profile-section { margin-top: 1.6rem; }
+.ag-profile-grid { grid-template-columns: minmax(0, 1fr); gap: .75rem; margin-top: .9rem; }
+.ag-profile-option {
+  flex-direction: row; align-items: center; gap: .9rem; padding: .7rem .9rem .7rem .7rem;
+  color: var(--ink); text-decoration: none; border: 2px solid transparent;
+  transition: transform .2s var(--curva), border-color .2s;
+}
+.ag-profile-option:hover { border-color: var(--soft); }
+.ag-profile-option:active { transform: scale(.98); }
+.ag-profile-option .ag-profile-image { width: 76px; height: 76px; aspect-ratio: 1; border-radius: 14px; flex: none; }
+.ag-profile-option .ag-profile-content { padding: 0; gap: .1rem; }
+.ag-profile-option .ag-profile-label { font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
+.ag-profile-title { font-size: 1.15rem; font-weight: 750; letter-spacing: -.02em; }
+.ag-profile-text { color: var(--muted); font-size: 14px; }
+.ag-profile-option > .icon { color: var(--green); margin-left: auto; }
+.ag-model-info { justify-content: center; padding: 1.1rem; margin-top: .9rem; background: var(--white); }
+.ag-resolution strong { font-size: 1.9rem; font-weight: 800; letter-spacing: -.03em; color: var(--green); }
+.ag-resolution > span { color: var(--chacra); font-size: 1.4rem; }
+
+/* Botones, chips y campos. */
+.button, .icon-button { border-radius: 14px; font-weight: 650; transition: transform .2s var(--curva), background .2s; }
+.button:active, .icon-button:active, .bottom-nav a:active, .map-toggle button:active { transform: scale(.96); }
+.primary { background: var(--green); }
+.primary:hover { background: var(--green-light); }
+.secondary, .icon-button { background: var(--soft); color: var(--green); border-color: transparent; }
+.secondary:hover, .icon-button:hover { background: #dde8d6; }
+.difficulty, .ag-model-tag, .chip { border-radius: 99px; }
+.field select, input, select, textarea { border-radius: 12px; }
+input:focus, select:focus, textarea:focus { border-color: var(--green-light); }
+.map-toggle { background: var(--soft); border: 0; border-radius: 14px; padding: 3px; }
+.map-toggle button { border-radius: 11px; color: var(--green); transition: background .25s var(--curva); }
+.map-toggle button[aria-pressed="true"] { background: var(--white); box-shadow: var(--sombra); }
+.map-toggle button:hover { background: #ffffff99; }
+.leaflet-bar a { color: var(--green); }
+.regional-label, .regional-pin, .map-pin, .way-key { background: var(--green); }
+
+/* Barra inferior flotante de vidrio. */
+body:has(.bottom-nav:not([hidden])) { padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
+html { scroll-padding-bottom: calc(110px + env(safe-area-inset-bottom, 0px)); }
+.bottom-nav {
+  inset: auto 12px calc(12px + env(safe-area-inset-bottom, 0px)); padding: 6px 0; border: 0; border-radius: 22px;
+  background: #ffffffeb; -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); box-shadow: 0 1px 2px #172d2414, 0 10px 30px #172d2424;
+}
+.bottom-nav .bottom-inner { width: calc(100% - 12px); }
+.bottom-nav a { border-radius: 16px; min-height: 52px; font-weight: 600; font-size: 12px; transition: transform .2s var(--curva), background .2s; }
+.bottom-nav a:hover, .bottom-nav a[aria-current] { color: var(--green); background: var(--soft); }
+
+/* Avisos del prototipo: crema, sin color de riesgo. */
+.ag-notice { background: var(--accent); color: var(--accent-ink); border-radius: 16px; }
+
+/* Movimiento: cada pantalla sube y aparece; las listas, escalonadas. */
+@keyframes sube { from { opacity: 0; transform: translateY(12px); } }
+main > * { animation: sube .4s var(--curva) both; }
+:is(.cards, .ag-sar-links, .ag-profile-grid, .section-links, .sos-incidentes) > * { animation: sube .4s var(--curva) both; }
+:is(.cards, .ag-sar-links, .ag-profile-grid, .section-links, .sos-incidentes) > :nth-child(2) { animation-delay: .05s; }
+:is(.cards, .ag-sar-links, .ag-profile-grid, .section-links, .sos-incidentes) > :nth-child(3) { animation-delay: .1s; }
+:is(.cards, .ag-sar-links, .ag-profile-grid, .section-links, .sos-incidentes) > :nth-child(n+4) { animation-delay: .15s; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+
+/* Explicaciones de método y límites: a un toque, cerradas por defecto. */
+.ag-limits, .rank-method { margin-top: .8rem; }
+.ag-limits summary, .rank-method summary { cursor: pointer; font-weight: 650; color: var(--green); }
+.ag-limits p, .rank-method p { margin: .5rem 0 0; }
+
+/* Explorador meteo: el dato primero y grande; los controles después. */
+#explorer .readings { margin-bottom: 1rem; }
+#explorer .readings dd { font-size: 1.6rem; font-weight: 800; letter-spacing: -.02em; }
+
+/* Ficha de ruta: el seguimiento con SOS a la vista, debajo de «Planear con el clima». */
+.track-cta { width: 100%; justify-content: center; margin-top: .6rem; }
+.weather-status:empty { display: none; }
+
+/* Ficha de ruta: guardar es un círculo junto al nombre; la etiqueta aparece al pasar el mouse o con el teclado. */
+.route-title { display: flex; align-items: center; gap: .9rem; }
+.save-button { position: relative; flex: none; width: 48px; height: 48px; padding: 0; border-radius: 50%; display: grid; place-items: center; }
+.save-button[aria-pressed="true"] { background: var(--green); color: #fff; }
+.save-button[aria-pressed="true"] .icon { fill: currentColor; }
+.save-button::after {
+  content: 'Guardar ruta'; position: absolute; left: 50%; translate: -50% 0; top: calc(100% + 8px); z-index: 5; white-space: nowrap;
+  padding: 6px 12px; border-radius: 99px; background: var(--green-dark); color: #fff; font-size: 13px; font-weight: 600;
+  opacity: 0; transform: translateY(-4px); pointer-events: none; transition: opacity .2s, transform .2s var(--curva);
+}
+.save-button[aria-pressed="true"]::after { content: 'Ruta guardada'; }
+.save-button:focus-visible::after { opacity: 1; transform: none; }
+@media (hover: hover) { .save-button:hover::after { opacity: 1; transform: none; } }
+.route-title h1 { min-width: 0; }
+
+/* Confirmaciones breves (Senda y seguimiento). */
+.toast {
+  position: fixed; left: 50%; bottom: calc(100px + env(safe-area-inset-bottom, 0px)); z-index: 1001; margin: 0;
+  translate: -50% 0; max-width: calc(100% - 32px); padding: 12px 20px; border-radius: 99px;
+  background: var(--green-dark); color: #fff; font-weight: 600; font-size: 14px; box-shadow: 0 10px 30px #103d3240;
+  animation: sube .3s var(--curva);
+}
+.toast:empty { display: none; }
+
+/* «Lo que GFS no ve»: la diferencia que aporta el modelo, destacada en verde oscuro. */
+.model-contrast {
+  margin: 1rem 0; padding: 18px 20px; border-radius: 20px; color: #fff; box-shadow: var(--sombra);
+  background: var(--sierra-sola) bottom / 100% 28px no-repeat, linear-gradient(135deg, var(--green), var(--green-dark));
+  padding-bottom: 36px;
+}
+.model-contrast .eyebrow { margin: 0; color: #cfe3c9; text-transform: uppercase; }
+.model-contrast h3 { margin: .3rem 0 .8rem; font-size: 1.3rem; letter-spacing: -.02em; color: #fff; }
+.model-contrast p { margin: .6rem 0 0; color: #e6efe0; font-size: 14px; }
+.contrast-values { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 0; }
+.contrast-values div { padding: 10px 12px; border-radius: 14px; background: #ffffff14; }
+.contrast-values div:last-child { background: #ffffff2b; }
+.contrast-values dt { font-size: 12px; font-weight: 600; letter-spacing: .04em; color: #cfe3c9; }
+.contrast-values dd { margin: 2px 0 0; font-size: 1.7rem; font-weight: 800; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+.model-contrast details { margin-top: .6rem; font-size: 14px; color: #e6efe0; }
+.model-contrast summary { cursor: pointer; font-weight: 650; color: #fff; }
+.model-contrast-same { padding-bottom: 18px; background: var(--soft); color: var(--ink); }
+.model-contrast-same .eyebrow { color: var(--muted); }
+.model-contrast-same h3 { margin-bottom: 0; color: var(--ink); font-size: 1.05rem; }
+
+/* Sello de los números que salen del modelo y, al lado, lo que diría GFS. */
+.model-seal {
+  display: inline-flex; align-items: center; gap: 6px; margin-bottom: .45rem; padding: 3px 10px; border-radius: 99px;
+  background: var(--green); color: #fff; font-size: 12px; font-weight: 650; letter-spacing: .02em;
+}
+.model-seal::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: #9fd8b8; }
+.weather-metrics dd.gfs-says { margin-top: 2px; font-size: 13px; font-weight: 600; color: var(--muted); }
+.forecast-card .gfs-hour { color: var(--green); font-weight: 650; }
+
+/* Cadena de datos: corrida GFS → modelo de 3 km. */
+.data-chain {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: .6rem 0; font-size: 13px; font-weight: 600; color: var(--muted);
+}
+.data-chain span.chain-model { padding: 3px 10px; border-radius: 99px; background: var(--green); color: #fff; }
+.data-chain small { font-size: 12px; font-weight: 600; }
+
+/* Inicio: la mejor salida de hoy según el modelo. */
+.today-pick {
+  margin-top: 1.5rem; padding: 20px 22px 40px; border-radius: 20px; color: #fff; box-shadow: var(--sombra);
+  background: var(--sierra-sola) bottom / 100% 30px no-repeat, linear-gradient(135deg, var(--green), var(--green-dark));
+}
+.today-pick:has(.today-loading) { padding-bottom: 20px; background: var(--soft); color: var(--muted); box-shadow: none; }
+.today-pick .eyebrow { margin: 0; color: #cfe3c9; text-transform: uppercase; }
+.today-pick h2 { margin: .3rem 0 .6rem; color: #fff; font-size: clamp(1.4rem, 4vw, 1.9rem); letter-spacing: -.02em; }
+.today-values { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 0; font-weight: 650; font-variant-numeric: tabular-nums; }
+.today-values .model-seal { margin: 0; background: #ffffff26; }
+.today-gfs { margin: .8rem 0 0; color: #e6efe0; font-size: 14px; }
+.today-pick .button { margin-top: 1rem; background: var(--white); color: var(--green-dark); }
+.today-loading { margin: 0; font-size: 14px; }
+
+/* Página del modelo. */
+.evidence-chart { margin: 0; }
+.evidence-chart svg { display: block; width: 100%; max-width: 520px; height: auto; font: 600 12px var(--fuente); fill: var(--muted); }
+.evidence-chart figcaption { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 6px; font-size: 13px; color: var(--muted); }
+.key::before { content: ''; display: inline-block; width: 18px; height: 0; margin-right: 6px; vertical-align: middle; border-top: 3px solid var(--green); }
+.key-gfs::before { border-top: 3px dashed #86511d; }
+.key-relief::before { height: 10px; border: 0; background: var(--soft); }
+.data-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin: 0 0 1rem; }
+.data-facts div { padding: 12px 14px; border-radius: 14px; background: var(--soft); }
+.data-facts dt { font-size: 12px; font-weight: 600; letter-spacing: .04em; color: var(--muted); }
+.data-facts dd { margin: 2px 0 0; font-size: 1.6rem; font-weight: 800; letter-spacing: -.03em; color: var(--green-dark); font-variant-numeric: tabular-nums; }
+.data-facts dd.fact-note { font-size: 13px; font-weight: 500; letter-spacing: 0; color: var(--muted); }
+
+/* AndesSAR: diferencia modelo − GFS por sector. */
+.ag-model-diff { margin: .8rem 0; padding: 12px 14px; border-radius: 14px; background: var(--soft); }
+.ag-model-diff ul { margin: 0; padding-left: 1.1rem; font-weight: 600; }
+.meteo .model-seal { margin-bottom: 0; }
+
+/* Escala de color del explorador y de la comparación GFS / modelo. */
+.scale-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin: 0; padding: .6rem 1.15rem; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.scale-legend:empty { display: none; }
+.scale-legend span { display: inline-flex; align-items: center; gap: 5px; }
+.scale-legend i { width: 12px; height: 12px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1px var(--line); }
+
+/* Perfiles: la tarjeta 27 km → 3 km lleva a la página del modelo. */
+a.ag-model-info { display: grid; justify-items: center; gap: 6px; color: inherit; text-decoration: none; }
+.ag-model-link { font-size: 13px; font-weight: 650; color: var(--green); }
+
+/* AndesSAR sin misiones: solo el paso para crear una. */
+.ag-empty-mission { display: grid; gap: 12px; justify-items: start; margin: 0 0 1rem; padding: 18px 20px; }
+.ag-empty-mission p { margin: 0; font-weight: 600; }
+.ag-sin-mision:not(.ag-weather-view) > :not(h1, .ag-empty-mission, a:first-child) { display: none; }
+.ag-weather-view.ag-sin-mision > :is(p.ag-muted, .ag-sector-panel, .ag-sector-weather),
+.ag-weather-view.ag-sin-mision :is(.ag-map-mission-panel, .ag-map-tools, .ag-map-actions) { display: none; }
+
+/* Diseño móvil v1: cabecera según la pantalla, barra de la ficha y «Cómo llegar y tu día». */
+
+/* La cordillera solo en Inicio y perfiles. En escritorio queda una barra verde compacta; en celular la ficha usa su propia barra. */
+body.compact-header .site-header { background: var(--green-dark); padding-bottom: 0; }
+body.compact-header .header-inner { min-height: 60px; }
+.app-bar { display: none; }
+@media (max-width: 850px) {
+  body.compact-header .site-header { display: none; }
+  body.compact-header main { padding-top: env(safe-area-inset-top, 0px); }
+  .route-view { padding-top: 0; }
+  .app-bar {
+    position: sticky; top: 0; z-index: 1100; display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; align-items: center; gap: .5rem;
+    margin-inline: -.5rem; padding: .5rem; background: var(--paper); border-bottom: 1px solid transparent;
+    transition: background .2s, border-color .2s, box-shadow .2s;
+  }
+  .app-bar .icon-button { width: 44px; height: 44px; min-height: 44px; border-radius: 50%; display: grid; place-items: center; }
+  .app-bar .save-button::after { display: none; }
+  .app-bar-title { text-align: center; font-weight: 720; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; opacity: 0; transition: opacity .2s; }
+  .app-bar.is-stuck { background: var(--white); border-bottom-color: var(--line); box-shadow: 0 6px 16px #172d2412; }
+  .app-bar.is-stuck .app-bar-title { opacity: 1; }
+  .route-view > .back-link, .route-heading .save-button { display: none; }
+}
+
+/* Aviso de estado: ámbar si solo se entra con agencia, rojo si está cerrada. */
+.access-alert { display: flex; gap: .75rem; margin: 0 0 1rem; padding: .9rem 1rem; border-radius: 16px; }
+.access-alert > .icon { width: 22px; height: 22px; margin-top: .1rem; }
+.access-alert strong { display: block; }
+.access-alert p { margin: .2rem 0 .3rem; font-size: .9rem; }
+.access-alert a { font-weight: 700; color: inherit; }
+.access-alert.is-agencia { background: #fff3dc; color: #4a2f00; }
+.access-alert.is-agencia > .icon { color: #b26b00; }
+.access-alert.is-cerrada { background: #fde8e7; color: #6e1a1d; }
+.access-alert.is-cerrada > .icon { color: #b42318; }
+
+/* Tarjetas: estado junto a la dificultad y una línea con cómo se llega. */
+.card-chips { position: absolute; left: .72rem; top: .72rem; display: flex; flex-wrap: wrap; gap: .35rem; }
+.card-photo .card-chips .difficulty { position: static; }
+.status-chip { display: inline-flex; align-items: center; padding: .22rem .55rem; border-radius: 99px; font-size: .82rem; font-weight: 760; }
+.status-chip.is-agencia { background: var(--medio); color: var(--medio-texto); }
+.status-chip.is-cerrada { background: #b42318; color: #fff; }
+.route-card.is-closed .card-photo img { filter: grayscale(.7); }
+.access-line { margin: .55rem 0 0; display: flex; align-items: center; gap: .45rem; padding: .45rem .6rem; border-radius: 12px; background: var(--paper); font-size: .86rem; font-weight: 600; }
+.access-line.is-cerrada { background: #fde8e7; color: #6e1a1d; }
+.metric-note, .metrics dd.metric-note { margin: 0; font-size: .82rem; font-weight: 500; color: var(--muted); }
+.trailheads dd small { display: block; font-size: .82rem; font-weight: 500; color: var(--muted); }
+.plan-cta:disabled, .track-cta:disabled { background: #e4e7e1; color: #5d6b63; cursor: not-allowed; }
+.closed-note { text-align: center; margin-top: .4rem; }
+
+/* «Cómo llegar y tu día». */
+.access { margin-top: 1rem; padding: 1.1rem; }
+.access-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .2rem 1rem; margin-bottom: .8rem; }
+.access-head h2 { margin: 0; }
+.day-note { display: block; font-size: .84rem; line-height: 1.4; color: var(--muted); }
+.access-head .day-note { display: inline-flex; align-items: center; gap: .3rem; }
+.access-grid { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 1rem 1.75rem; }
+.access-main { flex: 3 1 420px; min-width: 0; }
+.access-side { flex: 2 1 300px; min-width: 0; display: flex; flex-direction: column; gap: .8rem; }
+.access-label { margin: 0 0 .35rem; font-size: .84rem; font-weight: 700; color: var(--muted); }
+.segmented { display: flex; gap: 4px; margin-bottom: .8rem; padding: 3px; border-radius: 14px; background: var(--soft); }
+.access-main .segmented { max-width: 460px; }
+.segmented button {
+  flex: 1; min-height: 44px; padding: .3rem; border: 0; border-radius: 11px; background: transparent; color: var(--green); cursor: pointer;
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0 .35rem; font: inherit; font-size: .9rem; font-weight: 650; line-height: 1.2;
+}
+.segmented button small { flex-basis: 100%; font-size: .82rem; font-weight: 600; color: var(--muted); }
+.segmented button[aria-pressed="true"] { background: var(--white); box-shadow: var(--sombra); }
+.day-line { list-style: none; margin: .4rem 0 0; padding: 0; }
+.day-line li { display: grid; grid-template-columns: 2.9rem 22px minmax(0, 1fr); column-gap: .65rem; }
+.day-time { font-size: .84rem; font-weight: 750; font-variant-numeric: tabular-nums; text-align: right; }
+.day-stop.is-late .day-time { color: #b42318; }
+.day-stop strong { display: block; }
+.day-dot { justify-self: center; width: 14px; height: 14px; margin-top: 2px; border: 3px solid var(--muted); border-radius: 50%; background: var(--white); }
+.day-line .way-key { justify-self: center; }
+.day-leg { min-height: 3.6rem; }
+.rail { display: flex; justify-content: center; }
+.rail::before { content: ""; border-left: 3px dashed #8a9a90; }
+.rail.is-walk::before { border-left: 3px solid var(--green); }
+.day-leg > div { display: flex; flex-direction: column; gap: .15rem; padding: .4rem 0 .75rem; }
+.day-leg strong { font-size: .92rem; font-weight: 650; }
+.mode { display: inline-flex; align-items: center; gap: .35rem; width: fit-content; padding: .15rem .6rem .15rem .45rem; border-radius: 99px; background: #eceee9; color: #2b3a33; font-size: .84rem; font-weight: 700; }
+.mode.is-walk { background: var(--soft); color: var(--green); }
+.access-totals { margin: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .4rem; text-align: center; }
+.access-totals div { padding: .5rem .25rem; border-radius: 12px; background: var(--paper); }
+.access-totals .is-day { background: var(--soft); }
+.access-totals dt { font-size: .82rem; color: var(--muted); }
+.access-totals dd { margin: 0; font-size: .82rem; color: var(--muted); }
+.access-totals dd:first-of-type { font-size: 1rem; font-weight: 780; color: var(--ink); }
+.access-late { margin: 0; display: flex; gap: .6rem; padding: .75rem; border-radius: 12px; background: #fff3dc; color: #4a2f00; font-size: .88rem; }
+.access-late .icon { margin-top: .1rem; color: #b26b00; }
+.access-row { display: grid; grid-template-columns: 26px minmax(0, 1fr); gap: .6rem; padding-top: .75rem; border-top: 1px solid var(--line); }
+.access-row > .icon { width: 22px; height: 22px; color: var(--green); }
+.access-links { display: flex; flex-wrap: wrap; gap: .5rem; }
+.access-links .button { min-height: 44px; font-size: .88rem; }
+.access-tip { margin: 0; display: flex; gap: .6rem; padding: .75rem; border-radius: 12px; background: var(--paper); font-size: .88rem; color: #3a4d43; }
+.access-tip .icon { margin-top: .1rem; color: var(--muted); }
+.access > .access-tip { margin-bottom: .8rem; }
+.access-history { list-style: none; margin: 0 0 .9rem; padding: 0; }
+.access-history li { display: grid; grid-template-columns: 6rem minmax(0, 1fr); gap: .6rem; padding: .6rem 0; border-top: 1px solid var(--line); font-size: .92rem; }
+.access-history time { font-size: .85rem; font-weight: 700; color: #7a1f22; }
+
+/* Desde mi ubicación: punto azul en vivo; la ubicación no sale del teléfono. */
+.gps-box { display: flex; flex-direction: column; gap: .4rem; margin: 0 0 .9rem; padding: .8rem; border-radius: 14px; background: #eef3fb; }
+.gps-box[hidden] { display: none; }
+.gps-headline { font-size: 1.05rem; letter-spacing: -.01em; }
+.live-chip { display: inline-flex; align-items: center; gap: .35rem; width: fit-content; padding: .15rem .6rem; border-radius: 99px; background: #dce8fb; color: #1d4f9c; font-size: .82rem; font-weight: 700; }
+.live-chip i { width: 8px; height: 8px; border-radius: 50%; background: #1d63c8; }
+.access-link { display: inline-flex; align-items: center; min-height: 44px; font-size: .9rem; font-weight: 700; }
+.gps-box .button { justify-content: center; }
+
+/* Cómo llegar: mapa del trayecto hasta el inicio y guía con GPS (o simulación con ?simular). */
+.access-map { height: 300px; margin: 0 0 .5rem; border-radius: 16px; overflow: hidden; background: var(--soft); }
+@media (min-width: 851px) { .access-map { height: 380px; } }
+.map-key { display: flex; flex-wrap: wrap; gap: .3rem 1rem; margin: 0 0 1rem; font-size: .8rem; color: var(--muted); }
+.map-key span { display: inline-flex; align-items: center; gap: .35rem; }
+.map-key i { width: 22px; height: 0; border-top: 3px solid #2b3a33; }
+.map-key i.is-ride { border-top-style: dashed; }
+.map-key i.is-walk { border-color: var(--green); }
+.map-key i.is-you { width: 10px; height: 10px; border: 2px solid #fff; border-radius: 50%; background: #1d63c8; box-shadow: 0 0 0 1px #1d63c8; }
+.map-pin.is-stop { background: #2b3a33; }
+.map-pin .icon { width: 15px; height: 15px; }
+.gps-box progress { width: 100%; height: 8px; accent-color: var(--green); }
+.live-chip.is-sim { background: #ede4fd; color: #4b2a8a; }
+.live-chip.is-sim i { background: #6b3fc4; }
+.sim-control { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .75rem; margin-top: .3rem; padding-top: .6rem; border-top: 1px dashed #c9b6f0; font-size: .84rem; font-weight: 700; color: #4b2a8a; }
+.sim-control input { flex: 1 1 160px; accent-color: #6b3fc4; }
+.sim-control .button { min-height: 40px; font-size: .84rem; }
+.gps-box [data-guide] { display: flex; flex-direction: column; gap: .4rem; }
+
+/* Diseño móvil v2: Clima en vivo, Planear con el mapa primero y controles táctiles. */
+
+/* En celular la app dibuja debajo de la barra de estado: una franja del color del fondo la tapa al hacer scroll. */
+@media (max-width: 850px) {
+  body.compact-header::before {
+    content: ''; position: fixed; inset: 0 0 auto; z-index: 1200; height: env(safe-area-inset-top, 0px); background: var(--paper);
+  }
+  .app-bar { top: env(safe-area-inset-top, 0px); }
+}
+/* En pantallas táctiles el :hover se queda pegado tras un toque: solo marca la pestaña actual. */
+@media (hover: none) {
+  .bottom-nav a:not([aria-current]):hover { background: none; color: var(--muted); }
+}
+
+/* Filas de botones que se deslizan de lado: días, horas de salida, destinos y lugares. */
+.chip-row {
+  display: flex; gap: 8px; margin: 0 0 .9rem; padding: 2px 2px 6px; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none;
+}
+.chip-row::-webkit-scrollbar { display: none; }
+.chip-row button {
+  flex: none; scroll-snap-align: start; display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+  min-height: 44px; padding: 6px 14px; border: 1px solid var(--line); border-radius: 99px; background: var(--white); color: var(--green);
+  font: inherit; font-size: .9rem; font-weight: 650; line-height: 1.15; white-space: nowrap; cursor: pointer;
+  transition: background .2s, color .2s, transform .2s var(--curva);
+}
+.chip-row button:active { transform: scale(.96); }
+.chip-row button:has(.icon) { flex-direction: row; gap: 6px; }
+.chip-row button .icon { width: 16px; height: 16px; }
+.chip-row button small { font-size: .82rem; font-weight: 600; color: var(--muted); }
+.chip-row button[aria-pressed="true"] { background: var(--green); border-color: var(--green); color: #fff; }
+.chip-row button[aria-pressed="true"] small { color: #cfe3c9; }
+.chip-row button:disabled { opacity: .6; }
+
+/* Planificador de la salida: día, ritmo y hora con un toque. */
+.schedule-controls { display: block; margin: .6rem 0 1rem; }
+.schedule-controls .segmented { max-width: 460px; }
+.schedule-controls .access-label { margin-top: .2rem; }
+
+/* Clima: el mapa del pronóstico ocupa la pantalla; la hora se mueve con el pulgar. */
+.wx-panel { padding: 12px; }
+.wx-vars { margin: 0 0 10px; }
+.wx-stage { position: relative; margin: 0 -12px; }
+#wx-map { height: min(56vh, 540px); background: #d7e1d9; }
+.wx-source { position: absolute; top: 10px; left: 10px; z-index: 500; margin: 0; background: #ffffffe8; box-shadow: var(--sombra); }
+.wx-source button { min-height: 40px; padding: .2rem .7rem; font-size: .82rem; white-space: nowrap; }
+.wx-time { display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; align-items: center; gap: 8px; margin-top: 12px; }
+.wx-days { margin-top: 12px; }
+.wx-slider { min-width: 0; }
+.wx-time input { width: 100%; height: 32px; margin: 0; accent-color: var(--green); }
+/* Marcas 0·6·12·18·23 h alineadas con el recorrido del pulgar (su centro no llega a los 8 px de cada borde). */
+.wx-ticks { position: relative; height: 16px; margin: 0 8px; font-size: .82rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.wx-ticks span { position: absolute; left: calc(var(--at) * 100%); transform: translateX(-50%); white-space: nowrap; }
+.wx-time .icon-button { width: 44px; height: 44px; min-height: 44px; padding: 0; border-radius: 50%; font-size: 1.6rem; line-height: 1; display: grid; place-items: center; }
+.wx-when { margin: 4px 0 8px; text-align: center; font-variant-numeric: tabular-nums; }
+.wx-when span { color: var(--muted); }
+.wx-legend { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 8px; font-size: 12px; font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; }
+.wx-legend i { height: 10px; border-radius: 99px; }
+.wx-panel .weather-status { margin: 8px 0 0; font-size: 13px; color: var(--muted); }
+.wx-point { margin-top: 1rem; padding: 16px 14px; }
+.wx-point h2 { margin: 0; }
+.wx-point > .small-note { margin: .2rem 0 .7rem; }
+.wx-now .eyebrow { margin: 0; }
+.wx-big { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin: .1rem 0 0; }
+.wx-big strong { font-size: 2.6rem; font-weight: 800; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+.wx-big span { color: var(--muted); font-weight: 650; }
+.wx-compare { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: .2rem 0 .9rem; font-size: 14px; color: var(--muted); }
+.wx-compare .model-seal { margin: 0; }
+.wx-compare b { color: var(--ink); font-variant-numeric: tabular-nums; }
+.wx-range { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 0 0 1rem; }
+.wx-range div { padding: 10px 12px; border-radius: 14px; background: var(--soft); }
+.wx-range dt { font-size: 12px; font-weight: 600; color: var(--muted); }
+.wx-range dd { margin: 0; font-size: 1.2rem; font-weight: 780; font-variant-numeric: tabular-nums; }
+.wx-range dd.metric-note { font-size: .82rem; font-weight: 500; }
+.wx-keys { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 0 0 4px; font-size: 12.5px; color: var(--muted); }
+.wx-keys span::before { content: ''; display: inline-block; width: 18px; margin-right: 6px; vertical-align: middle; border-top: 2px solid #1f7f5c; }
+.wx-keys .k-gfs::before { border-top: 2px dashed #c0651f; }
+.wx-chart { touch-action: pan-y; cursor: ew-resize; user-select: none; }
+.wx-chart svg { display: block; width: 100%; height: auto; overflow: visible; }
+.wx-grid { stroke: #e3e8df; stroke-width: 1; }
+.wx-zero { stroke: #8a9a90; stroke-width: 1; }
+.wx-cursor { stroke: var(--ink); stroke-width: 1; }
+.wx-ylabel { font: 600 10px var(--fuente); fill: var(--muted); text-anchor: end; dominant-baseline: middle; }
+.wx-xlabel { font: 600 10px var(--fuente); fill: var(--muted); text-anchor: middle; }
+.wx-table { margin-top: .6rem; }
+.wx-table summary { cursor: pointer; font-weight: 650; color: var(--green); min-height: 44px; display: flex; align-items: center; }
+#clima + .section-links { margin-top: 1rem; }
+
+/* Planear: mapa primero, destinos tocables y, debajo, el destino elegido y tu plan. */
+.plan-map { overflow: hidden; }
+.plan-terrain { height: min(58vh, 560px); }
+#plan-map { position: absolute; inset: 0; }
+.plan-chips { margin: 0; padding: 10px 12px; }
+.plan-pick, .plan-stages { margin-top: 1rem; padding: 16px 14px; }
+.plan-pick .eyebrow { margin: 0 0 .2rem; }
+.plan-pick h2 { margin: 0; font-size: 1.7rem; letter-spacing: -.02em; }
+.plan-pick .segmented { margin: .8rem 0 0; }
+.plan-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: .9rem 0 0; }
+.plan-actions .button { flex: 1 1 150px; justify-content: center; min-height: 48px; }
+.plan-weather { margin-top: 1.1rem; padding-top: 1rem; border-top: 1px solid var(--line); }
+.plan-weather h3 { display: flex; align-items: center; gap: 8px; margin: 0 0 .5rem; font-size: 1.2rem; }
+.plan-empty { display: flex; align-items: center; gap: 8px; margin: 0; color: var(--muted); font-weight: 600; }
+.plan-stages h2 { margin: 0 0 .4rem; }
+.stage-list { list-style: none; margin: 0 0 .5rem; padding: 0; }
+.stage-list li { display: grid; grid-template-columns: 14px minmax(0, 1fr) 44px; align-items: center; gap: 10px; border-top: 1px solid var(--line); }
+.stage-list .stage-color { margin: 0; }
+.stage-name { padding: 10px 0; border: 0; background: none; color: var(--ink); font: inherit; font-weight: 700; text-align: left; cursor: pointer; }
+.stage-name small { display: block; font-size: .82rem; font-weight: 500; color: var(--muted); }
+.stage-list .icon-button { width: 44px; height: 44px; min-height: 44px; padding: 0; border-radius: 50%; font-size: 1.35rem; display: grid; place-items: center; }
+/* Etiquetas del mapa de Planear: botones; la elegida, en blanco. */
+button.regional-label { pointer-events: auto; cursor: pointer; min-height: 30px; }
+.regional-label.is-selected { background: var(--white); color: var(--green-dark); border-color: var(--green-dark); z-index: 2; }
+
+/* Leyenda del mapa de destinos: cómo se llega a cada zona. */
+.plan-legend { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 10px 4px 0; font-size: .8rem; color: var(--muted); }
+.plan-legend span { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.plan-legend i { width: 22px; border-top: 4px solid #ff7a45; border-radius: 2px; }
+.plan-legend .key-walk { border-top: 3px dashed #ff7a45; border-radius: 0; }
+.regional-label.town-label { background: #3a1a0c; color: #fff; border-color: #ff7a45; pointer-events: none; }
+
+/* Pestaña Seguir: un punto mientras hay una excursión en curso, para volver a ella desde cualquier pestaña. */
+.bottom-nav a[data-activo] { position: relative; }
+.bottom-nav a[data-activo]::after {
+  content: ''; position: absolute; top: 8px; right: calc(50% - 16px); width: 8px; height: 8px; border-radius: 50%;
+  background: var(--bajo); box-shadow: 0 0 0 2px #fff;
+}
+/* Número de SOS abiertos en la pestaña SOS de AndesSAR. */
+.bottom-nav a:has(.nav-badge) { position: relative; }
+.nav-badge { position: absolute; top: 4px; left: calc(50% + 6px); min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px;
+  background: #b3261e; color: #fff; font-size: 12px; font-weight: 800; line-height: 18px; text-align: center; }
+a.ag-stat { color: inherit; text-decoration: none; }

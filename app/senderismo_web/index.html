@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="es-PE">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#103d32">
+  <meta name="description" content="Explora senderos de Áncash y compara horarios con el pronóstico de montaña de BurrosMX.">
+  <title>AndesGuard AI · BurrosMX</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icono.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icono-192.png">
+  <link rel="stylesheet" href="vendor/leaflet.css">
+  <link rel="stylesheet" href="vendor/maplibre-gl.css">
+  <link rel="stylesheet" href="estilos.css">
+  <link rel="stylesheet" href="andesguard.css">
+  <link rel="stylesheet" href="sar/missions.css">
+  <link rel="stylesheet" href="sar/search-map.css">
+  <link rel="stylesheet" href="sar/weather-map.css">
+  <link rel="stylesheet" href="sar/sector-weather.css">
+  <link rel="stylesheet" href="sar/navigation.css">
+  <link rel="stylesheet" href="sar/operational-windows.css">
+  <link rel="stylesheet" href="tracking/sos-panel.css">
+  <link rel="stylesheet" href="tracking/seguimiento.css">
+  <link rel="stylesheet" href="tema.css">
+  <script defer src="vendor/leaflet.js"></script>
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <svg width="0" height="0" class="sprites" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="i-mountain" viewBox="0 0 24 24"><path d="m2 19 7-12 4 7 3-5 6 10H2zM7 11l2 2 2-2"/></symbol>
+    <symbol id="i-pin" viewBox="0 0 24 24"><path d="M20 10c0 5-8 10-8 10s-8-5-8-10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4 12h15m-6-6 6 6-6 6"/></symbol>
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="M20 12H5m6-6-6 6 6 6"/></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="i-route" viewBox="0 0 24 24"><circle cx="6" cy="17" r="2"/><circle cx="18" cy="7" r="2"/><path d="M8 17h9a3 3 0 0 0 0-6H7a2 2 0 0 1 0-4h9"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+    <symbol id="i-up" viewBox="0 0 24 24"><path d="M6 18 18 6m-8 0h8v8"/></symbol>
+    <symbol id="i-bookmark" viewBox="0 0 24 24"><path d="M6 4h12v16l-6-4-6 4V4Z"/></symbol>
+    <symbol id="i-map" viewBox="0 0 24 24"><path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3V6Zm6-3v15m6-12v15"/></symbol>
+    <symbol id="i-cloud" viewBox="0 0 24 24"><path d="M7 18h11a4 4 0 1 0-.8-7.9A5.5 5.5 0 0 0 6.4 11 3.5 3.5 0 0 0 7 18Z"/></symbol>
+    <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><path d="M12 2v5m0 10v5M2 12h5m10 0h5"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11m-4-4 4 4 4-4M5 16v4h14v-4"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/></symbol>
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="m3 11 9-8 9 8v9H3v-9ZM9 20v-7h6v7"/></symbol>
+    <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></symbol>
+    <symbol id="i-layers" viewBox="0 0 24 24"><path d="m2 8 10-5 10 5-10 5-10-5Zm0 5 10 5 10-5M2 18l10 5 10-5"/></symbol>
+    <symbol id="i-bus" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="14" rx="2"/><path d="M4 10h16M8 17v3m8-3v3"/></symbol>
+    <symbol id="i-car" viewBox="0 0 24 24"><path d="M5 17H3v-5l2-5h14l2 5v5h-2"/><circle cx="7.5" cy="17" r="2"/><circle cx="16.5" cy="17" r="2"/><path d="M9.5 17h5M3 12h18"/></symbol>
+    <symbol id="i-van" viewBox="0 0 24 24"><path d="M2 17V6h13l5 5h2v6h-2"/><circle cx="6.5" cy="17" r="2"/><circle cx="17" cy="17" r="2"/><path d="M8.5 17h6.5M15 6v5h5"/></symbol>
+    <symbol id="i-walk" viewBox="0 0 24 24"><circle cx="13" cy="4" r="2"/><path d="m9 21 2-7 3 3v4M7 12l2-4 4 1 2 3 3 1m-7-4-1 5"/></symbol>
+    <symbol id="i-ticket" viewBox="0 0 24 24"><path d="M4 6h16v4a2 2 0 0 0 0 4v4H4v-4a2 2 0 0 0 0-4V6Zm10 0v12"/></symbol>
+    <symbol id="i-return" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5M4 9h11a5 5 0 0 1 0 10h-3"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3 2 20h20L12 3Zm0 7v4m0 3h.01"/></symbol>
+    <symbol id="i-ban" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m5.6 5.6 12.8 12.8"/></symbol>
+    <symbol id="i-locate" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="7"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+    <symbol id="i-gps" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="8"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3"/></symbol>
+    <symbol id="i-nube" viewBox="0 0 24 24"><path d="M7 18h11a4 4 0 1 0-.8-7.9A5.5 5.5 0 0 0 6.4 11 3.5 3.5 0 0 0 7 18Z"/></symbol>
+    <symbol id="i-bateria" viewBox="0 0 24 24"><rect x="2" y="7" width="17" height="10" rx="2"/><path d="M22 11v2M6 11v2"/></symbol>
+    <symbol id="i-grupo" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3 20a6 6 0 0 1 12 0m1-9a3 3 0 1 0 0-6m2 15a6 6 0 0 0-3-5.2"/></symbol>
+    <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></symbol>
+  </svg>
+  <a class="skip" href="#contenido">Saltar al contenido</a>
+  <header class="site-header">
+    <div class="shell header-inner">
+      <a class="logo" href="#perfiles" aria-label="AndesGuard AI, seleccionar perfil">
+        <span class="logo-mark">
+          <svg aria-hidden="true">
+            <use href="#i-mountain"/>
+          </svg>
+        </span>
+        AndesGuard AI
+      </a>
+      <span class="header-location"><svg class="icon" aria-hidden="true"><use href="#i-pin"/></svg> Áncash, Perú</span>
+    </div>
+  </header>
+  <main id="contenido" class="shell" tabindex="-1">
+    <p role="status" class="catalog-status">Cargando rutas…</p>
+  </main>
+  <footer class="site-footer">
+    <div class="shell footer-inner">
+      <span>AndesGuard AI · BurrosMX</span>
+      <a href="creditos.html">Fuentes y créditos</a>
+    </div>
+  </footer>
+  <nav class="bottom-nav" aria-label="Navegación principal">
+    <div class="shell bottom-inner">
+      <a href="#inicio" data-nav="inicio"><svg class="icon" aria-hidden="true"><use href="#i-home"/></svg>Inicio</a>
+      <a href="#planificador" data-nav="planificador"><svg class="icon" aria-hidden="true"><use href="#i-route"/></svg>Planear</a>
+      <a href="#clima" data-nav="clima"><svg class="icon" aria-hidden="true"><use href="#i-cloud"/></svg>Clima</a>
+      <a href="#seguimiento" data-nav="seguimiento"><svg class="icon" aria-hidden="true"><use href="#i-locate"/></svg>Seguir</a>
+      <a href="#mas" data-nav="mas"><svg class="icon" aria-hidden="true"><use href="#i-more"/></svg>Más</a>
+    </div>
+  </nav>
+  <nav class="bottom-nav ag-sar-nav" aria-label="Navegación AndesSAR" hidden>
+    <div class="shell bottom-inner">
+      <a href="#sar" data-nav="sar"><svg class="icon" aria-hidden="true"><use href="#i-home"/></svg>Inicio</a>
+      <a href="#sar-sos" data-nav="sar-sos"><svg class="icon" aria-hidden="true"><use href="#i-alert"/></svg>SOS<span class="nav-badge" id="sar-sos-badge" hidden></span></a>
+      <a href="#sar-misiones" data-nav="sar-misiones"><svg class="icon" aria-hidden="true"><use href="#i-bookmark"/></svg>Misiones</a>
+      <a href="#sar-mapa" data-nav="sar-mapa"><svg class="icon" aria-hidden="true"><use href="#i-map"/></svg>Mapa</a>
+      <a href="#sar-mas" data-nav="sar-mas"><svg class="icon" aria-hidden="true"><use href="#i-more"/></svg>Más</a>
+    </div>
+  </nav>
+  <div id="anuncio" class="sr-only" role="status"></div>
+  <noscript>Activa JavaScript para explorar los mapas y consultar el pronóstico.</noscript>
+</body>
+</html>

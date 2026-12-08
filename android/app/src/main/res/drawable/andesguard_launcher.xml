@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape>
+            <size android:width="48dp" android:height="48dp" />
+            <solid android:color="@color/andesguard_launch_green" />
+            <corners android:radius="11dp" />
+        </shape>
+    </item>
+    <item android:width="48dp" android:height="48dp" android:drawable="@drawable/andesguard_mark" />
+</layer-list>

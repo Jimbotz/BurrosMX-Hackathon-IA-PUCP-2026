@@ -14,7 +14,6 @@ Todo lo que necesitas para arrancar: de dónde sale cada cosa, cómo dejar tu co
 | Bases, diapositivas del reto y grabación del kickoff | [Drive 1](https://drive.google.com/drive/folders/1WNuAFp6mZzV-w9eJRvvzfuoo2CUi37pR) |
 | Guía del participante | [Drive 2](https://drive.google.com/drive/folders/1cp2fxh7AhPTgWOSoNxBYWUxbndgwkxQR) |
 | Competencia en Kaggle | https://www.kaggle.com/competitions/hackathon-ia-pucp-2026 |
-| Invitación a Kaggle (para entrar) | https://www.kaggle.com/t/5f175aa8a8b54c70b6b7b03d5d27070c |
 | Formulario de registro de equipos | https://forms.gle/Km8GFezhHfAJZvpEA |
 | Plantilla oficial del repo | https://github.com/D4rkPatata/Hackathon-IA-PUCP-2026 |
 | **Nuestro repo** | https://github.com/Jimbotz/BurrosMX-Hackathon-IA-PUCP-2026 |

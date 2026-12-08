@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#103d32">
+<title>Seguimiento · Senda</title>
+<link rel="icon" href="../icono.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../vendor/leaflet.css">
+<link rel="stylesheet" href="../tema.css">
+<link rel="stylesheet" href="seguimiento.css">
+<script src="../vendor/leaflet.js"></script>
+<!-- Seguimiento GPS de Senda, independiente de index.html.
+     El GPS exige HTTPS o localhost. Agrega ?simular a la URL para recorrer la ruta sin moverte.
+     Las funciones en línea necesitan services/config.mjs; sin él la página funciona solo en el dispositivo. -->
+</head>
+<body class="seguimiento">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M20 12H5m6-6-6 6 6 6"/></symbol>
+  <symbol id="i-gps" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="8"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3"/></symbol>
+  <symbol id="i-nube" viewBox="0 0 24 24"><path d="M7 18h11a4 4 0 1 0-.8-7.9A5.5 5.5 0 0 0 6.4 11 3.5 3.5 0 0 0 7 18Z"/></symbol>
+  <symbol id="i-bateria" viewBox="0 0 24 24"><rect x="2" y="7" width="17" height="10" rx="2"/><path d="M22 11v2M6 11v2"/></symbol>
+  <symbol id="i-grupo" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3 20a6 6 0 0 1 12 0m1-9a3 3 0 1 0 0-6m2 15a6 6 0 0 0-3-5.2"/></symbol>
+</svg>
+
+<header class="seg-cabecera">
+  <a href="../#mas" class="seg-volver" aria-label="Volver a Senda"><svg class="icon"><use href="#i-back"/></svg></a>
+  <h1>Seguimiento</h1>
+</header>
+
+<main id="vista"></main>
+
+<script type="module">
+// La misma pantalla que la pestaña #seguimiento de la app (tracking/seguimiento.mjs), con el formulario de cuenta aquí.
+// prueba.html#laguna69 llega con la ruta elegida; ?ritmo, ?opcion y ?simular como en la app.
+import { mountTracking } from './seguimiento.mjs'
+const routeId = location.hash.length > 1 ? decodeURIComponent(location.hash.slice(1)) : null
+mountTracking(document.getElementById('vista'), { routeId, params: new URLSearchParams(location.search), fullAccount: true })
+</script>
+</body>
+</html>

@@ -1,0 +1,45 @@
+.ag-ops,.ag-ops>* ,.ag-ops-panel,.ag-ops-result,.ag-ops-result>*{min-width:0;max-width:100%}
+.ag-ops-panel,.ag-ops-result,.ag-ops-form{display:grid;grid-template-columns:minmax(0,1fr);gap:.8rem}
+.ag-ops-fields,.ag-ops-counts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.8rem}
+.ag-ops label{display:grid;gap:.35rem;font-weight:650;min-width:0}
+.ag-ops input,.ag-ops select{width:100%;min-width:0;max-width:100%;border:1px solid #cbd5ca;border-radius:.65rem;padding:.7rem;background:var(--white);color:var(--ink);font:inherit;box-sizing:border-box}
+.ag-ops .button{white-space:normal;overflow-wrap:anywhere;min-width:0;max-width:100%}
+.ag-ops-actions,.ag-ops-legend{display:flex;flex-wrap:wrap;gap:.6rem}
+.ag-ops progress{width:100%;accent-color:#175343}
+.ag-ops-count,.ag-ops-equipment,.ag-ops-detail{border:1px solid #cbd5ca;border-radius:.7rem;padding:.8rem;overflow-wrap:anywhere}
+.ag-ops-equipment{margin:.6rem 0}.ag-ops-equipment .button{margin:.3rem .3rem 0 0}
+.ag-ops-mode{font-weight:700;background:#f4e8ce;color:#67451b;padding:.65rem;border-radius:.5rem;overflow-wrap:anywhere}
+.ag-ops-hours{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:.35rem}
+.ag-ops-hour{display:grid;gap:.3rem;min-width:0;text-align:center}
+.ag-ops-hour button{border:1px solid transparent;border-radius:.35rem;padding:.45rem .12rem;font:inherit;font-size:.78rem;font-weight:700;min-height:44px;cursor:pointer}
+.ag-ops-compatible{background:#d9ede1;color:#15563f}.ag-ops-outside{background:#f4ded3;color:#873b27}.ag-ops-unknown{background:#e4e8e7;color:#485551}
+.ag-ops-legend span{border-radius:.4rem;padding:.3rem .5rem;font-size:.83rem}
+.ag-ops-detail p{margin:.4rem 0}.ag-ops-count h3{font-size:1.7rem;margin:.3rem 0}
+@media(max-width:600px){.ag-ops-fields{grid-template-columns:minmax(0,1fr)}.ag-ops-hours{grid-template-columns:repeat(4,minmax(0,1fr))}.ag-ops-actions .button{flex:1 1 100%}.ag-ops-panel>.button{width:100%}}
+
+
+/* Espaciado interior de paneles operativos */
+.ag-ops-panel {
+    padding: clamp(1rem, 2vw, 1.5rem);
+    box-sizing: border-box;
+}
+
+.ag-ops-panel h2 {
+    margin: 0;
+    font-size: clamp(1.4rem, 2.8vw, 2rem);
+    overflow-wrap: anywhere;
+}
+
+.ag-ops-panel > * {
+    min-width: 0;
+}
+
+.ag-ops-panel p {
+    overflow-wrap: anywhere;
+}
+
+@media (max-width: 600px) {
+    .ag-ops-panel {
+        padding: 1rem;
+    }
+}

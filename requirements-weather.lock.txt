@@ -1,0 +1,44 @@
+# Dependencias EXACTAS del servicio meteorológico en producción (app/senderismo.py + app/weather/, inferencia R13 en CPU).
+# Congeladas del entorno remoto que ejecutó las fases 1–5 (pip freeze, `pip check`: sin conflictos):
+#   Python 3.13.18 · Linux x86_64 · CPU (sin CUDA) · 2 de diciembre de 2026.
+#
+# No sustituye a requirements.txt (entrenamiento, notebooks y análisis: matplotlib, jupyter, torch con GPU…).
+# Las pruebas usan solo unittest (biblioteca estándar) y Node para app/test_plan_senderismo.mjs: sin dependencias extra.
+#
+# Instalación (ver docs/INFERENCE.md, «Dependencias reproducibles»):
+#   python3.13 -m venv ~/.venv-weather && . ~/.venv-weather/bin/activate
+#   pip install -r requirements-weather.lock.txt
+#
+# torch sale del índice CPU de PyTorch (rueda de ~196 MB sin CUDA; la de PyPI incluye CUDA y supera 2 GB).
+# El resto, de PyPI. Las versiones están fijadas; no se incluyen hashes (--require-hashes) porque no se verificaron.
+# Instalación limpia comprobada en un venv nuevo usando la caché local de pip (pip freeze idéntico, pruebas OK); la
+# descarga desde cero y la disponibilidad futura de estas ruedas en los índices no se han comprobado.
+--index-url https://pypi.org/simple
+--extra-index-url https://download.pytorch.org/whl/cpu
+
+# --- directas -----------------------------------------------------------------------------------------------
+torch==2.14.1+cpu            # inferencia del ensamble R13 (modelo_r6 … modelo_r12)
+numpy==2.5.5                 # arrays, caché .npz, geometría de sectores
+pandas==3.1.2                # fechas en modelo_r6 (cadena de carga del R13) y quema_segura
+requests==2.34.2             # cliente de Open-Meteo
+scipy==1.18.1                # correctores de INIT53 (models/init53); paridad < 1e-7 verificada
+
+# --- transitivas (fijadas para reproducir el mismo entorno) --------------------------------------------------
+# de torch
+filelock==4.2.4
+fsspec==2026.9.0
+Jinja2==3.1.6
+MarkupSafe==3.0.3
+mpmath==1.3.0
+networkx==3.7
+sympy==1.14.0
+typing_extensions==4.16.0
+setuptools==78.1.0
+# de pandas
+python-dateutil==4.0.0
+tzdata==2026.6
+# de requests
+certifi==2026.11.20
+charset-normalizer==3.5.3
+idna==3.20
+urllib3==2.8.0

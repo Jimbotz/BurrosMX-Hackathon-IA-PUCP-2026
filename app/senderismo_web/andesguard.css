@@ -1,0 +1,557 @@
+
+/* ===================================
+   ANDESGUARD AI - ESTILOS COMPARTIDOS
+   =================================== */
+
+.ag-welcome,
+.ag-sar-hero {
+  margin-top: 2rem;
+  border-radius: 26px;
+  overflow: hidden;
+  background: #153f36;
+  color: #ffffff;
+}
+
+.ag-welcome {
+  display: grid;
+  grid-template-columns: 1.1fr 1fr;
+  min-height: 360px;
+}
+
+.ag-welcome-content,
+.ag-sar-hero {
+  padding: clamp(1.5rem, 5vw, 3.5rem);
+}
+
+.ag-welcome-content {
+  align-self: center;
+}
+
+.ag-eyebrow {
+  font-size: .82rem;
+  font-weight: 800;
+  letter-spacing: .12em;
+  color: #b1d8c8;
+  margin-bottom: 1rem;
+}
+
+.ag-welcome h1,
+.ag-sar-hero h1 {
+  font-size: clamp(2.6rem, 5vw, 4.3rem);
+  line-height: 1.05;
+  margin-bottom: 1.2rem;
+}
+
+.ag-description,
+.ag-sar-hero p:not(.ag-eyebrow) {
+  color: #d8e9e1;
+  font-size: 1.05rem;
+  max-width: 48ch;
+}
+
+.ag-model-tag {
+  display: inline-block;
+  margin-top: 1.5rem;
+  padding: .5rem .8rem;
+  border: 1px solid #ffffff40;
+  border-radius: 8px;
+  color: #e0f4e9;
+  font-size: .8rem;
+}
+
+.ag-welcome-image {
+  position: relative;
+  min-height: 240px;
+}
+
+.ag-welcome-image img {
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  object-fit: cover;
+}
+
+.ag-welcome-image span {
+  position: absolute;
+  bottom: 1rem;
+  left: 1rem;
+  padding: .5rem .8rem;
+  background: #fffef9;
+  color: #172d24;
+  border-radius: 9px;
+  font-size: .8rem;
+  font-weight: 700;
+}
+
+/* SELECTOR DE PERFILES */
+
+.ag-profile-section,
+.ag-sar-actions {
+  margin-top: 3rem;
+}
+
+.ag-profile-section h2,
+.ag-sar-actions h2 {
+  margin: .5rem 0;
+}
+
+.ag-muted {
+  color: var(--muted);
+}
+
+.ag-profile-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.3rem;
+  margin-top: 1.5rem;
+}
+
+.ag-profile-card {
+  display: flex;
+  flex-direction: column;
+  background: var(--white);
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  overflow: hidden;
+  box-shadow: 0 6px 20px #172d2409;
+}
+
+.ag-profile-image {
+  width: 100%;
+  aspect-ratio: 2.4;
+  object-fit: cover;
+}
+
+.ag-profile-content {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  padding: 1.5rem;
+}
+
+.ag-profile-label {
+  color: #175343;
+  font-size: .82rem;
+  font-weight: 800;
+  letter-spacing: .1em;
+}
+
+.ag-sar-label {
+  color: #a66536;
+}
+
+.ag-profile-content h3 {
+  font-family: Fraunces, Georgia, serif;
+  font-size: 2rem;
+  margin: .6rem 0;
+}
+
+.ag-profile-content p {
+  color: var(--muted);
+}
+
+.ag-feature-list {
+  color: var(--muted);
+  padding-left: 1.2rem;
+  line-height: 1.9;
+  font-size: .92rem;
+  margin: 1.2rem 0;
+}
+
+.ag-profile-button {
+  margin-top: auto;
+  width: 100%;
+}
+
+.ag-sar-button {
+  background: #243e4b;
+  color: white;
+}
+
+.ag-sar-button:hover {
+  background: #162c37;
+}
+
+/* MODELO METEOROLÓGICO */
+
+.ag-model-info {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2rem;
+  padding: 2rem;
+  margin-top: 2rem;
+  border-radius: 20px;
+  border: 1px solid var(--line);
+  background: var(--soft);
+}
+
+.ag-model-info h2 {
+  margin: .5rem 0;
+}
+
+.ag-resolution {
+  display: flex;
+  align-items: center;
+  gap: 1.3rem;
+  white-space: nowrap;
+}
+
+.ag-resolution div {
+  display: flex;
+  flex-direction: column;
+}
+
+.ag-resolution strong {
+  font-family: Fraunces, Georgia, serif;
+  font-size: 2.5rem;
+  color: var(--green);
+}
+
+.ag-resolution span {
+  font-size: .85rem;
+  color: var(--muted);
+}
+
+/* CENTRO DE OPERACIONES SAR */
+
+.ag-sar-hero {
+  background: linear-gradient(125deg, #182d38, #275963);
+}
+
+.ag-dashboard-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1rem;
+  margin-top: 1.5rem;
+}
+
+.ag-stat,
+.ag-action-card {
+  padding: 1.4rem;
+  background: var(--white);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+}
+
+.ag-stat {
+  display: flex;
+  flex-direction: column;
+  gap: .4rem;
+}
+
+.ag-stat span,
+.ag-stat small {
+  color: var(--muted);
+}
+
+.ag-stat span {
+  font-size: .9rem;
+  font-weight: 700;
+}
+
+.ag-stat strong {
+  font-size: 2.4rem;
+  color: #243e4b;
+}
+
+.ag-action-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+  margin-top: 1.5rem;
+}
+
+.ag-action-card {
+  display: flex;
+  flex-direction: column;
+  gap: .8rem;
+}
+
+.ag-action-number {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  background: #e6efec;
+  color: #175343;
+  font-weight: 800;
+}
+
+.ag-action-card p,
+.ag-action-card small {
+  color: var(--muted);
+}
+
+.ag-action-card small {
+  margin-top: auto;
+  font-weight: 700;
+}
+
+.ag-notice {
+  background: #f7e8cf;
+  color: #67451b;
+  border-radius: 14px;
+  padding: 1.2rem;
+  margin-top: 2rem;
+}
+
+.ag-notice p {
+  margin-top: .4rem;
+  font-size: .9rem;
+}
+
+.ag-back {
+  margin-top: 1.5rem;
+}
+
+/* DISEÑO ADAPTABLE A CELULARES */
+
+@media (max-width: 760px) {
+  .ag-welcome {
+    grid-template-columns: 1fr;
+  }
+
+  .ag-welcome-image {
+    min-height: 200px;
+  }
+
+  .ag-profile-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .ag-dashboard-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .ag-action-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .ag-model-info {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+
+@media (max-width: 380px) {
+  .ag-dashboard-stats {
+    grid-template-columns: 1fr;
+  }
+}
+
+
+/* ===================================
+   ANDESGUARD AI - ANDROID Y MOBILE UX
+   =================================== */
+
+:root {
+  --ag-safe-top: var(
+    --safe-area-inset-top,
+    env(safe-area-inset-top, 0px)
+  );
+
+  --ag-safe-bottom: var(
+    --safe-area-inset-bottom,
+    env(safe-area-inset-bottom, 0px)
+  );
+}
+
+/* Evitar superposición con barras del sistema */
+
+@media screen {
+  .site-header {
+    padding-top: var(--ag-safe-top);
+  }
+
+  .bottom-nav {
+    padding-bottom: var(--ag-safe-bottom);
+  }
+
+  body:has(.bottom-nav:not([hidden])) {
+    padding-bottom: calc(66px + var(--ag-safe-bottom));
+  }
+
+  html {
+    scroll-padding-bottom: calc(
+      80px + var(--ag-safe-bottom)
+    );
+  }
+
+  .footer-inner {
+    padding-bottom: var(--ag-safe-bottom);
+  }
+}
+
+/* Distribución compacta para teléfonos */
+
+@media (max-width: 600px) {
+
+  .header-inner {
+    min-height: 58px;
+  }
+
+  .header-location {
+    font-size: .82rem;
+  }
+
+  .ag-welcome {
+    margin-top: 1rem;
+    min-height: 0;
+    border-radius: 20px;
+  }
+
+  .ag-welcome-content {
+    padding: 1.2rem;
+  }
+
+  .ag-welcome h1 {
+    font-size: clamp(1.85rem, 7vw, 2.6rem);
+    line-height: 1.08;
+    margin-bottom: .75rem;
+  }
+
+  .ag-eyebrow {
+    font-size: .82rem;
+    margin-bottom: .65rem;
+  }
+
+  .ag-description {
+    font-size: .9rem;
+    line-height: 1.45;
+  }
+
+  .ag-model-tag {
+    margin-top: .9rem;
+    font-size: .82rem;
+  }
+
+  .ag-welcome-image {
+    min-height: 115px;
+  }
+
+  .ag-welcome-image span {
+    left: .6rem;
+    bottom: .6rem;
+    font-size: .82rem;
+  }
+
+  .ag-profile-section,
+  .ag-sar-actions {
+    margin-top: 1.5rem;
+  }
+
+  .ag-profile-grid {
+    gap: .8rem;
+    margin-top: 1rem;
+  }
+
+  .ag-profile-card {
+    border-radius: 16px;
+  }
+
+  .ag-profile-image {
+    aspect-ratio: 4;
+  }
+
+  .ag-profile-content {
+    padding: 1rem;
+  }
+
+  .ag-profile-content h3 {
+    font-size: 1.5rem;
+    margin: .35rem 0;
+  }
+
+  .ag-profile-content p {
+    font-size: .9rem;
+  }
+
+  .ag-feature-list {
+    font-size: .82rem;
+    line-height: 1.6;
+    margin: .7rem 0;
+  }
+
+  .ag-profile-button {
+    min-height: 48px;
+  }
+
+  .ag-sar-hero {
+    margin-top: 1rem;
+    padding: 1.25rem;
+    border-radius: 20px;
+  }
+
+  .ag-sar-hero h1 {
+    font-size: 2rem;
+    margin-bottom: .7rem;
+  }
+
+  .ag-sar-hero p:not(.ag-eyebrow) {
+    font-size: .9rem;
+  }
+
+  .ag-dashboard-stats {
+    gap: .65rem;
+  }
+
+  .ag-stat,
+  .ag-action-card {
+    padding: 1rem;
+  }
+
+  .ag-action-grid {
+    gap: .75rem;
+  }
+
+  .ag-stat strong {
+    font-size: 1.8rem;
+  }
+
+  .ag-model-info {
+    padding: 1.1rem;
+    gap: 1rem;
+  }
+
+  .ag-resolution {
+    gap: .8rem;
+  }
+
+  .ag-resolution strong {
+    font-size: 2rem;
+  }
+}
+
+/* Protección de áreas seguras durante el scroll */
+
+@media screen and (max-width: 760px) {
+
+  .site-header {
+    position: sticky;
+    top: 0;
+    z-index: 1250;
+    background: var(--white);
+    flex-shrink: 0;
+  }
+
+  html {
+    scroll-padding-top: calc(70px + var(--ag-safe-top));
+  }
+
+  /* Protege la zona de navegación del sistema
+     cuando no hay menú inferior, como en SAR. */
+
+  body::after {
+    content: "";
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: var(--ag-safe-bottom);
+    background: var(--paper);
+    z-index: 1199;
+    pointer-events: none;
+  }
+}

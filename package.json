@@ -1,0 +1,31 @@
+{
+  "name": "andesguard-ai",
+  "version": "0.1.0",
+  "description": "AndesGuard AI - Plataforma de senderismo y busqueda y rescate con inteligencia meteorologica de BurrosMX",
+  "main": "index.js",
+  "directories": {
+    "doc": "docs"
+  },
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Jimbotz/BurrosMX-Hackathon-IA-PUCP-2026.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/Jimbotz/BurrosMX-Hackathon-IA-PUCP-2026/issues"
+  },
+  "homepage": "https://github.com/Jimbotz/BurrosMX-Hackathon-IA-PUCP-2026#readme",
+  "private": true,
+  "dependencies": {
+    "@capacitor/android": "8.6.3",
+    "@capacitor/core": "8.6.3"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "8.6.3"
+  }
+}
