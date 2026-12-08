@@ -490,7 +490,7 @@ async function openPlanMap(route) {
 
 function planner(route) {
   loadPlan()
-  main.innerHTML = `${heading('Planear')}
+  main.innerHTML = `${heading('Planear')}<div class="plan-layout">
     <section class="panel plan-map" aria-label="Mapa de destinos">
       <div class="terrain-panel plan-terrain">
         <div id="plan-map" role="region" aria-label="Mapa 3D de los destinos. Toca una etiqueta o un sendero para elegirlo."></div>
@@ -506,7 +506,7 @@ function planner(route) {
         `<button type="button" data-pick="${item.id}" aria-pressed="false">${item.name}${isClosed(item) ? ' · cerrada' : ''}</button>`).join('')}</div>
     </section>
     <section class="panel plan-pick" id="plan-pick" aria-live="polite"></section>
-    <section class="panel plan-stages" aria-labelledby="stages-title"><h2 id="stages-title">Tu plan</h2><div data-stages></div></section>`
+    <section class="panel plan-stages" aria-labelledby="stages-title"><h2 id="stages-title">Tu plan</h2><div data-stages></div></section></div>`
   renderStages()
   pick(route, false)
   openPlanMap(route)

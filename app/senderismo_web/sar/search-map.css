@@ -30,3 +30,9 @@
  .ag-map-actions .ag-map-edit label{grid-column:1/-1}
  #ag-save-plan,#ag-export-plan{grid-column:1/-1}
 }
+/* Escritorio: el ancho del mapa sigue a su alto (≈ 4:5, la forma de la región), así coverMap lo llena sin franjas.
+   En el análisis meteorológico sin misión no hay paneles al lado: el mapa queda solo y centrado. */
+@media(min-width:761px) and (min-height:600px){
+ .ag-map-layout{grid-template-columns:minmax(0,52vh) minmax(245px,360px);justify-content:center}
+ .ag-weather-view.ag-sin-mision .ag-map-layout{grid-template-columns:minmax(0,52vh);grid-template-areas:"map"}
+}
