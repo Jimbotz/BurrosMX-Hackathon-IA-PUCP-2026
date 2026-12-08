@@ -9,9 +9,13 @@ export function coverMap(map, bounds) {
   map.coverBounds = globalThis.L.latLngBounds(bounds)
   map.options.maxBoundsViscosity = 1
   const cover = () => {
-    if (!map.getSize().x || !map.getSize().y) return
+    const size = map.getSize()
+    if (!size.x || !size.y) return
+    // Recorte por forma (mapa frente a zona), sin el redondeo de zoomSnap: con saltos enteros, llenar y encajar
+    // difieren en 1 aunque el recorte real sea pequeño.
+    const zone = map.project(map.coverBounds.getNorthEast(), 0).subtract(map.project(map.coverBounds.getSouthWest(), 0))
+    const fills = Math.abs(Math.log2((size.x / Math.abs(zone.x)) / (size.y / Math.abs(zone.y)))) <= MAX_CROP_ZOOM
     const fill = map.getBoundsZoom(map.coverBounds, true), fit = map.getBoundsZoom(map.coverBounds)
-    const fills = fill - fit <= MAX_CROP_ZOOM
     map.setMaxBounds(fills ? map.coverBounds : map.coverBounds.pad(.12))
     map.setMinZoom(fills ? fill : fit - .5)
   }

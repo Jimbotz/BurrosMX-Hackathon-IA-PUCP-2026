@@ -5,6 +5,7 @@ import { mountAccount } from './tracking-ui.mjs'
 import { forecastAt } from '../services/weather.mjs'
 import { apiUrl } from '../api.mjs'
 import { loadServices } from '../services/cargar.mjs'
+import { coverMap } from '../mapa-base.mjs'
 import { overdue } from './vuelta.mjs'
 import { contextLines, infoLines, missionFromAlert, nearestAccess, searchArea, searchRoute, trailContext, worstStretch } from '../sar/sos-context.mjs'
 import { createMissionStore } from '../sar/mission-store.mjs'
@@ -59,7 +60,7 @@ export function mountSosPanel(root, { L = globalThis.L, baseLayer, bounds, servi
   const say = text => { $('sos-aviso').textContent = text }
 
   const map = L.map($('sos-mapa'))
-  if (bounds) map.fitBounds(bounds)
+  if (bounds) coverMap(map, bounds).fitBounds(bounds)
   else map.setView([-9.3, -77.5], 9)
   baseLayer?.(L).addTo(map)
   const incidentLayer = L.layerGroup().addTo(map)
