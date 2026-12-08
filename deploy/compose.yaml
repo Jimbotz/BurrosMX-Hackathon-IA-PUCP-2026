@@ -1,0 +1,29 @@
+# AndesGuard AI público con HTTPS: el contenedor de la app y Caddy delante (certificado automático de Let's Encrypt).
+# En el servidor, desde la raíz del repositorio, con data/static.npz y data/test.npz copiados y el dominio apuntando a él:
+#   DOMINIO=demo.ejemplo.org docker compose -f deploy/compose.yaml up -d --build
+# Abre los puertos 80 y 443. Detalle: docs/WEATHER_DEPLOYMENT.md, sección «Docker».
+services:
+  app:
+    build: ..
+    restart: unless-stopped
+    volumes:
+      - ../data:/srv/andesguard/data:ro
+      - cache:/var/cache/andesguard-weather
+    environment:
+      ANDESGUARD_TORCH_THREADS: ${ANDESGUARD_TORCH_THREADS:-2}
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    command: caddy reverse-proxy --from ${DOMINIO:?Falta DOMINIO, p. ej. DOMINIO=demo.ejemplo.org} --to app:8000
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - caddy:/data
+    depends_on:
+      - app
+
+volumes:
+  cache:
+  caddy:
