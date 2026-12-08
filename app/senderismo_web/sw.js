@@ -1,4 +1,4 @@
-const CACHE = 'senda-andesguard-fusion-v23'
+const CACHE = 'senda-andesguard-fusion-v24'
 
 const STATIC = [
   './',
@@ -109,15 +109,18 @@ const STATIC = [
   ])
 ]
 
+// Detrás de Cloudflare, .css y .js llegan con max-age de 4 h aunque el servidor mande no-cache: la caché HTTP del
+// navegador daría versiones viejas mezcladas con módulos nuevos. Por eso se revalida siempre (304 si no cambió).
+const fresh = url => new Request(url, { cache: 'reload' })
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE)
-    await cache.addAll(STATIC)
+    await cache.addAll(STATIC.map(fresh))
     // El seguimiento local funciona en instalaciones sin un proyecto configurado.
     await cache.add('services/config.mjs').catch(() => {})
     try {
       const { offline } = await (await cache.match('region.json')).json()
-      await cache.addAll(offline)
+      await cache.addAll(offline.map(fresh))
     } catch {
       // El catálogo y los mapas de cada sendero siguen disponibles.
     }
@@ -147,7 +150,7 @@ self.addEventListener('fetch', event => {
     })())
     return
   }
-  event.respondWith(fetch(event.request).catch(() =>
+  event.respondWith(fetch(event.request, event.request.mode === 'navigate' ? undefined : { cache: 'no-cache' }).catch(() =>
     caches.open(CACHE).then(async cache => await cache.match(event.request) ??
       (event.request.mode === 'navigate' ? await cache.match('./') : undefined) ?? Response.error())))
 })
