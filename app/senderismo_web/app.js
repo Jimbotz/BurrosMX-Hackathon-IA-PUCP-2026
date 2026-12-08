@@ -33,13 +33,27 @@ const COMPACT = ['ruta', 'planificador', 'combinar', 'informe', 'rutas', 'guarda
 let section = 'senda'
 // Iniciar sesión es obligatorio: sin sesión solo se ve la pantalla de entrada, y al entrar o salir se vuelve a dibujar.
 // Sin servidor configurado (sin services/config.mjs) la app funciona sin cuentas, como antes.
-let signedIn = null, accountServices = null
+// Con sesión, el rol decide la sección sin pasar por #perfiles: 'rescuer' → AndesSAR, 'hiker' → Senda. null = sin cuentas.
+let signedIn = null, accountServices = null, role = null, userId = null
 const sessionReady = loadServices().then(async loaded => {
   accountServices = Object.assign({}, ...Object.values(loaded))
-  signedIn = Boolean(await loaded.auth.currentUser())
-  loaded.auth.onAuthChange(user => {
-    if (Boolean(user) === signedIn) return
-    signedIn = Boolean(user)
+  const readRole = async () => { role = (await loaded.auth.getProfile().catch(() => null))?.role ?? 'hiker' }
+  const user = await loaded.auth.currentUser()
+  signedIn = Boolean(user)
+  userId = user?.id ?? null
+  if (user) await readRole()
+  // Al cambiar de cuenta (salir y entrar con otra) se vuelve a leer el rol y se lleva a su sección.
+  loaded.auth.onAuthChange(async next => {
+    if ((next?.id ?? null) === userId) return
+    userId = next?.id ?? null
+    signedIn = Boolean(next)
+    role = null
+    if (next) {
+      await readRole()
+      if (next.id !== userId) return
+      // Desde la cuenta o el selector se va al inicio de su sección; un enlace de su sección (p. ej. #sar-sos) se respeta.
+      if (['', 'perfiles', 'cuenta'].includes(location.hash.slice(1).split(/[/?]/)[0])) history.replaceState(history.state, '', '#perfiles')
+    }
     navigate(true)
   })
 }, () => { signedIn = true })
@@ -819,7 +833,14 @@ function navigate(focus) {
   }
   const [fragment, query] = location.hash.slice(1).split('?')
   const [page = 'perfiles', id] = fragment.split('/').filter(Boolean)
-  if (isSarPage(page)) section = 'sar'
+  // Cada rol ve solo su sección: el senderista no entra a AndesSAR ni el rescatista a Senda (#cuenta es de las dos).
+  const rescuer = role === 'rescuer'
+  if (role && page !== 'cuenta' && (page === 'perfiles' || isSarPage(page) !== rescuer)) {
+    history.replaceState(history.state, '', rescuer ? '#sar' : '#inicio')
+    return navigate(focus)
+  }
+  if (role) section = rescuer ? 'sar' : 'senda'
+  else if (isSarPage(page)) section = 'sar'
   else if (!['perfiles', 'cuenta'].includes(page)) section = 'senda'
   const sarNav = isSarPage(page) || (page === 'cuenta' && section === 'sar')
   const bottomNav = document.querySelector('.bottom-nav')

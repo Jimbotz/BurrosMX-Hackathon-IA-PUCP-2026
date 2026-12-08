@@ -127,7 +127,7 @@ test('AndesSAR (#sar-sos): recibe el SOS con el pronóstico, lo atiende y lo cie
 
   // Salir y volver desmonta el panel (tiempo real y mapa) y lo monta de nuevo sin errores.
   await R.page.evaluate(() => { location.hash = '#sar' })
-  await R.page.getByRole('link', { name: /SOS recibidos/ }).click()
+  await R.page.locator('.ag-sar-nav a[data-nav=sar-sos]').click()
   await R.page.locator('#sos-incidentes li').first().getByRole('button', { name: 'Atender' }).click()
   await A.page.waitForFunction(() => /Atendido/.test(document.getElementById('sos-estado').textContent), null, { timeout: 15_000 })
   await R.page.locator('#sos-incidentes li').first().getByRole('button', { name: 'Cerrar' }).click()

@@ -19,13 +19,7 @@ export function renderSarHome(container, counts = rescueCounts()) {
     <article class="ag-stat"><span>Sectores guardados</span><strong id="ag-sector-count">—</strong></article>
   </section>
   <section class="panel ag-selected-mission"><p class="eyebrow">MISIÓN SELECCIONADA</p><h2 id="ag-current-title">Sin misión</h2><p class="ag-muted" id="ag-current-detail">Crea una misión ficticia para comenzar.</p><a id="ag-current-link" href="#sar-misiones" class="button primary">Gestionar misiones</a></section>
-  <section class="ag-sar-actions ag-sar-compact" aria-label="Herramientas"><div class="ag-sar-links">
-    ${link('sar-sos','pin','SOS recibidos','Alertas en tiempo real')}
-    ${link('sar-misiones','bookmark','Misiones','Crear y editar')}
-    ${link('sar-mapa','map','Mapa operativo','Áreas y sectores')}
-    ${link('sar-meteo','cloud','Análisis meteorológico','Capas del modelo y GFS')}
-    ${link('sar-mas','more','Más herramientas','Meteo, ventanas, equipos e informes')}
-  </div></section>${notice}`
+  ${notice}`
   try {
     const missions = createMissionStore().list()
     container.querySelector('#ag-active-missions').textContent = String(missions.filter(m => m.status === 'active').length)
@@ -42,9 +36,11 @@ export function renderSarHome(container, counts = rescueCounts()) {
     container.querySelector('#ag-current-detail').textContent = 'No se pudo acceder al almacenamiento local.'
   }
   counts.then(c => {
-    if (!c || !container.isConnected) return
-    container.querySelector('#ag-open-sos').textContent = String(c.sos)
-    container.querySelector('#ag-late-trips').textContent = String(c.late)
+    // container es <main>: si ya se cambió de pantalla, los contadores no están.
+    const sos = container.querySelector('#ag-open-sos'), late = container.querySelector('#ag-late-trips')
+    if (!c || !sos || !late) return
+    sos.textContent = String(c.sos)
+    late.textContent = String(c.late)
   })
 }
 
@@ -87,6 +83,5 @@ export function renderSarMore(container) {
     ${link('sar-informes','download','Informes SAR','Exportar misiones')}
     <a class="panel ag-sar-link" href="creditos.html"><span class="ag-sar-link-icon">${icon('info')}</span><span><strong>Fuentes y créditos</strong><small>Datos y atribuciones</small></span>${icon('arrow')}</a>
     ${link('cuenta','user','Tu cuenta','Sesión y rol de rescatista')}
-    ${link('perfiles','back','Cambiar perfil','Senderista o rescate')}
   </div></section>`
 }

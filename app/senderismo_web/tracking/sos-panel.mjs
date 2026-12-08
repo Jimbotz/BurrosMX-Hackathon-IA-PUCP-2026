@@ -5,11 +5,11 @@ import { mountAccount } from './tracking-ui.mjs'
 import { forecastAt } from '../services/weather.mjs'
 import { apiUrl } from '../api.mjs'
 import { loadServices } from '../services/cargar.mjs'
+import { coverMap } from '../mapa-base.mjs'
 import { overdue } from './vuelta.mjs'
 import { contextLines, infoLines, missionFromAlert, nearestAccess, searchArea, searchRoute, trailContext, worstStretch } from '../sar/sos-context.mjs'
 import { createMissionStore } from '../sar/mission-store.mjs'
 import { rememberMission } from '../sar/navigation.mjs'
-import { coverMap } from '../mapa-base.mjs'
 
 const STATUS = { sent: 'Nuevo: sin atender', acknowledged: 'Atendido', closed: 'Cerrado' }
 const OVERDUE_POLL_MS = 60_000
