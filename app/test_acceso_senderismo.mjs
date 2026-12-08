@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { accessRoads, clock, dayPlan, din, dur, walkTimes } from './senderismo_web/acceso.mjs'
+import { accessRoads, clock, dayPlan, din, dur, startWindow, walkTimes } from './senderismo_web/acceso.mjs'
 
 const read = path => JSON.parse(readFileSync(new URL(path, import.meta.url)))
 const routes = read('./senderismo_web/rutas.json')
@@ -92,4 +92,11 @@ test('caminos de acceso del mapa: cada tramo con su modo, carretera o a pie', ()
   assert.deepEqual(kinds('paron'), [], 'cerrada: sin camino')
   assert.ok(lines.every(line => line.coords.length > 1))
   assert.deepEqual(accessRoads({}, roads.rutas), [], 'sin modo conocido no se dibuja')
+})
+
+test('ventana de salida: llegada más temprana con el transporte y hora límite en el destino', () => {
+  assert.deepEqual(startWindow(access.rutas.laguna69), { earliest: 8 * 60 + 45, turn: 12 * 60 + 30 })  // agencia 04:30 + 4 h 15
+  assert.equal(startWindow(access.rutas.churup).earliest, 8 * 60 + 35)                                 // colectivo 07:45 + 50 min
+  assert.deepEqual(startWindow(access.rutas.paron), {})                                                // cerrada: sin opciones
+  assert.deepEqual(startWindow(undefined), {})
 })

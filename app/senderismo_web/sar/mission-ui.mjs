@@ -10,7 +10,7 @@ export function mountMissionManager(container) {
   const counter = container.querySelector('#ag-active-missions')
   const createButton = container.querySelector('#ag-create-mission')
   root.innerHTML = `
-    <p class="ag-muted">Solo datos ficticios. Se guardan en este dispositivo y, con sesión de rescatista, se comparten con el equipo.</p>
+    <p class="ag-muted">Solo datos ficticios. Con sesión de rescatista se comparten con el equipo.</p>
     <p id="ag-mission-message" role="status" aria-live="polite"></p>
     <form class="ag-mission-form" hidden>
       <h3 id="ag-form-title">Nueva misión</h3>

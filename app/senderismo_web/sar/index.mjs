@@ -3,14 +3,18 @@ import { createMissionStore, MISSION_STATES } from './mission-store.mjs'
 import { resolveMission } from './navigation.mjs'
 import { REGION } from './search-geometry.mjs'
 import { mountSosPanel } from '../tracking/sos-panel.mjs'
+import { overdue } from '../tracking/vuelta.mjs'
+import { loadServices } from '../services/cargar.mjs'
 
 const icon = name => `<svg class="icon" aria-hidden="true"><use href="#i-${name}"/></svg>`
 const notice = `<aside class="ag-notice"><p><strong>Prototipo.</strong> No está conectado con los servicios de emergencia. El pronóstico es un apoyo, no una garantía de seguridad.</p></aside>`
 const link = (href, glyph, title, description) => `<a class="panel ag-sar-link" href="#${href}"><span class="ag-sar-link-icon">${icon(glyph)}</span><span><strong>${title}</strong><small>${description}</small></span>${icon('arrow')}</a>`
 
-export function renderSarHome(container) {
+export function renderSarHome(container, counts = rescueCounts()) {
   container.innerHTML = `<section class="ag-sar-hero"><div><p class="ag-eyebrow">AndesSAR</p><h1 id="page-title" tabindex="-1">Centro de operaciones</h1></div></section>
-  <section class="ag-dashboard-stats" aria-label="Indicadores locales">
+  <section class="ag-dashboard-stats" aria-label="Indicadores">
+    <a class="ag-stat" href="#sar-sos"><span>SOS abiertos</span><strong id="ag-open-sos">—</strong></a>
+    <a class="ag-stat" href="#sar-sos"><span>Excursiones vencidas</span><strong id="ag-late-trips">—</strong></a>
     <article class="ag-stat"><span>Misiones activas</span><strong id="ag-active-missions">—</strong></article>
     <article class="ag-stat"><span>Sectores guardados</span><strong id="ag-sector-count">—</strong></article>
   </section>
@@ -36,6 +40,24 @@ export function renderSarHome(container) {
     }
   } catch {
     container.querySelector('#ag-current-detail').textContent = 'No se pudo acceder al almacenamiento local.'
+  }
+  counts.then(c => {
+    if (!c || !container.isConnected) return
+    container.querySelector('#ag-open-sos').textContent = String(c.sos)
+    container.querySelector('#ag-late-trips').textContent = String(c.late)
+  })
+}
+
+// SOS abiertos y excursiones vencidas sin SOS que RLS deja ver a esta cuenta. null sin servidor o sin sesión.
+export async function rescueCounts() {
+  try {
+    const services = await loadServices()
+    if (!await services.auth.currentUser()) return null
+    const [open, trips] = await Promise.all([services.incidents.listIncidents({ openOnly: true }), services.expeditions.listRescueExpeditions()])
+    const withSos = new Set(open.map(i => i.expedition_id))
+    return { sos: open.length, late: trips.filter(e => overdue(e) && !withSos.has(e.id)).length }
+  } catch {
+    return null
   }
 }
 

@@ -15,8 +15,8 @@ Rama: `feature/gps-backend`. PR previsto hacia `propuesta_andesguard`.
 | Grabar ruta nueva y reutilizarla como ruta planeada | Hecho | `services/routes.mjs`, botón *Guardar como ruta* |
 | Pronóstico del modelo en el lugar del SOS | Hecho y probado con la API real | `services/weather.mjs`, `tracking/sos-panel.mjs` |
 | SOS recibidos en AndesSAR | Hecho y probado con la API real | `tracking/sos-panel.mjs`, ruta `#sar-sos` |
-| Plan de salida, excursiones vencidas y aviso de batería | Hecho y probado con PGlite; **falta aplicar la migración en el proyecto** | `supabase/migrations/20261206000000_plan_salida_y_misiones.sql`, `tracking/vuelta.mjs` |
-| Contexto de Senda en el SOS y misiones ligadas al SOS | Hecho y probado con servicios simulados; misiones compartidas al aplicar la migración | `sar/sos-context.mjs`, `services/missions.mjs`, `sar/mission-sync.mjs` |
+| Plan de salida, excursiones vencidas y aviso de batería | Hecho, aplicado en el proyecto y probado de punta a punta (e2e) | `supabase/migrations/20261206000000_plan_salida_y_misiones.sql`, `tracking/vuelta.mjs` |
+| Contexto de Senda en el SOS y misiones ligadas al SOS | Hecho; misiones compartidas entre rescatistas (migración aplicada) | `sar/sos-context.mjs`, `services/missions.mjs`, `sar/mission-sync.mjs` |
 | Ruta real: por qué sendero va cada integrante, y rutas grabadas visibles para el grupo y el rescate | Hecho y probado con PGlite y el simulador; **falta aplicar la migración en el proyecto** | `supabase/migrations/20261208000000_ruta_real.sql`, `tracking/ruta-real.mjs` |
 | Cuenta única con roles, ficha para el rescate y misiones centradas en una persona | Hecho y probado con PGlite; **falta aplicar la migración en el proyecto** | `supabase/migrations/20261208010000_personas_y_misiones.sql`, `cuenta.mjs` (`#cuenta`), `services/personas.mjs` |
 

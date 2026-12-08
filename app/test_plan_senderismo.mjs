@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
-import { compareDepartures, compareRoutes, gfsContrast } from './senderismo_web/plan.mjs'
+import { afternoonHours, compareDepartures, compareRoutes, gfsContrast } from './senderismo_web/plan.mjs'
 import { exportGpx, trailNetwork } from './senderismo_web/trazado.mjs'
 
 const date = '2024-07-15'
@@ -104,4 +104,21 @@ test('los tramos GPX quedan separados y se escapan nombres', () => {
   ])
   assert.equal((gpx.match(/<trkseg>/g) || []).length, 2)
   assert.match(gpx, /Rutas A &amp; B/)
+})
+
+test('respeta la llegada del transporte y la hora límite en el destino', () => {
+  // Llega al inicio a las 08:45 y debe estar en el destino antes de las 12:30: con 6 h, 55 % de subida (3 h 18 min).
+  const plans = compareDepartures(data, 360, date, Date.now(), 'ia', { earliest: 8 * 60 + 45, turn: 12 * 60 + 30 })
+  assert.deepEqual(plans.map(plan => plan.hour.slice(11, 16)), ['09:00'])
+})
+
+test('en época de lluvias penaliza las horas de tarde en el sendero', () => {
+  assert.equal(afternoonHours('2026-12-09T09:00-05:00', 360), 2)    // 09:00–15:00: 2 h después de las 13:00
+  assert.equal(afternoonHours('2026-12-09T06:00-05:00', 360), 0)
+  assert.equal(afternoonHours('2026-07-15T11:00-05:00', 360), 0)    // julio: época seca
+  const rainy = { ...data, meta: { ...data.meta, horas: data.meta.horas.map(h => h.replace('2024-07', '2024-12')) } }
+  const day = '2024-12-15'
+  const [dry, wet] = [compareDepartures(data, 360, date), compareDepartures(rainy, 360, day)]
+  assert.equal(wet.at(-1).exposure - dry.at(-1).exposure, 8)        // sale 11:00, vuelve 17:00: 4 h de tarde × 2
+  assert.equal(wet[0].exposure, dry[0].exposure)                    // sale 06:00: vuelve a las 12:00
 })

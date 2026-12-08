@@ -517,7 +517,9 @@ export function mountTracking(root, { routeId = null, params = new URLSearchPara
     groupLayer.clearLayers()
     for (const { name, position } of S.group.values()) {
       L.circleMarker([position.latitude, position.longitude], { radius: 8, color: '#7a1fa2' })
-        .bindTooltip(`${name} · ${new Date(position.recorded_at).toLocaleTimeString()}`).addTo(groupLayer)
+        // El nombre lo escribe cada integrante: como texto, no como HTML (bindTooltip interpreta HTML).
+        .bindTooltip(Object.assign(document.createElement('span'), { textContent: `${name} · ${new Date(position.recorded_at).toLocaleTimeString()}` }))
+        .addTo(groupLayer)
     }
   }
 

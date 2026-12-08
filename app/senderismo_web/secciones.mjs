@@ -353,7 +353,7 @@ export async function mountTodayPick(root, candidates, signal) {
   const c = gfsContrast(data, date)
   root.innerHTML = `<p class="eyebrow">La mejor salida · ${date === limaToday() ? 'hoy' : dateLabel(date)}</p>
     <h2>${best.route.name} a las ${timeLabel(best.hour)}</h2>
-    <p class="today-values"><span>Mínima ${n.format(best.cold)} °C</span><span>Viento ${n.format(best.wind)} km/h</span><span class="model-seal">Modelo BurrosMX · 3 km</span></p>
+    <p class="today-values"><span>Mínima ${n.format(best.cold)} °C</span><span>Viento ${n.format(best.wind)} km/h</span></p>
     ${c && !c.sameRoute ? `<p class="today-gfs">Con solo GFS irías a ${c.pick.route.name}: GFS calcula ${n.format(c.cold.gfs)} °C y el modelo, ${n.format(c.cold.model)} °C.</p>` : ''}
     <a class="button primary" href="#planificador/${best.route.id}">Planear esta salida <span aria-hidden="true">→</span></a>`
 }

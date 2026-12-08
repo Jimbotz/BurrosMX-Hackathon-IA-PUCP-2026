@@ -326,6 +326,13 @@ class TestHTTP(unittest.TestCase):
         st, _, r = self.post(cuerpo(HUARAZ, CHIMBOTE, forecast_hours=3))
         self.assertEqual(st, 200); self.assertEqual([p['id'] for p in r['points']], ['huaraz', 'chimbote'])
 
+    def test_cabeceras_de_seguridad(self):
+        for ruta in ('/api/meteo/status', '/index.html'):
+            _, h, _ = self.pedir('GET', ruta)
+            self.assertEqual(h['X-Content-Type-Options'], 'nosniff')
+            self.assertEqual(h['X-Frame-Options'], 'DENY')
+            self.assertIn("frame-ancestors 'none'", h['Content-Security-Policy'])
+
     def test_errores_http(self):
         st, _, b = self.pedir('POST', '/api/meteo/puntos', b'{"points": [')
         self.assertEqual((st, json.loads(b)['code']), (400, 'invalid_json'))

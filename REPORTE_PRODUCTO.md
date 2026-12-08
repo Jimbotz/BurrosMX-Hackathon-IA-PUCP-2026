@@ -1,10 +1,10 @@
 # Reporte del producto · BurrosMX
 
-**Integrantes** (GitHub): @Jimbotz, @ashSKZ, @GuilleCSS, @Samuelsoc01
+**Integrantes:** Jayme Said Barbosa Hernandez · Guillermo Carreto Sánchez · Aishlinn Ivette Samperio Ortiz · Samuel Soriano Chavez
 **Producto:** AndesGuard AI (Senda + AndesSAR). Se ejecuta en local; ver el [README](README.md#ejecutar-en-local).
 **Video pitch:** ⏳ Pendiente
 
-> **⏳ Pendiente: modelo final de Kaggle.** Las filas marcadas «⏳» se completan cuando se suba el modelo de la submission final ([models/README.md](models/README.md#modelo-final-pendiente)). Mientras tanto, la app usa el R13 compacto, un modelo provisional que **no** es el que se envió a Kaggle.
+> **⏳ Pendiente: los checkpoints de FUSION41.** El modelo enviado a Kaggle es INIT53: el ensamble FUSION41 más unos correctores. Los correctores ya están en el repo y el comparador de la app ya muestra INIT53 con el histórico del 15 de julio de 2024. Para el pronóstico en vivo faltan los checkpoints de FUSION41 ([models/README.md](models/README.md#modelo-final-pendiente)). Mientras tanto, el pronóstico en vivo usa el R13 compacto, un modelo provisional que **no** es el que se envió a Kaggle.
 
 ---
 
@@ -21,9 +21,9 @@ El modelo que usa la app hoy es el **R13 compacto**: 7 redes de 5 familias, comb
 
 | | |
 |---|---|
-| Arquitectura (modelo de Kaggle) | ⏳ Pendiente |
+| Arquitectura (modelo de Kaggle) | INIT53: ensamble neuronal FUSION41 más correctores congelados (mezcla local a las 00 UTC; corrección espectral del 5 % en U y V el resto de horas). ⏳ Detalle de FUSION41 |
 | Parámetros / tamaño de los pesos | R13 compacto: 6,8 M parámetros, 34 MB. Modelo de Kaggle: ⏳ |
-| Score en el leaderboard público | ⏳ Pendiente (del modelo de la submission final) |
+| Score en el leaderboard público | **0,52746** (INIT53) |
 | Score en tu validación local | ⏳ Pendiente (del mismo modelo) |
 | Tiempo de inferencia (24 h de pronóstico) y hardware | R13 compacto: ~1,2 s en CPU, sin GPU, con ~450 MB de RAM. Modelo de Kaggle: ⏳ |
 
@@ -59,7 +59,7 @@ No es un mapa con el pronóstico: usa la salida del modelo para **decidir**.
 
 1. **Entrada:** el servidor (`app/senderismo.py`) descarga el GFS actual de NOAA vía la API de Open-Meteo en la grilla de 0,25° del reto. Lo guarda en caché y lo renueva cada 2 h.
 2. **Inferencia:** el modelo activo de `models/registry.json` predice 72 h de la grilla de 3 km en CPU. El servicio verifica los sha256 de pesos y código antes de cargarlo.
-3. **Senda:** cada punto del sendero toma su celda de 3 km a la hora de paso. Con eso, la app ordena las salidas (06:00–17:00) y los destinos por frío y viento, y arma el pronóstico por tramo y el informe imprimible.
+3. **Senda:** cada punto del sendero toma su celda de 3 km a la hora de paso. Con eso, la app ordena las salidas y los destinos por frío y viento, y arma el pronóstico por tramo y el informe imprimible. Solo propone salidas posibles con el transporte de cada ruta y, de octubre a abril, evita las tardes, cuando suelen formarse tormentas que el modelo no pronostica.
 4. **AndesSAR:**
    - el pronóstico de las próximas 12 h en el lugar de cada SOS;
    - el tramo más expuesto de la ruta;

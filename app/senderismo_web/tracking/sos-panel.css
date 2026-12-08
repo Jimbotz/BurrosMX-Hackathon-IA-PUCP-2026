@@ -51,3 +51,5 @@
 .sos-acciones button.principal { background: var(--green, #175343); color: #fff; }
 .sos-cuenta .estado-cuenta { margin: 0; color: var(--green, #175343); font-size: 14px; }
 .sos-cuenta .estado-cuenta:empty { display: none; }
+.sos-cerrados summary { cursor: pointer; font-weight: 700; padding: 8px 0; }
+.sos-cerrados .sos-incidentes { margin-top: 8px; }

@@ -12,9 +12,9 @@ El valor depende del modelo. Con solo el GFS, una celda de 27 km mezcla valles y
 | **Video pitch** | ⏳ Pendiente |
 | **Reporte del producto** | [REPORTE_PRODUCTO.md](REPORTE_PRODUCTO.md) |
 | **Producto** | Se ejecuta en local (ver abajo) |
-| **Integrantes** (GitHub) | [@Jimbotz](https://github.com/Jimbotz) · [@ashSKZ](https://github.com/ashSKZ) · [@GuilleCSS](https://github.com/GuilleCSS) · [@Samuelsoc01](https://github.com/Samuelsoc01) |
+| **Integrantes** | Jayme Said Barbosa Hernandez · Guillermo Carreto Sánchez · Aishlinn Ivette Samperio Ortiz · Samuel Soriano Chavez |
 
-> **⏳ Pendiente: modelo final de Kaggle.** La app funciona hoy con el **R13 compacto** (7 redes de 5 familias, en `models/senderismo/`). Ese modelo es provisional: no es el ensamble que se envió a Kaggle. Las bases (7d) exigen que el producto use el mismo modelo de la submission. Quien desarrolló ese modelo solo tiene que seguir [models/README.md](models/README.md#modelo-final-pendiente): subir los pesos, registrarlos y activarlos. La app no necesita otros cambios.
+> **⏳ Pendiente: los checkpoints de FUSION41.** El modelo enviado a Kaggle es **INIT53** (0,52746 en el leaderboard público): el ensamble FUSION41 más unos correctores. Los correctores ya están en [`models/init53/`](models/init53/README.md), y el comparador de la app ya muestra INIT53 con el histórico del 15 de julio de 2024. Faltan los checkpoints de FUSION41 para correrlo en vivo. Mientras tanto, el pronóstico en vivo usa el **R13 compacto**, un modelo provisional que no es el de Kaggle (`models/senderismo/`). Las bases (7d) exigen que el producto use el mismo modelo de la submission. Quien desarrolló FUSION41 solo tiene que seguir [models/README.md](models/README.md#modelo-final-pendiente). La app no necesita otros cambios.
 
 ## Ejecutar en local
 
@@ -51,6 +51,8 @@ rm $(git ls-files models 'modelo*.py') && git checkout -- models 'modelo*.py'
 
 ## Qué hace la app
 
+Se entra con una sola cuenta (correo o Google) que sirve para los dos perfiles: senderista o rescatista.
+
 **Senda (`#inicio`)**
 - **Inicio:** la mejor salida de hoy según el modelo y la que elegirías solo con GFS.
 - **Ventanas:** compara los destinos, cada uno a su mejor hora. La tarjeta «Lo que GFS no ve» muestra cuándo el modelo cambia la decisión.
@@ -58,12 +60,21 @@ rm $(git ls-files models 'modelo*.py') && git checkout -- models 'modelo*.py'
   - mapa 3D y perfil;
   - «Cómo llegar y tu día»: transporte desde Huaraz o desde tu ubicación, ritmo y horario completo;
   - «Planear con el clima»: temperatura y viento por tramo a la hora de paso, con el modelo y GFS lado a lado.
-- **Seguimiento GPS:** aviso de desvío, grupo en tiempo real y SOS. Al iniciar, deja un plan de salida con la vuelta prevista, que AndesSAR usa para detectar excursiones vencidas.
-- **Más:** Explorador meteo, GFS vs. modelo (mapas con deslizador), Combinar rutas, GPX y «Nuestro modelo y los datos».
+- **Planear:** centrado en el mapa, con carreteras desde Huaraz y tramos a pie hasta cada inicio.
+- **Clima:** modelo y GFS por hora sobre el mapa, y la serie de 48 h en el punto que toques.
+- **Seguir (`#seguimiento/<ruta>`):**
+  - aviso de desvío y detección del sendero por el que va cada persona;
+  - grupo en tiempo real y SOS;
+  - el GPS sigue grabando al cambiar de pestaña;
+  - al iniciar, deja un plan de salida con la vuelta prevista, que AndesSAR usa para detectar excursiones vencidas.
+- **Comparador:** GFS y modelo lado a lado, incluido INIT53, el modelo de Kaggle, con el histórico del 15 de julio de 2024.
+- **Más:** Explorador meteo, Combinar rutas, GPX y «Nuestro modelo y los datos».
 
 **AndesSAR (`#sar`)**
-- **SOS recibidos:** llegan en tiempo real con el pronóstico del modelo en el lugar. Las excursiones vencidas aparecen aunque el teléfono ya no tenga señal.
-- **Misiones:** se comparten entre rescatistas y quedan ligadas al SOS y a la ruta.
+- **SOS recibidos:**
+  - llegan en tiempo real con el pronóstico del modelo en el lugar, la ruta real y la ficha de la persona;
+  - las excursiones vencidas aparecen aunque el teléfono ya no tenga señal.
+- **Misiones:** se comparten entre rescatistas, quedan ligadas al SOS y a la ruta, y tienen persona buscada y rescatista a cargo.
 - **Mapa operativo:** área y sectores de búsqueda.
 - **Análisis meteorológico:** capas del modelo y de GFS, y diferencia modelo − GFS por sector.
 - **Ventanas operativas:** horas en que un equipo puede operar según sus límites.
@@ -90,7 +101,7 @@ API: `GET /api/pronostico/<ruta>?modo=vivo|historico` y `GET /api/meteo/status`.
 | | |
 |---|---|
 | Modelo del producto hoy | R13 compacto: 7 redes de 5 familias (U-Net destilada con 3 semillas, operador, dilated, pyramid, warp + orografía). Se combinan con el promedio de las familias. 34 MB en `models/senderismo/`. |
-| Modelo de Kaggle | ⏳ Pendiente de subir (ver el aviso de arriba) |
+| Modelo de Kaggle | **INIT53**, 0,52746 en el leaderboard público: FUSION41 más correctores. Correctores en `models/init53/`; ⏳ faltan los checkpoints de FUSION41 |
 | Notebook de la submission | ⏳ Pendiente: `train/submission_notebook.ipynb` |
 | Datos | Solo los oficiales de la competencia (`train.npz`, `test.npz`, `static.npz`) |
 

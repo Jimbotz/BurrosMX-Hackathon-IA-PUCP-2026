@@ -58,7 +58,8 @@ async function pushRouteStatus(expedition) {
 export async function listRescueExpeditions() {
   if (!planColumns) return []
   try {
-    return await must(supabase.from('expeditions').select('*, owner:profiles(display_name)').neq('status', 'finished'))
+    // !expeditions_owner_id_fkey: expedition_members también une expeditions con profiles y la consulta sería ambigua.
+    return await must(supabase.from('expeditions').select('*, owner:profiles!expeditions_owner_id_fkey(display_name)').neq('status', 'finished'))
   } catch (error) {
     if (missingColumn(error)) return []
     throw error

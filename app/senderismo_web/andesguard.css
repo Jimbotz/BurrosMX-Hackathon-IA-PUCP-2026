@@ -28,7 +28,7 @@
 }
 
 .ag-eyebrow {
-  font-size: .75rem;
+  font-size: .82rem;
   font-weight: 800;
   letter-spacing: .12em;
   color: #b1d8c8;
@@ -131,7 +131,7 @@
 
 .ag-profile-label {
   color: #175343;
-  font-size: .75rem;
+  font-size: .82rem;
   font-weight: 800;
   letter-spacing: .1em;
 }
@@ -369,7 +369,7 @@
     padding-bottom: var(--ag-safe-bottom);
   }
 
-  body {
+  body:has(.bottom-nav:not([hidden])) {
     padding-bottom: calc(66px + var(--ag-safe-bottom));
   }
 
@@ -393,7 +393,7 @@
   }
 
   .header-location {
-    font-size: .72rem;
+    font-size: .82rem;
   }
 
   .ag-welcome {
@@ -413,7 +413,7 @@
   }
 
   .ag-eyebrow {
-    font-size: .65rem;
+    font-size: .82rem;
     margin-bottom: .65rem;
   }
 
@@ -424,7 +424,7 @@
 
   .ag-model-tag {
     margin-top: .9rem;
-    font-size: .72rem;
+    font-size: .82rem;
   }
 
   .ag-welcome-image {
@@ -434,7 +434,7 @@
   .ag-welcome-image span {
     left: .6rem;
     bottom: .6rem;
-    font-size: .68rem;
+    font-size: .82rem;
   }
 
   .ag-profile-section,

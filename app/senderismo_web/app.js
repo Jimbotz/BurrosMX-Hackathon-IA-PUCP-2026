@@ -6,14 +6,14 @@ import { renderProfiles } from './perfiles.mjs'
 import { mountComparator } from './comparador.mjs'
 import { mountWeather } from './clima.mjs'
 import { apiBase, apiUrl, setApiBase } from './api.mjs'
-import { renderSarHome, renderSarMissions, renderSarMore, renderSarSos } from './sar/index.mjs'
+import { renderSarHome, renderSarMissions, renderSarMore, renderSarSos, rescueCounts } from './sar/index.mjs'
 import { isSarPage, createHashGuard } from './sar/navigation.mjs'
 import { mountSearchMap } from './sar/search-map.mjs'
 import { mountOperationalWindows } from './sar/operational-windows-ui.mjs'
 import { mountEquipment } from './sar/equipment-ui.mjs'
 import { mountSarReport } from './sar/report-ui.mjs'
 import { createMissionStore } from './sar/mission-store.mjs'
-import { accessBanner, accessChip, accessLine, accessRoads, closedSection, dur, mountAccess, walkTimes } from './acceso.mjs'
+import { accessBanner, accessChip, accessLine, accessRoads, closedSection, dur, mountAccess, startWindow, walkTimes } from './acceso.mjs'
 import { mountTracking, onTrackingChange, trackingActive } from './tracking/seguimiento.mjs'
 import { mountCuenta, mountLogin } from './cuenta.mjs'
 import { loadServices } from './services/cargar.mjs'
@@ -137,7 +137,6 @@ function catalog(onlySaved) {
   }
   main.innerHTML = `${heading('Rutas de Áncash')}
     <section class="catalog catalog-only" aria-label="Destinos">
-      <p class="route-count">${list.length} destinos · distancia de ida y subida a ritmo normal</p>
       <div class="cards">${list.map(routeCard).join('')}</div>
     </section>`
 }
@@ -495,7 +494,7 @@ async function openPlanMap(route) {
 
 function planner(route) {
   loadPlan()
-  main.innerHTML = `${heading('Planear', 'Toca un destino en el mapa para ver su clima y armar tu plan.')}
+  main.innerHTML = `${heading('Planear')}
     <section class="panel plan-map" aria-label="Mapa de destinos">
       <div class="terrain-panel plan-terrain">
         <div id="plan-map" role="region" aria-label="Mapa 3D de los destinos. Toca una etiqueta o un sendero para elegirlo."></div>
@@ -563,13 +562,13 @@ function renderWeather() {
   if (!['.85', '1', '1.3'].includes(schedule.pace)) schedule.pace = '1'
   const minutes = Math.round(selected.minutes * Number(schedule.pace) / 5) * 5
   if (!dateOptions.includes(schedule.date)) {
-    schedule.date = dateOptions.find(date => compareDepartures(forecast, minutes, date).length) ?? dateOptions[0]
+    schedule.date = dateOptions.find(date => compareDepartures(forecast, minutes, date, undefined, 'ia', selected.window).length) ?? dateOptions[0]
   }
-  const options = compareDepartures(forecast, minutes, schedule.date)
+  const options = compareDepartures(forecast, minutes, schedule.date, undefined, 'ia', selected.window)
   const best = options.reduce((winner, option) => !winner || option.exposure < winner.exposure ? option : winner, null)
   const current = options.find(option => option.hour === schedule.hour) ?? best
   // La salida que elegiría solo el GFS de 27 km, para mostrar si el modelo cambia la hora.
-  const gfsBest = compareDepartures(forecast, minutes, schedule.date, undefined, 'gfs')
+  const gfsBest = compareDepartures(forecast, minutes, schedule.date, undefined, 'gfs', selected.window)
     .reduce((winner, option) => !winner || option.exposure < winner.exposure ? option : winner, null)
   schedule.hour = current?.hour
   document.querySelector('#weather-result').innerHTML = `
@@ -585,7 +584,7 @@ function renderWeather() {
         `<button type="button" data-schedule="hour" data-value="${option.hour}" aria-pressed="${option === current}">${option.hour.slice(11, 16)}${option === best ? '<small>mejor</small>' : ''}</button>`).join('')}</div>` : ''}
     </div>
     ${current ? report(current, best, minutes, gfsBest) : '<p>No hay salidas de ida y vuelta en el horario de comparación para este día y ritmo.</p>'}
-    <p class="small-note">Se comparan salidas desde las 06:00 con regreso hasta las 17:00. El índice pondera el frío y el viento previstos en el recorrido. Consulta lluvia, rayos, ráfagas y el estado del sendero antes de salir.</p>
+    <p class="small-note">Se comparan salidas desde que llega el transporte hasta un regreso a las 17:00. El índice pondera el frío y el viento del recorrido y, de octubre a abril, evita las tardes, cuando suelen formarse tormentas. El modelo no pronostica lluvia, rayos ni ráfagas: revísalos antes de salir.</p>
     <details class="model-notes"><summary>Datos y límites del modelo</summary>
       <p>${forecast.meta.modo === 'historico' ? 'GFS oficial de la competencia.' : '<a href="https://open-meteo.com/en/docs/gfs-api">NOAA GFS vía Open-Meteo</a> con su configuración por defecto, muestreado en la grilla de entrada de 0,25°.'}
       El modelo BurrosMX usa ${forecast.meta.modelos} redes de ${forecast.meta.familias} familias para refinar el GFS a una grilla de 3 km.
@@ -649,9 +648,7 @@ function expedition(route, params) {
 }
 
 const sections = [
-  ['ventanas', 'Ventanas de salida', 'La caminata con menos frío y viento', 'clock'],
   ['modelo', 'Nuestro modelo y los datos', 'Del GFS de 27 km a 3 km con los datos del hackathon', 'info'],
-  ['meteo', 'Explorador meteo', 'Clima en cada punto de la ruta', 'cloud'],
   ['comparar', 'GFS y modelo lado a lado', 'Incluye INIT53, el modelo enviado a Kaggle', 'layers'],
   ['expediciones', 'Expediciones', 'Tus rutas guardadas', 'bookmark'],
 ]
@@ -691,7 +688,7 @@ function more() {
 }
 
 function model() {
-  main.innerHTML = `${heading('Nuestro modelo y los datos', 'Del GFS de 27 km a una grilla de 3 km sobre la Cordillera Blanca.', 'BurrosMX · Hackathon IA PUCP 2026')}
+  main.innerHTML = `${heading('Nuestro modelo y los datos', 'Del GFS de 27 km a una grilla de 3 km sobre la Cordillera Blanca.')}
     <section class="panel sectional-panel model-section">
       <h2>Lo que aprendió</h2>
       <div id="model-evidence"></div>
@@ -770,7 +767,9 @@ function weather() {
   main.innerHTML = `${heading('Clima', 'Pronóstico de montaña a 3 km para los próximos 3 días.')}
     <div id="clima"></div>
     <div class="section-links"><a href="#ventanas" class="panel"><span class="section-link-icon">${icon('clock')}</span>
-      <div><h2>Ventanas de salida</h2><p>La ruta con menos frío y viento</p></div>${icon('arrow')}</a></div>`
+      <div><h2>Ventanas de salida</h2><p>La ruta con menos frío y viento</p></div>${icon('arrow')}</a>
+      <a href="#meteo" class="panel"><span class="section-link-icon">${icon('route')}</span>
+      <div><h2>Por punto del sendero</h2><p>El clima en cada tramo, hora por hora</p></div>${icon('arrow')}</a></div>`
   request = new AbortController()
   map = mountWeather(main.querySelector('#clima'), destinations().map(route => ({
     name: route.name, lon: route.track.at(-1)[0], lat: route.track.at(-1)[1], track: route.track.map(([lon, lat]) => [lat, lon])
@@ -829,11 +828,18 @@ function navigate(focus) {
   bottomNav.hidden = page === 'perfiles' || sarNav
   document.body.classList.toggle('compact-header', COMPACT.includes(page))
   document.querySelector('.ag-sar-nav').hidden = !sarNav
+  // Lo urgente siempre a la vista: número de SOS abiertos en la pestaña SOS de AndesSAR.
+  const counts = sarNav ? rescueCounts() : null
+  counts?.then(c => {
+    const badge = document.getElementById('sar-sos-badge')
+    badge.hidden = !c?.sos
+    badge.textContent = c?.sos ? String(c.sos) : ''
+  })
   selected = routes.get(id) || routes.get(lastRoute)
   if (page === 'ruta' || (page === 'planificador' && id)) lastRoute = selected.id
   const area = routes.get(selected.areaId)
-  const navPage = ['sar-ventanas','sar-equipos','sar-informes'].includes(page) ? 'sar-mas' : page === 'sar-sos' ? 'sar' : page === 'ruta' ? 'rutas' : page === 'guardadas' ? 'expediciones' :
-    ['combinar', 'informe'].includes(page) ? 'planificador' : page === 'ventanas' ? 'clima' : page === 'cuenta' ? (sarNav ? 'sar-mas' : 'mas') : page
+  const navPage = ['sar-ventanas','sar-equipos','sar-informes'].includes(page) ? 'sar-mas' : page === 'ruta' ? 'rutas' : page === 'guardadas' ? 'expediciones' :
+    ['combinar', 'informe'].includes(page) ? 'planificador' : ['ventanas', 'meteo'].includes(page) ? 'clima' : page === 'cuenta' ? (sarNav ? 'sar-mas' : 'mas') : page
   const subpages = sections.map(([key]) => key)
   document.querySelectorAll('[data-nav]').forEach(link => {
     if (link.dataset.nav === navPage) link.setAttribute('aria-current', 'page')
@@ -845,7 +851,7 @@ function navigate(focus) {
       renderProfiles(main)
       break
     case 'sar':
-      renderSarHome(main)
+      renderSarHome(main, counts)
       break
     case 'sar-sos':
       disposeSarMap = renderSarSos(main)
@@ -1065,6 +1071,8 @@ try {
   for (const route of await response.json()) routes.set(route.id, route)
   // Sin acceso.json o caminos.json la app sigue funcionando: sin «Cómo llegar» o sin su mapa.
   if (accessResponse?.ok) access = await accessResponse.json()
+  // El ranking solo propone salidas posibles con el transporte de cada ruta.
+  for (const route of routes.values()) route.window = startWindow(accessOf(route))
   if (roadsResponse?.ok) roads = await roadsResponse.json()
   await sessionReady
   navigate(false)

@@ -18,7 +18,7 @@ export function renderProfiles(container) {
   container.innerHTML = `
     <section class="ag-welcome">
       <div class="ag-welcome-content">
-        <p class="ag-eyebrow">BurrosMX · Áncash</p>
+        <p class="ag-eyebrow">BurrosMX</p>
         <h1 id="page-title" tabindex="-1">Explora. Previene. Rescata.</h1>
         <p class="ag-description">Pronóstico de montaña a 3 km con IA.</p>
       </div>
