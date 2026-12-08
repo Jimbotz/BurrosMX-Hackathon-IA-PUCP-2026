@@ -1,4 +1,5 @@
 import { HUARAZ } from './acceso.mjs'
+import { coverMap } from './mapa-base.mjs'
 
 const ROAD = '#ff7a45'  // carreteras de acceso: distinto del sendero elegido (menta) y de sus variantes (ámbar)
 let library
@@ -81,7 +82,7 @@ export async function openTerrain(container, route, routes, options = {}) {
     zoom: 9, minZoom: region.minzoom, maxZoom: canZoomToRoute ? 16 : 9,
     minPitch: 0, maxPitch: 76,
     renderWorldCopies: false, attributionControl: false, scrollZoom: false,
-    // El encuadre en pantallas anchas necesita margen de cámara alrededor de las teselas.
+    // El encuadre en pantallas anchas necesita margen de cámara alrededor de las teselas (fillWithTiles lo quita si sobra).
     maxBounds: [[west - .52, south - .25], [east + .52, north + .25]],
     anisotropicFilterPitch: 12,
     pixelRatio: Math.min(devicePixelRatio, 2)
@@ -126,12 +127,31 @@ export async function openTerrain(container, route, routes, options = {}) {
     })
   }
 
-  function showRegion(animate) {
+  const regionBounds = () => {
     const bounds = new gl.LngLatBounds()
     regional.forEach(item => item.track.forEach(point => bounds.extend(point)))
+    return bounds
+  }
+  // Sin fondo gris alrededor: si las teselas pueden llenar el mapa sin cortar los destinos (teléfono), no se deja alejar
+  // ni salir de ellas. En pantallas anchas eso dejaría fuera varios destinos y se conserva el margen.
+  function fillWithTiles() {
+    if (!container.clientWidth || !container.clientHeight) return
+    const a = gl.MercatorCoordinate.fromLngLat([west, north]), b = gl.MercatorCoordinate.fromLngLat([east, south])
+    const cover = Math.log2(Math.max(container.clientWidth / (b.x - a.x), container.clientHeight / (b.y - a.y)) / 512)
+    const fits = cover <= (map.cameraForBounds(regionBounds(), { padding: 0 })?.zoom ?? -Infinity)
+    map.setMaxBounds(fits ? extent : [[west - .52, south - .25], [east + .52, north + .25]])
+    map.setMinZoom(fits ? cover : region.minzoom)
+  }
+  fillWithTiles()
+  map.on('resize', fillWithTiles)
+
+  function showRegion(animate) {
+    const bounds = regionBounds()
     labels.forEach(marker => { marker.getElement().hidden = false })
     endpoints.forEach(marker => { marker.getElement().hidden = true })
-    frame(bounds, 18, 10.5, { top: 35, bottom: 58, left: 33, right: 33 }, .34, animate)
+    // En planta: inclinada, el borde de arriba mira más allá de las teselas y asoma el fondo.
+    // Más margen arriba: las etiquetas van sobre el punto (Parón queda cerca del borde norte).
+    frame(bounds, 0, 10.5, { top: 62, bottom: 44, left: 33, right: 33 }, .34, animate)
   }
 
   function fitTracks(tracks, animate) {
@@ -292,6 +312,7 @@ export async function openFlat(container, routes, onPoint, roads = []) {
     maxNativeZoom: region.maxzoom + 1, noWrap: true
   }).addTo(map)
   L.control.scale({ imperial: false }).addTo(map)
+  coverMap(map, bounds)
   const paths = tracks => tracks.map(track => track.map(([lon, lat]) => [lat, lon]))
   for (const road of roads) {
     L.polyline(paths([road.coords])[0], { color: ROAD, weight: road.kind === 'pie' ? 2.5 : 4, dashArray: road.kind === 'pie' ? '6 5' : null, interactive: false }).addTo(map)

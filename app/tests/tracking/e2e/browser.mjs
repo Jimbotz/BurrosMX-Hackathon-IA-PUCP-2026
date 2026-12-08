@@ -7,8 +7,9 @@ import { serve } from '../../serve.mjs'
 const { chromium } = createRequire(`${process.cwd()}/`)('playwright-core')
 
 // Sin las cuentas de supabase.e2e.mjs las pruebas corren sin servidor: se oculta services/config.mjs.
-export async function start() {
-  const server = await serve(0, undefined, { hide: process.env.E2E_PASSWORD ? [] : ['/senderismo_web/services/config.mjs'] })
+// offline: ocultarlo siempre, para pruebas que no usan cuentas (con config.mjs la app exige iniciar sesión).
+export async function start({ offline = !process.env.E2E_PASSWORD } = {}) {
+  const server = await serve(0, undefined, { hide: offline ? ['/senderismo_web/services/config.mjs'] : [] })
   const browser = await chromium.launch({ channel: process.env.PW_CHANNEL ?? 'msedge', headless: !process.env.HEADED })
   return {
     browser,

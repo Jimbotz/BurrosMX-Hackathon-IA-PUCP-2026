@@ -120,7 +120,7 @@ input:focus, select:focus, textarea:focus { border-color: var(--green-light); }
 .regional-label, .regional-pin, .map-pin, .way-key { background: var(--green); }
 
 /* Barra inferior flotante de vidrio. */
-body { padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
+body:has(.bottom-nav:not([hidden])) { padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
 html { scroll-padding-bottom: calc(110px + env(safe-area-inset-bottom, 0px)); }
 .bottom-nav {
   inset: auto 12px calc(12px + env(safe-area-inset-bottom, 0px)); padding: 6px 0; border: 0; border-radius: 22px;
@@ -214,10 +214,8 @@ main > * { animation: sube .4s var(--curva) both; }
 .data-chain {
   display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: .6rem 0; font-size: 13px; font-weight: 600; color: var(--muted);
 }
-.data-chain span:not([aria-hidden]) { padding: 3px 10px; border-radius: 99px; background: var(--soft); }
-.data-chain span.chain-live { background: #dff3e8; color: #1d6b45; }
-.data-chain .chain-live::before { content: ''; display: inline-block; width: 7px; height: 7px; margin-right: 6px; border-radius: 50%; background: var(--bajo); vertical-align: 1px; }
-.data-chain span.chain-model { background: var(--green); color: #fff; }
+.data-chain span.chain-model { padding: 3px 10px; border-radius: 99px; background: var(--green); color: #fff; }
+.data-chain small { font-size: 12px; font-weight: 600; }
 
 /* Inicio: la mejor salida de hoy según el modelo. */
 .today-pick {
@@ -235,7 +233,7 @@ main > * { animation: sube .4s var(--curva) both; }
 
 /* Página del modelo. */
 .evidence-chart { margin: 0; }
-.evidence-chart svg { display: block; width: 100%; max-width: 640px; height: auto; font: 600 9px var(--fuente); fill: var(--muted); }
+.evidence-chart svg { display: block; width: 100%; max-width: 520px; height: auto; font: 600 12px var(--fuente); fill: var(--muted); }
 .evidence-chart figcaption { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 6px; font-size: 13px; color: var(--muted); }
 .key::before { content: ''; display: inline-block; width: 18px; height: 0; margin-right: 6px; vertical-align: middle; border-top: 3px solid var(--green); }
 .key-gfs::before { border-top: 3px dashed #86511d; }
@@ -305,13 +303,13 @@ body.compact-header .header-inner { min-height: 60px; }
 /* Tarjetas: estado junto a la dificultad y una línea con cómo se llega. */
 .card-chips { position: absolute; left: .72rem; top: .72rem; display: flex; flex-wrap: wrap; gap: .35rem; }
 .card-photo .card-chips .difficulty { position: static; }
-.status-chip { display: inline-flex; align-items: center; padding: .22rem .55rem; border-radius: 99px; font-size: .77rem; font-weight: 760; }
+.status-chip { display: inline-flex; align-items: center; padding: .22rem .55rem; border-radius: 99px; font-size: .82rem; font-weight: 760; }
 .status-chip.is-agencia { background: var(--medio); color: var(--medio-texto); }
 .status-chip.is-cerrada { background: #b42318; color: #fff; }
 .route-card.is-closed .card-photo img { filter: grayscale(.7); }
 .access-line { margin: .55rem 0 0; display: flex; align-items: center; gap: .45rem; padding: .45rem .6rem; border-radius: 12px; background: var(--paper); font-size: .86rem; font-weight: 600; }
 .access-line.is-cerrada { background: #fde8e7; color: #6e1a1d; }
-.metric-note, .metrics dd.metric-note { margin: 0; font-size: .74rem; font-weight: 500; color: var(--muted); }
+.metric-note, .metrics dd.metric-note { margin: 0; font-size: .82rem; font-weight: 500; color: var(--muted); }
 .trailheads dd small { display: block; font-size: .82rem; font-weight: 500; color: var(--muted); }
 .plan-cta:disabled, .track-cta:disabled { background: #e4e7e1; color: #5d6b63; cursor: not-allowed; }
 .closed-note { text-align: center; margin-top: .4rem; }
@@ -332,7 +330,7 @@ body.compact-header .header-inner { min-height: 60px; }
   flex: 1; min-height: 44px; padding: .3rem; border: 0; border-radius: 11px; background: transparent; color: var(--green); cursor: pointer;
   display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0 .35rem; font: inherit; font-size: .9rem; font-weight: 650; line-height: 1.2;
 }
-.segmented button small { flex-basis: 100%; font-size: .7rem; font-weight: 600; color: var(--muted); }
+.segmented button small { flex-basis: 100%; font-size: .82rem; font-weight: 600; color: var(--muted); }
 .segmented button[aria-pressed="true"] { background: var(--white); box-shadow: var(--sombra); }
 .day-line { list-style: none; margin: .4rem 0 0; padding: 0; }
 .day-line li { display: grid; grid-template-columns: 2.9rem 22px minmax(0, 1fr); column-gap: .65rem; }
@@ -352,8 +350,8 @@ body.compact-header .header-inner { min-height: 60px; }
 .access-totals { margin: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .4rem; text-align: center; }
 .access-totals div { padding: .5rem .25rem; border-radius: 12px; background: var(--paper); }
 .access-totals .is-day { background: var(--soft); }
-.access-totals dt { font-size: .75rem; color: var(--muted); }
-.access-totals dd { margin: 0; font-size: .72rem; color: var(--muted); }
+.access-totals dt { font-size: .82rem; color: var(--muted); }
+.access-totals dd { margin: 0; font-size: .82rem; color: var(--muted); }
 .access-totals dd:first-of-type { font-size: 1rem; font-weight: 780; color: var(--ink); }
 .access-late { margin: 0; display: flex; gap: .6rem; padding: .75rem; border-radius: 12px; background: #fff3dc; color: #4a2f00; font-size: .88rem; }
 .access-late .icon { margin-top: .1rem; color: #b26b00; }
@@ -372,7 +370,7 @@ body.compact-header .header-inner { min-height: 60px; }
 .gps-box { display: flex; flex-direction: column; gap: .4rem; margin: 0 0 .9rem; padding: .8rem; border-radius: 14px; background: #eef3fb; }
 .gps-box[hidden] { display: none; }
 .gps-headline { font-size: 1.05rem; letter-spacing: -.01em; }
-.live-chip { display: inline-flex; align-items: center; gap: .35rem; width: fit-content; padding: .15rem .6rem; border-radius: 99px; background: #dce8fb; color: #1d4f9c; font-size: .75rem; font-weight: 700; }
+.live-chip { display: inline-flex; align-items: center; gap: .35rem; width: fit-content; padding: .15rem .6rem; border-radius: 99px; background: #dce8fb; color: #1d4f9c; font-size: .82rem; font-weight: 700; }
 .live-chip i { width: 8px; height: 8px; border-radius: 50%; background: #1d63c8; }
 .access-link { display: inline-flex; align-items: center; min-height: 44px; font-size: .9rem; font-weight: 700; }
 .gps-box .button { justify-content: center; }
@@ -424,7 +422,7 @@ body.compact-header .header-inner { min-height: 60px; }
 .chip-row button:active { transform: scale(.96); }
 .chip-row button:has(.icon) { flex-direction: row; gap: 6px; }
 .chip-row button .icon { width: 16px; height: 16px; }
-.chip-row button small { font-size: .68rem; font-weight: 600; color: var(--muted); }
+.chip-row button small { font-size: .82rem; font-weight: 600; color: var(--muted); }
 .chip-row button[aria-pressed="true"] { background: var(--green); border-color: var(--green); color: #fff; }
 .chip-row button[aria-pressed="true"] small { color: #cfe3c9; }
 .chip-row button:disabled { opacity: .6; }
@@ -446,7 +444,7 @@ body.compact-header .header-inner { min-height: 60px; }
 .wx-slider { min-width: 0; }
 .wx-time input { width: 100%; height: 32px; margin: 0; accent-color: var(--green); }
 /* Marcas 0·6·12·18·23 h alineadas con el recorrido del pulgar (su centro no llega a los 8 px de cada borde). */
-.wx-ticks { position: relative; height: 16px; margin: 0 8px; font-size: .72rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.wx-ticks { position: relative; height: 16px; margin: 0 8px; font-size: .82rem; color: var(--muted); font-variant-numeric: tabular-nums; }
 .wx-ticks span { position: absolute; left: calc(var(--at) * 100%); transform: translateX(-50%); white-space: nowrap; }
 .wx-time .icon-button { width: 44px; height: 44px; min-height: 44px; padding: 0; border-radius: 50%; font-size: 1.6rem; line-height: 1; display: grid; place-items: center; }
 .wx-when { margin: 4px 0 8px; text-align: center; font-variant-numeric: tabular-nums; }
@@ -468,7 +466,7 @@ body.compact-header .header-inner { min-height: 60px; }
 .wx-range div { padding: 10px 12px; border-radius: 14px; background: var(--soft); }
 .wx-range dt { font-size: 12px; font-weight: 600; color: var(--muted); }
 .wx-range dd { margin: 0; font-size: 1.2rem; font-weight: 780; font-variant-numeric: tabular-nums; }
-.wx-range dd.metric-note { font-size: .74rem; font-weight: 500; }
+.wx-range dd.metric-note { font-size: .82rem; font-weight: 500; }
 .wx-keys { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 0 0 4px; font-size: 12.5px; color: var(--muted); }
 .wx-keys span::before { content: ''; display: inline-block; width: 18px; margin-right: 6px; vertical-align: middle; border-top: 2px solid #1f7f5c; }
 .wx-keys .k-gfs::before { border-top: 2px dashed #c0651f; }
@@ -521,3 +519,8 @@ button.regional-label { pointer-events: auto; cursor: pointer; min-height: 30px;
   content: ''; position: absolute; top: 8px; right: calc(50% - 16px); width: 8px; height: 8px; border-radius: 50%;
   background: var(--bajo); box-shadow: 0 0 0 2px #fff;
 }
+/* Número de SOS abiertos en la pestaña SOS de AndesSAR. */
+.bottom-nav a:has(.nav-badge) { position: relative; }
+.nav-badge { position: absolute; top: 4px; left: calc(50% + 6px); min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px;
+  background: #b3261e; color: #fff; font-size: 12px; font-weight: 800; line-height: 18px; text-align: center; }
+a.ag-stat { color: inherit; text-decoration: none; }

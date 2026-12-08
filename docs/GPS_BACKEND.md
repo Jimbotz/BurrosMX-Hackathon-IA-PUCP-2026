@@ -15,8 +15,8 @@ Rama: `feature/gps-backend`. PR previsto hacia `propuesta_andesguard`.
 | Grabar ruta nueva y reutilizarla como ruta planeada | Hecho | `services/routes.mjs`, botón *Guardar como ruta* |
 | Pronóstico del modelo en el lugar del SOS | Hecho y probado con la API real | `services/weather.mjs`, `tracking/sos-panel.mjs` |
 | SOS recibidos en AndesSAR | Hecho y probado con la API real | `tracking/sos-panel.mjs`, ruta `#sar-sos` |
-| Plan de salida, excursiones vencidas y aviso de batería | Hecho y probado con PGlite; **falta aplicar la migración en el proyecto** | `supabase/migrations/20261206000000_plan_salida_y_misiones.sql`, `tracking/vuelta.mjs` |
-| Contexto de Senda en el SOS y misiones ligadas al SOS | Hecho y probado con servicios simulados; misiones compartidas al aplicar la migración | `sar/sos-context.mjs`, `services/missions.mjs`, `sar/mission-sync.mjs` |
+| Plan de salida, excursiones vencidas y aviso de batería | Hecho, aplicado en el proyecto y probado de punta a punta (e2e) | `supabase/migrations/20261206000000_plan_salida_y_misiones.sql`, `tracking/vuelta.mjs` |
+| Contexto de Senda en el SOS y misiones ligadas al SOS | Hecho; misiones compartidas entre rescatistas (migración aplicada) | `sar/sos-context.mjs`, `services/missions.mjs`, `sar/mission-sync.mjs` |
 | Ruta real: por qué sendero va cada integrante, y rutas grabadas visibles para el grupo y el rescate | Hecho y probado con PGlite y el simulador; **falta aplicar la migración en el proyecto** | `supabase/migrations/20261208000000_ruta_real.sql`, `tracking/ruta-real.mjs` |
 | Cuenta única con roles, ficha para el rescate y misiones centradas en una persona | Hecho y probado con PGlite; **falta aplicar la migración en el proyecto** | `supabase/migrations/20261208010000_personas_y_misiones.sql`, `cuenta.mjs` (`#cuenta`), `services/personas.mjs` |
 
@@ -416,8 +416,10 @@ Se hizo contra el proyecto de Supabase de prueba, con tres navegadores Edge inde
   - los módulos de `tracking/`, incluido el panel de SOS;
   - `services/*.mjs`;
   - `vendor/supabase.js`: supabase-js 2.120.0, con licencia en `vendor/SUPABASE-LICENSE`.
+  - `mapa-base.mjs` (`coverMap`): el satélite o las celdas llenan el mapa de Seguir y los demás mapas Leaflet, sin fondo gris alrededor (caché `senda-andesguard-fusion-v21`).
 - **Senda:** el seguimiento es la pestaña **Seguir** (`#seguimiento/<ruta>?ritmo=&opcion=`), a la que llevan la ficha de cada ruta y *Cómo llegar y tu día*. La excursión vive en `tracking/seguimiento.mjs` y no en la pantalla: al cambiar de pestaña el GPS sigue registrando, y la pestaña muestra un punto mientras hay una en curso. `tracking/prueba.html` es la misma pantalla con el formulario de cuenta incluido (la usan las pruebas e2e).
-- **AndesSAR:** la ruta `#sar-sos` muestra el panel, con un acceso desde el inicio de AndesSAR.
+- **Barras de navegación (5 pestañas como máximo):** Senda tiene Inicio, Planear, Clima, Seguir y Más (Rutas, Modelo, GFS y modelo y Expediciones están en Más). AndesSAR tiene Inicio, SOS, Misiones, Mapa y Más (Meteo está en Más y en el inicio).
+- **AndesSAR:** la ruta `#sar-sos` muestra el panel, con su pestaña SOS y un acceso desde el inicio de AndesSAR.
   - Cada SOS abierto y cada excursión vencida muestran el contexto de Senda: ruta y variante, km recorridos, distancia al sendero, plan y vuelta prevista, último contacto, acceso en vehículo más cercano (`caminos.json`) y tramo más expuesto según el modelo (`/api/pronostico/<ruta>`).
   - *Crear misión* precarga tipo (por el motivo), última posición, descripción y una zona de búsqueda de 3 × 3 sectores alrededor del tramo de sendero (±2 km, 500 m de margen), y abre el mapa operativo. Si la misión ya existe, el botón dice *Abrir misión*.
 

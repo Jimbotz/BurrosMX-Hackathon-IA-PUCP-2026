@@ -1,4 +1,5 @@
 import {createMissionStore} from './mission-store.mjs'
+import {coverMap} from '../mapa-base.mjs'
 import {pushMission} from './mission-sync.mjs'
 import {REGION,inRegion,buildSearchPlan,sectorGeoJSON} from './search-geometry.mjs'
 import {mountWeatherLayer} from './weather-map.mjs'
@@ -64,7 +65,7 @@ export function mountSearchMap(container, missionId, {weatherOnly = false} = {})
     if(!missions.length){disable();msg('No hay misiones. Crea una desde la pestaña Misiones.');$('ag-switch-map').disabled=true}
     if(!L) throw Error('Leaflet no está disponible.')
     const bounds=L.latLngBounds([south,west],[north,east])
-    map=L.map($('ag-search-map'),{maxBounds:bounds,maxBoundsViscosity:1,minZoom:7,maxZoom:16,attributionControl:true}).fitBounds(bounds)
+    map=coverMap(L.map($('ag-search-map'),{maxZoom:16,attributionControl:true}),bounds).fitBounds(bounds)
     L.tileLayer('teselas/satelite/{z}/{x}/{y}.webp',{bounds,minZoom:7,maxNativeZoom:13,maxZoom:16,noWrap:true,attribution:'Copernicus Sentinel-2 · <a href="creditos.html">Fuentes y créditos</a>'}).addTo(map)
     layers=L.layerGroup().addTo(map)
     L.control.scale({imperial:false}).addTo(map)

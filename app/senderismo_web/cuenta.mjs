@@ -15,7 +15,7 @@ export function mountCuenta(root, heading) {
       <section class="seg-tarjeta" id="perfil" hidden>
         <p class="eyebrow">Tu nombre</p>
         <p class="seg-muted">Así te ven tu grupo y los rescatistas. Las misiones llevan tu nombre.</p>
-        <form id="nombre" class="seg-fila"><input name="name" maxlength="60" required autocomplete="nickname"><button>Guardar</button></form>
+        <form id="nombre" class="seg-fila"><input name="name" maxlength="60" required autocomplete="nickname" aria-label="Tu nombre"><button>Guardar</button></form>
         <p id="rol" class="seg-plan"></p>
       </section>
       <section class="seg-tarjeta" id="ficha" hidden>

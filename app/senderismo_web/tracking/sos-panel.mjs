@@ -50,8 +50,11 @@ export function mountSosPanel(root, { L = globalThis.L, baseLayer, bounds, servi
     <h2 class="sos-titulo" id="sos-vencidas-titulo" hidden>Excursiones vencidas</h2>
     <p class="sos-nota" id="sos-vencidas-nota" hidden>No volvieron a la hora prevista (+1 h) o dejaron de dar señales después de avisar. No pidieron ayuda.</p>
     <ul id="sos-vencidas" class="sos-incidentes" aria-live="polite"></ul>
-    <h2 class="sos-titulo">Incidentes <span id="sos-abiertos"></span></h2>
-    <ul id="sos-incidentes" class="sos-incidentes" aria-live="polite"></ul>`
+    <h2 class="sos-titulo">SOS abiertos <span id="sos-abiertos"></span></h2>
+    <p class="sos-nota" id="sos-ninguno" hidden>No hay SOS abiertos.</p>
+    <ul id="sos-incidentes" class="sos-incidentes" aria-live="polite"></ul>
+    <details class="sos-cerrados" id="sos-cerrados-caja" hidden><summary>Cerrados <span id="sos-cerrados-n"></span></summary>
+      <ul id="sos-cerrados" class="sos-incidentes"></ul></details>`
   const $ = id => root.querySelector(`#${id}`)
   const say = text => { $('sos-aviso').textContent = text }
 
@@ -250,7 +253,7 @@ export function mountSosPanel(root, { L = globalThis.L, baseLayer, bounds, servi
     const due = overdue(expedition)
     if (p?.latitude != null) {
       L.circleMarker([p.latitude, p.longitude], { radius: 9, color: '#b26b00' })
-        .bindTooltip(`Vencida · ${expedition.owner?.display_name ?? 'Senderista'}`).addTo(incidentLayer)
+        .bindTooltip(el('span', `Vencida · ${expedition.owner?.display_name ?? 'Senderista'}`)).addTo(incidentLayer)
     }
     const context = contextFor(`exp:${expedition.id}`, expedition.id, p, expedition)
     const actions = el('div', '', { className: 'sos-acciones' })
@@ -266,36 +269,45 @@ export function mountSosPanel(root, { L = globalThis.L, baseLayer, bounds, servi
   }
 
   function render() {
-    const { acknowledgeIncident, closeIncident } = services?.incidents ?? {}
     incidentLayer.clearLayers()
     $('sos-vencidas-titulo').hidden = $('sos-vencidas-nota').hidden = !late.length
     $('sos-vencidas').replaceChildren(...late.map(lateItem))
-    $('sos-abiertos').textContent = `(${incidents.filter(i => i.status !== 'closed').length} abiertos)`
-    $('sos-incidentes').replaceChildren(...incidents.map(i => {
-      const when = new Date(i.recorded_at).toLocaleString()
-      const where = i.latitude === null ? 'sin ubicación' : `${i.latitude.toFixed(5)}, ${i.longitude.toFixed(5)} ± ${Math.round(i.accuracy_m ?? 0)} m`
-      if (i.latitude !== null) {
-        L.circleMarker([i.latitude, i.longitude], { radius: 9, color: i.status === 'closed' ? '#777' : '#b3261e' })
-          .bindTooltip(`${i.reason} · ${i.reporter?.display_name ?? 'Senderista'}`).addTo(incidentLayer)
-      }
-      const open = i.status !== 'closed'
-      const context = open ? contextFor(i.id, i.expedition_id, i, undefined, i.user_id) : null
-      const actions = el('div', '', { className: 'sos-acciones' })
-      if (open && context) actions.append(...[missionButton(context, i)].filter(Boolean))
-      if (i.status === 'sent') actions.append(el('button', 'Atender', { type: 'button', onclick: () => act(acknowledgeIncident, i.id) }))
-      if (open) {
-        actions.append(el('button', 'Cerrar', { type: 'button', onclick: () => act(closeIncident, i.id) }))
-        actions.append(el('button', 'Seguir al grupo', { type: 'button', onclick: () => followExpedition(i).catch(e => say(e.message)) }))
-      }
-      const item = el('li', '', { className: `sos-incidente ${i.status}` })
-      item.append(
-        el('p', `${STATUS[i.status]} · ${i.reason}`, { className: 'sos-estado' }),
-        el('p', `${i.reporter?.display_name ?? 'Senderista'} · ${when}`),
-        el('p', `Ubicación: ${where} · Batería: ${i.battery_percent ?? '—'} %`),
-      )
-      item.append(...[context && contextBox(context), forecastBox(i), actions].filter(Boolean))
-      return item
-    }))
+    // Abiertos primero y a la vista; los cerrados quedan plegados para no tapar lo urgente.
+    const items = incidents.map(i => [i.status !== 'closed', incidentItem(i)])
+    const opened = items.filter(([open]) => open).map(([, li]) => li), closed = items.filter(([open]) => !open).map(([, li]) => li)
+    $('sos-abiertos').textContent = `(${opened.length})`
+    $('sos-ninguno').hidden = opened.length > 0
+    $('sos-incidentes').replaceChildren(...opened)
+    $('sos-cerrados-caja').hidden = !closed.length
+    $('sos-cerrados-n').textContent = `(${closed.length})`
+    $('sos-cerrados').replaceChildren(...closed)
+  }
+
+  function incidentItem(i) {
+    const { acknowledgeIncident, closeIncident } = services?.incidents ?? {}
+    const when = new Date(i.recorded_at).toLocaleString('es-PE', { dateStyle: 'short', timeStyle: 'short' })
+    const where = i.latitude === null ? 'sin ubicación' : `${i.latitude.toFixed(5)}, ${i.longitude.toFixed(5)} ± ${Math.round(i.accuracy_m ?? 0)} m`
+    if (i.latitude !== null) {
+      L.circleMarker([i.latitude, i.longitude], { radius: 9, color: i.status === 'closed' ? '#777' : '#b3261e' })
+        .bindTooltip(el('span', `${i.reason} · ${i.reporter?.display_name ?? 'Senderista'}`)).addTo(incidentLayer)
+    }
+    const open = i.status !== 'closed'
+    const context = open ? contextFor(i.id, i.expedition_id, i, undefined, i.user_id) : null
+    const actions = el('div', '', { className: 'sos-acciones' })
+    if (open && context) actions.append(...[missionButton(context, i)].filter(Boolean))
+    if (i.status === 'sent') actions.append(el('button', 'Atender', { type: 'button', onclick: () => act(acknowledgeIncident, i.id) }))
+    if (open) {
+      actions.append(el('button', 'Cerrar', { type: 'button', onclick: () => act(closeIncident, i.id) }))
+      actions.append(el('button', 'Seguir al grupo', { type: 'button', onclick: () => followExpedition(i).catch(e => say(e.message)) }))
+    }
+    const item = el('li', '', { className: `sos-incidente ${i.status}` })
+    item.append(
+      el('p', `${STATUS[i.status]} · ${i.reason}`, { className: 'sos-estado' }),
+      el('p', `${i.reporter?.display_name ?? 'Senderista'} · ${when}`),
+      el('p', `Ubicación: ${where} · Batería: ${i.battery_percent ?? '—'} %`),
+    )
+    item.append(...[context && contextBox(context), forecastBox(i), actions].filter(Boolean))
+    return item
   }
 
   (injected ? Promise.resolve(injected) : loadServices()).then(loaded => {

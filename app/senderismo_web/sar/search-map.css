@@ -1,7 +1,7 @@
 .ag-map-page{margin-top:1.5rem;display:grid;gap:1rem}.ag-map-page>a{justify-self:start}.ag-map-page h1{font-size:clamp(2rem,5vw,3.8rem)}
 .ag-map-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(245px,310px);gap:1rem;align-items:start}.ag-map-panel{overflow:hidden;min-width:0}#ag-search-map{height:clamp(340px,65vh,700px);background:#263e43;z-index:0}
 .ag-map-controls{display:grid;gap:.65rem;padding:1rem;min-width:0}.ag-map-controls label{display:grid;gap:.3rem;font-weight:700}.ag-map-controls select{width:100%;min-height:44px;padding:.5rem;border:1px solid var(--line);border-radius:9px;background:var(--white)}.ag-map-controls button:disabled{opacity:.5;cursor:not-allowed}.ag-map-controls p{font-size:.85rem;overflow-wrap:anywhere}#ag-map-message{min-height:2.5em;font-weight:700;color:var(--green)}
-.ag-sector-panel{padding:1.2rem;display:grid;gap:.7rem}#ag-sector-list{display:flex;flex-wrap:wrap;gap:.5rem}#ag-sector-list span{padding:.4rem .7rem;border-radius:8px;background:var(--soft);font-size:.85rem}.ag-sector-label{font-size:10px;color:#173c36;font-weight:800}
+.ag-sector-panel{padding:1.2rem;display:grid;gap:.7rem}#ag-sector-list{display:flex;flex-wrap:wrap;gap:.5rem}#ag-sector-list span{padding:.4rem .7rem;border-radius:8px;background:var(--soft);font-size:.85rem}.ag-sector-label{font-size:12px;color:#173c36;font-weight:800}
 @media(max-width:760px){.ag-map-layout{grid-template-columns:1fr}#ag-search-map{height:45vh;min-height:300px}}
 
 /* AndesSAR 8.8: natural DOM order matches touch and keyboard navigation. */

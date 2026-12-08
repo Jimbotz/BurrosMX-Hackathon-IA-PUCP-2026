@@ -13,7 +13,7 @@ export const PACES = { rapido: ['Rápido', 'subo sin parar', .8], normal: ['Norm
 export const HUARAZ = [-77.52894, -9.52999]  // Plaza de Armas, [lon, lat]
 const REGION = [[-10.02, -77.96], [-8.87, -77.04]]  // ponytail: el mismo recuadro de region.json (teselas sin conexión)
 const LIMA = 'Bus nocturno de unas 8 h (S/45–130) o vuelo a Anta de 1 h. Descansa 2 o 3 noches en Huaraz antes de subir.'
-const DIN_NOTE = 'Horas estimadas con la regla DIN 33466: 4 km/h en plano, 300 m/h de subida y 500 m/h de bajada. Rápido ×0.8 y tranquilo ×1.3. A más de 4,000 m todos vamos más lento.'
+const DIN_NOTE = 'Horas estimadas con la regla DIN 33466. A más de 4,000 m todos vamos más lento.'
 const ON_ROAD_M = 120      // a esta distancia del trazado se considera que vas por él
 const AT_START_M = 150     // llegaste al inicio A
 const NEAR_START_M = 1500  // ya caminas hacia la A
@@ -25,6 +25,16 @@ export const dur = mins => mins < 60 ? `${mins} min` : `${Math.floor(mins / 60)}
 export const clock = mins => `${Math.floor(mins / 60) % 24}:${String(mins % 60).padStart(2, '0')}`
 const toMinutes = text => text.split(':').reduce((h, m) => h * 60 + Number(m))
 const sum = (items, key = 'min') => items.reduce((total, item) => total + item[key], 0)
+
+// Ventana para comparar salidas (compareDepartures): la llegada más temprana al inicio con el transporte de «Cómo
+// llegar» y la hora límite para estar en el destino (limite menos el descanso). {} si la ruta no tiene datos de acceso.
+export function startWindow(access) {
+  const starts = (access?.opciones ?? []).map(option => toMinutes(option.salida) + sum(option.ida))
+  return {
+    ...(starts.length && { earliest: Math.min(...starts) }),
+    ...(access?.limite && { turn: toMinutes(access.limite) - (access.descanso ?? 30) }),
+  }
+}
 const distance = m => m < 1000 ? `${Math.round(m / 10) * 10} m` : `${number.format(m / 1000)} km`
 const walkMinutes = m => Math.max(1, Math.round(m * 1.3 / WALK_M_PER_MIN))
 const latLng = ([lon, lat]) => [lat, lon]

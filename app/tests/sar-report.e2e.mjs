@@ -4,7 +4,7 @@ import {readFile} from 'node:fs/promises'
 import {start} from './tracking/e2e/browser.mjs'
 
 let env
-before(async () => { env = await start() })
+before(async () => { env = await start({ offline: true }) })
 after(() => env?.close())
 
 test('conserva la misión y exporta el informe SAR y sus sectores en web móvil', async () => {

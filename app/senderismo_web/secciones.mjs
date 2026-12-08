@@ -58,25 +58,25 @@ export async function fetchForecast(id, mode, signal) {
 
 // De dónde salen los datos de esta respuesta: corrida GFS en vivo o GFS oficial del reto → modelo de 3 km.
 export async function showChain(status, meta, signal) {
-  let source = `GFS oficial del hackathon · ${Number(meta.horas[0].slice(8, 10))}–${shortDate.format(new Date(meta.horas.at(-1)))}`
+  let source = `sobre el GFS oficial del reto · ${Number(meta.horas[0].slice(8, 10))}–${shortDate.format(new Date(meta.horas.at(-1)))}`
   if (meta.modo === 'vivo') {
     const run = await fetch(apiUrl('api/meteo/status'), { signal })
       .then(response => response.json()).then(data => data.live?.gfs_run_initialisation?.ncep_gfs025).catch(() => null)
-    source = run ? `GFS NOAA del ${runLabel.format(new Date(run))}` : 'GFS NOAA'
+    source = run ? `sobre el GFS del ${runLabel.format(new Date(run))}` : 'sobre el GFS de NOAA'
   }
   if (signal?.aborted) return
   status.parentElement.querySelector('.data-chain')?.remove()
   const chain = document.createElement('p')
   chain.className = 'data-chain'
-  chain.innerHTML = `${meta.modo === 'vivo' ? '<span class="chain-live">En vivo</span>' : ''}<span>${source}</span>
-    <span aria-hidden="true">→</span><span class="chain-model">Modelo BurrosMX ${meta.modeloNombre ?? meta.modeloId}${meta.modeloEstado === 'provisional' ? ' (provisional)' : ''} · 3 km</span>`
+  const name = `${meta.modeloNombre ?? meta.modeloId}${meta.modeloEstado === 'provisional' ? ' (provisional)' : ''}`
+  chain.innerHTML = `<span class="chain-model" title="${name}">Modelo BurrosMX · 3 km</span><small>${source}</small>`
   status.before(chain)
 }
 
 export const sourceField = id => `<fieldset class="mode-selector">
-  <legend>Fuente del pronóstico</legend>
+  <legend class="sr-only">Fuente del pronóstico</legend>
   <label><input type="radio" name="${id}" value="vivo" checked> En vivo</label>
-  <label><input type="radio" name="${id}" value="historico"> Histórico · 15 jul 2024</label>
+  <label><input type="radio" name="${id}" value="historico"> Reto · 15 jul 2024</label>
 </fieldset>`
 
 export const optionsFor = (routes, selected) => routes.map(route =>
@@ -353,7 +353,7 @@ export async function mountTodayPick(root, candidates, signal) {
   const c = gfsContrast(data, date)
   root.innerHTML = `<p class="eyebrow">La mejor salida · ${date === limaToday() ? 'hoy' : dateLabel(date)}</p>
     <h2>${best.route.name} a las ${timeLabel(best.hour)}</h2>
-    <p class="today-values"><span>Mínima ${n.format(best.cold)} °C</span><span>Viento ${n.format(best.wind)} km/h</span><span class="model-seal">Modelo BurrosMX · 3 km</span></p>
+    <p class="today-values"><span>Mínima ${n.format(best.cold)} °C</span><span>Viento ${n.format(best.wind)} km/h</span></p>
     ${c && !c.sameRoute ? `<p class="today-gfs">Con solo GFS irías a ${c.pick.route.name}: GFS calcula ${n.format(c.cold.gfs)} °C y el modelo, ${n.format(c.cold.model)} °C.</p>` : ''}
     <a class="button primary" href="#planificador/${best.route.id}">Planear esta salida <span aria-hidden="true">→</span></a>`
 }

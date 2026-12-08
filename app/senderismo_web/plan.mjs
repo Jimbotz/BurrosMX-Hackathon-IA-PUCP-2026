@@ -9,14 +9,27 @@ function sample(data, field, time, index) {
   return { temp, humidity, wind: Math.hypot(u, v) * 3.6, u, v }
 }
 
+// Época de lluvias en la Cordillera Blanca (octubre a abril): por la tarde suelen formarse tormentas, que el modelo no
+// pronostica. Cada hora en el sendero después de las 13:00 suma STORM_PER_HOUR al índice (2 = dos grados más de frío).
+// shortcut: meses y hora fijos de la climatología regional; reemplazar si se agrega un pronóstico de precipitación.
+export const RAINY_MONTHS = [10, 11, 12, 1, 2, 3, 4], STORM_FROM_H = 13, STORM_PER_HOUR = 2
+export const afternoonHours = (hour, minutes) => {
+  if (!RAINY_MONTHS.includes(Number(hour.slice(5, 7)))) return 0
+  const start = Number(hour.slice(11, 13)) * 60 + Number(hour.slice(14, 16))
+  return Math.max(0, start + minutes - Math.max(start, STORM_FROM_H * 60)) / 60
+}
+
 // field: 'ia' (modelo de 3 km, lo que usa la app) o 'gfs' (27 km), para comparar qué decidiría cada fuente.
-export function compareDepartures(data, minutes, date, now = Date.now(), field = 'ia') {
+// window: { earliest, turn } en minutos del día: llegada al inicio con el transporte del plan y hora límite para estar
+// en el destino (acceso.json, ver startWindow en acceso.mjs). Sin datos: desde las 06:00 y sin límite.
+export function compareDepartures(data, minutes, date, now = Date.now(), field = 'ia', window = {}) {
+  const { earliest = 6 * 60, turn = Infinity } = window
   const first = Date.parse(data.meta.horas[0])
   const last = Date.parse(data.meta.horas.at(-1))
   return data.meta.horas.filter(hour => {
     const time = Date.parse(hour)
-    const local = Number(hour.slice(11, 13))
-    return hour.startsWith(date) && local >= 6 && local * 60 + minutes <= 17 * 60 &&
+    const local = Number(hour.slice(11, 13)) * 60
+    return hour.startsWith(date) && local >= earliest && local + minutes * .55 <= turn && local + minutes <= 17 * 60 &&
       time >= first && time + minutes * 60_000 <= last &&
       (data.meta.modo === 'historico' || time >= now)
   }).map(hour => {
@@ -37,13 +50,14 @@ export function compareDepartures(data, minutes, date, now = Date.now(), field =
     }))
     const cold = Math.min(...steps.map(step => step[field].temp))
     const wind = Math.max(...steps.map(step => step[field].wind))
-    return { hour, end, cold, wind, steps, exposure: Math.max(0, 8 - cold) + wind / 5 }
+    const afternoon = afternoonHours(hour, minutes)
+    return { hour, end, cold, wind, steps, afternoon, exposure: Math.max(0, 8 - cold) + wind / 5 + afternoon * STORM_PER_HOUR }
   })
 }
 
 export function compareRoutes(entries, date, now = Date.now(), field = 'ia') {
   const evaluated = entries.map(({ route, data }) => ({
-    route, options: compareDepartures(data, route.minutes, date, now, field)
+    route, options: compareDepartures(data, route.minutes, date, now, field, route.window)
   }))
   const available = evaluated.filter(entry => entry.options.length)
   const byExposure = (a, b) => a.exposure - b.exposure

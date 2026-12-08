@@ -2,6 +2,7 @@
 // de color. Las grillas llegan completas de /api/meteo/grid; cada cuadro es una celda tal cual, sin interpolar.
 import { apiUrl, offlineMessage } from './api.mjs'
 import { cellEdges, requestGrid } from './sar/weather-grid.mjs'
+import { coverMap } from './mapa-base.mjs'
 
 export const REGION = [[-10.02, -77.96], [-8.87, -77.04]]  // ponytail: el recuadro de region.json (teselas sin conexión)
 const VIRIDIS = [[68, 1, 84], [59, 82, 139], [33, 145, 140], [94, 201, 98], [253, 231, 37]]
@@ -102,10 +103,7 @@ export function frameArea(map, area) {
   L.polygon([[[-89, -179], [-89, 179], [89, 179], [89, -179]], [[s, w], [n, w], [n, e], [s, e]]], {
     pane: 'mask', interactive: false, fillColor: '#d7e1d9', fillOpacity: 1, color: '#fffef9', weight: 1.5, opacity: .9
   }).addTo(map)
-  const bounds = L.latLngBounds(area)
-  map.setMaxBounds(bounds.pad(.12))
-  map.setMinZoom(map.getBoundsZoom(bounds) - .5)
-  map.fitBounds(bounds, { animate: false })
+  coverMap(map, area).fitBounds(area, { animate: false })
 }
 
 // Horas de validez cada 3 h (00, 03 … 21 UTC, las que evalúa Kaggle) desde la hora en curso.
@@ -149,7 +147,7 @@ export function mountComparator(root, tracks, signal) {
     for (const track of tracks) {
       L.polyline(track, { pane: 'trails', color: '#fff', weight: 3, opacity: .95, interactive: false }).addTo(map)
     }
-    map.fitBounds(REGION, { animate: false })
+    coverMap(map, REGION).fitBounds(REGION, { animate: false })
     return map
   })
   let syncing = false

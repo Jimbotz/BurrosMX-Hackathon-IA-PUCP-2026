@@ -73,7 +73,16 @@ def route_forecast(route_id, mode):
 
 class App(SimpleHTTPRequestHandler):
     # Windows toma el tipo del registro, que a veces dice text/plain para .mjs, y el navegador no carga los módulos.
-    extensions_map = {**SimpleHTTPRequestHandler.extensions_map, '.mjs': 'text/javascript'}
+    extensions_map = {**SimpleHTTPRequestHandler.extensions_map, '.mjs': 'text/javascript', '.webp': 'image/webp'}
+    # Cabeceras que no restringen scripts (MapLibre usa workers, Supabase websockets y Google su redirección):
+    # sin incrustar la app en otros sitios, sin adivinar tipos y la ubicación solo para la propia app.
+    SECURITY_HEADERS = {
+        'X-Content-Type-Options': 'nosniff',
+        'X-Frame-Options': 'DENY',
+        'Content-Security-Policy': "frame-ancestors 'none'; base-uri 'self'; object-src 'none'",
+        'Referrer-Policy': 'strict-origin-when-cross-origin',
+        'Permissions-Policy': 'geolocation=(self), camera=(), microphone=()',
+    }
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, directory=str(WEB), **kwargs)
@@ -117,6 +126,8 @@ class App(SimpleHTTPRequestHandler):
         if self.path.startswith('/api/') and self.headers.get('Origin') in CORS_ORIGINS:
             self.send_header('Access-Control-Allow-Origin', self.headers['Origin'])
             self.send_header('Vary', 'Origin')
+        for name, value in self.SECURITY_HEADERS.items():
+            self.send_header(name, value)
         super().end_headers()
 
     def do_OPTIONS(self):

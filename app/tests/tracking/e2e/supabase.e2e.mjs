@@ -18,9 +18,23 @@ async function sendSos(page, reason) {
   await page.check(`#hoja-sos [name=motivo][value="${reason}"]`)
   await page.click('#sos')
 }
+// AndesSAR dentro de la app exige iniciar sesión en la pantalla de entrada; después el panel de SOS muestra la sesión.
+async function signInSar(page, email) {
+  await signIn(page, email, E2E_PASSWORD)
+  const span = await page.waitForFunction(() => document.querySelector('#sos-cuenta .sesion span')?.textContent, null, { timeout: 15_000 })
+  return span.jsonValue()
+}
 const errors = []
 before(async () => { if (!skip) env = await start() })
-after(() => env?.close())
+// Las cuentas de prueba no acumulan datos entre corridas: al terminar se borran sus rutas y excursiones
+// (en cascada, sus SOS y posiciones). RLS solo deja borrar lo propio.
+after(async () => {
+  await env?.close()
+  if (skip) return
+  for (const email of [E2E_HIKER_A, E2E_HIKER_B]) {
+    for (const table of ['routes', 'expeditions']) await rest(email, `${table}?id=not.is.null`, { method: 'DELETE' }).catch(() => {})
+  }
+})
 
 test('grupo en tiempo real y SOS: enviado, recibido, atendido y cerrado', { skip }, async () => {
   const R = await device(env, 'senderismo_web/tracking/sar-prueba.html', { onError: e => errors.push(e) })
@@ -92,7 +106,7 @@ test('grupo en tiempo real y SOS: enviado, recibido, atendido y cerrado', { skip
 test('AndesSAR (#sar-sos): recibe el SOS con el pronóstico, lo atiende y lo cierra', { skip }, async () => {
   const R = await device(env, 'senderismo_web/#sar-sos', { onError: e => errors.push(e) })
   await R.page.route('**/api/meteo/puntos', route => route.fulfill({ json: meteo }))
-  assert.match(await signIn(R.page, E2E_RESCUER, E2E_PASSWORD, '#sos-cuenta'), /\(rescatista\)/)
+  assert.match(await signInSar(R.page, E2E_RESCUER), /\(rescatista\)/)
   await wait(1_500)
   const before = await R.page.$$eval('#sos-incidentes li', items => items.length)
 
@@ -139,6 +153,48 @@ test('grabar una ruta, guardarla y seguirla como ruta planeada', { skip }, async
   await page.click('#iniciar')
   await waitRow(page, 'Estado en la ruta', /en el sendero/, 15_000)
   await page.click('#finalizar')
+})
+
+// Acceso directo a la API con la sesión de una cuenta de prueba (para mover la vuelta prevista al pasado).
+async function rest(email, path, init = {}) {
+  const { SUPABASE_URL, SUPABASE_KEY } = await import('../../../senderismo_web/services/config.mjs')
+  const headers = { apikey: SUPABASE_KEY, 'content-type': 'application/json' }
+  const { access_token } = await (await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=password`,
+    { method: 'POST', headers, body: JSON.stringify({ email, password: E2E_PASSWORD }) })).json()
+  const response = await fetch(`${SUPABASE_URL}/rest/v1/${path}`,
+    { ...init, headers: { ...headers, authorization: `Bearer ${access_token}`, prefer: 'return=representation' } })
+  assert.ok(response.ok, `${response.status} ${await response.clone().text()}`)
+  return response.json()
+}
+
+test('Senda → AndesSAR: el plan de vuelta sube al empezar y, si no vuelve, el rescatista la ve vencida', { skip }, async () => {
+  // El enlace de «Cómo llegar y tu día» lleva el ritmo y la forma de llegar elegidos.
+  const A = await device(env, 'senderismo_web/tracking/prueba.html?ritmo=normal&opcion=0#laguna69', { onError: e => errors.push(e) })
+  await signIn(A.page, E2E_HIKER_A, E2E_PASSWORD)
+  await A.page.selectOption('#ruta', 'laguna69')
+  await A.page.click('#iniciar')
+  await A.page.waitForFunction(() => document.getElementById('exp-id').textContent.length === 36)
+  const id = await A.page.textContent('#exp-id')
+  let row
+  for (let i = 0; i < 20 && !row?.expected_return_at; i++, await wait(500)) {
+    [row] = await rest(E2E_HIKER_A, `expeditions?id=eq.${id}&select=expected_return_at,plan`)
+  }
+  assert.ok(Date.parse(row.expected_return_at) > Date.now(), 'la vuelta prevista se subió al empezar')
+  assert.deepEqual([row.plan?.ruta, row.plan?.ritmo], ['laguna69', 'normal'])
+
+  // Sin teléfono que vuelva a sincronizar, la vuelta prevista pasa: 2 h de retraso (> 1 h de margen).
+  await A.page.close()
+  await rest(E2E_HIKER_A, `expeditions?id=eq.${id}`, { method: 'PATCH',
+    body: JSON.stringify({ expected_return_at: new Date(Date.now() - 2 * 3600e3).toISOString() }) })
+  try {
+    const R = await device(env, 'senderismo_web/#sar-sos', { onError: e => errors.push(e) })
+    assert.match(await signInSar(R.page, E2E_RESCUER), /\(rescatista\)/)
+    await R.page.locator('#sos-vencidas li', { hasText: 'no volvió a tiempo' }).first().waitFor({ timeout: 15_000 })
+    assert.equal(await R.page.isHidden('#sos-vencidas-titulo'), false)
+  } finally {
+    await rest(E2E_HIKER_A, `expeditions?id=eq.${id}`, { method: 'PATCH',
+      body: JSON.stringify({ status: 'finished', ended_at: new Date().toISOString() }) })
+  }
 })
 
 test('sin errores de JavaScript en las páginas', { skip }, () => {
