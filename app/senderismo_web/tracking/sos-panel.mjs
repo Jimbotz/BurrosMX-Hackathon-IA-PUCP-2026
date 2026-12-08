@@ -13,6 +13,19 @@ import { rememberMission } from '../sar/navigation.mjs'
 
 const STATUS = { sent: 'Nuevo: sin atender', acknowledged: 'Atendido', closed: 'Cerrado' }
 const OVERDUE_POLL_MS = 60_000
+// Simbología del mapa, la misma en la leyenda y en el borde de cada ficha (sos-panel.css usa los mismos colores).
+const MARKS = {
+  sent: { color: '#e5484d', label: 'SOS sin atender' },
+  acknowledged: { color: '#f59f0a', label: 'SOS atendido' },
+  late: { color: '#8e4ec6', label: 'Excursión vencida' },
+  member: { color: '#2f6fde', label: 'Integrante del grupo' },
+  closed: { color: '#8a8f8c', label: 'SOS cerrado' },
+}
+// Círculo lleno con borde blanco: se distingue sobre el satélite. Los cerrados, más chicos.
+const mark = kind => ({ radius: kind === 'closed' ? 6 : kind === 'member' ? 7 : 10, color: '#fff', weight: 2.5,
+  fillColor: MARKS[kind].color, fillOpacity: 1 })
+const legend = `<ul class="sos-leyenda" aria-label="Simbología del mapa">${Object.values(MARKS)
+  .map(({ color, label }) => `<li><span style="background:${color}"></span>${label}</li>`).join('')}</ul>`
 
 const el = (tag, text, props = {}) => Object.assign(document.createElement(tag), { textContent: text ?? '', ...props })
 const hour = iso => new Date(iso).toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: 'America/Lima' })
@@ -42,16 +55,18 @@ function routeForecast(id) {
 // options.baseLayer(L) → capa base del mapa; options.bounds → encuadre inicial (si no, la Cordillera Blanca).
 // options.services → servicios ya cargados (pruebas); si no, se cargan los de Supabase.
 // options.compactAccount → en la app la cuenta es #cuenta y aquí solo se ve la sesión.
-export function mountSosPanel(root, { L = globalThis.L, baseLayer, bounds, services: injected, compactAccount = false } = {}) {
+// options.focus → 'abiertos' o 'vencidas': al cargar, baja a esas fichas (si no hay vencidas, a los SOS abiertos).
+export function mountSosPanel(root, { L = globalThis.L, baseLayer, bounds, services: injected, compactAccount = false, focus } = {}) {
   root.classList.add('sos-panel')
   root.innerHTML = `
     <section id="sos-cuenta" class="sos-cuenta" aria-label="Cuenta"></section>
     <p id="sos-aviso" class="sos-aviso" role="status"></p>
     <div id="sos-mapa" class="sos-mapa"></div>
+    ${legend}
     <h2 class="sos-titulo" id="sos-vencidas-titulo" hidden>Excursiones vencidas</h2>
     <p class="sos-nota" id="sos-vencidas-nota" hidden>No volvieron a la hora prevista (+1 h) o dejaron de dar señales después de avisar. No pidieron ayuda.</p>
     <ul id="sos-vencidas" class="sos-incidentes" aria-live="polite"></ul>
-    <h2 class="sos-titulo">SOS abiertos <span id="sos-abiertos"></span></h2>
+    <h2 class="sos-titulo" id="sos-abiertos-titulo">SOS abiertos <span id="sos-abiertos"></span></h2>
     <p class="sos-nota" id="sos-ninguno" hidden>No hay SOS abiertos.</p>
     <ul id="sos-incidentes" class="sos-incidentes" aria-live="polite"></ul>
     <details class="sos-cerrados" id="sos-cerrados-caja" hidden><summary>Cerrados <span id="sos-cerrados-n"></span></summary>
@@ -59,12 +74,23 @@ export function mountSosPanel(root, { L = globalThis.L, baseLayer, bounds, servi
   const $ = id => root.querySelector(`#${id}`)
   const say = text => { $('sos-aviso').textContent = text }
 
-  const map = L.map($('sos-mapa'))
-  if (bounds) coverMap(map, bounds).fitBounds(bounds)
-  else map.setView([-9.3, -77.5], 9)
+  // zoomSnap .25 como los demás mapas: con el 1 por omisión, coverMap casi nunca puede llenar.
+  const map = L.map($('sos-mapa'), { zoomSnap: .25 })
   baseLayer?.(L).addTo(map)
   const incidentLayer = L.layerGroup().addTo(map)
   const groupLayer = L.layerGroup().addTo(map)
+  // Sin fondo gris alrededor de la zona (mapa-base.mjs), pero el recuadro incluye cada marcador: un SOS fuera de la
+  // zona tiene que poder verse. Se llama cada vez que cambian los marcadores. El mapa tiene la forma de la zona
+  // (sos-panel.css), así que llenar no deja fuera los bordes, donde también puede haber un SOS.
+  const cover = () => {
+    if (!bounds) return
+    const box = L.latLngBounds([]).extend(bounds)  // copia: latLngBounds(bounds) devolvería el mismo objeto
+    for (const layer of [incidentLayer, groupLayer]) layer.eachLayer(marker => box.extend(marker.getLatLng()))
+    coverMap(map, box)
+  }
+  cover()
+  if (bounds) map.fitBounds(bounds)
+  else map.setView([-9.3, -77.5], 9)
 
   let services = null, incidents = [], late = [], stopIncidents = null, stopGroup = null, pollTimer = null, disposed = false
   let lead = null  // el rescatista con la sesión abierta: queda a cargo de las misiones que crea
@@ -117,9 +143,10 @@ export function mountSosPanel(root, { L = globalThis.L, baseLayer, bounds, servi
     groupLayer.clearLayers()
     const markers = new Map()
     const show = p => {
-      const marker = markers.get(p.user_id) ?? L.circleMarker([0, 0], { radius: 7, color: '#7a1fa2' }).addTo(groupLayer)
-      marker.setLatLng([p.latitude, p.longitude]).bindTooltip(`Integrante · ${new Date(p.recorded_at).toLocaleTimeString()}`)
+      const marker = markers.get(p.user_id) ?? L.circleMarker([0, 0], mark('member')).addTo(groupLayer)
+      marker.setLatLng([p.latitude, p.longitude]).bindTooltip(`Integrante · ${hour(p.recorded_at)}`)
       markers.set(p.user_id, marker)
+      cover()
     }
     stopGroup = subscribeGroupPositions(expedition_id, show)
     for (const p of await listGroupPositions(expedition_id)) show(p)
@@ -249,12 +276,22 @@ export function mountSosPanel(root, { L = globalThis.L, baseLayer, bounds, servi
     return box
   }
 
+  // «Ver más información»: el detalle de cada ficha queda plegado. Las abiertas siguen abiertas tras cada render
+  // (llegan SOS, posiciones y pronósticos y la lista se vuelve a dibujar).
+  const expanded = new Set()
+  function more(key, ...children) {
+    const box = el('details', '', { className: 'sos-mas', open: expanded.has(key) })
+    box.append(el('summary', 'Ver más información'), ...children.filter(Boolean))
+    box.addEventListener('toggle', () => box.open ? expanded.add(key) : expanded.delete(key))
+    return box
+  }
+
   function lateItem(expedition) {
     const p = expedition.lastPosition
     const due = overdue(expedition)
     if (p?.latitude != null) {
-      L.circleMarker([p.latitude, p.longitude], { radius: 9, color: '#b26b00' })
-        .bindTooltip(el('span', `Vencida · ${expedition.owner?.display_name ?? 'Senderista'}`)).addTo(incidentLayer)
+      L.circleMarker([p.latitude, p.longitude], mark('late'))
+        .bindTooltip(el('span', `${MARKS.late.label} · ${expedition.owner?.display_name ?? 'Senderista'}`)).addTo(incidentLayer)
     }
     const context = contextFor(`exp:${expedition.id}`, expedition.id, p, expedition)
     const actions = el('div', '', { className: 'sos-acciones' })
@@ -265,7 +302,7 @@ export function mountSosPanel(root, { L = globalThis.L, baseLayer, bounds, servi
     item.append(
       el('p', `Vencida · ${due?.reason === 'contacto' ? 'sin señales tras el aviso de batería' : 'no volvió a tiempo'}`, { className: 'sos-estado' }),
       el('p', `${expedition.owner?.display_name ?? 'Senderista'} · última posición ${p?.recorded_at ? `a las ${hour(p.recorded_at)}` : p ? 'la del aviso de batería' : 'desconocida'}`),
-      contextBox(context), actions)
+      more(`exp:${expedition.id}`, contextBox(context)), actions)
     return item
   }
 
@@ -282,15 +319,19 @@ export function mountSosPanel(root, { L = globalThis.L, baseLayer, bounds, servi
     $('sos-cerrados-caja').hidden = !closed.length
     $('sos-cerrados-n').textContent = `(${closed.length})`
     $('sos-cerrados').replaceChildren(...closed)
+    cover()
   }
 
   function incidentItem(i) {
     const { acknowledgeIncident, closeIncident } = services?.incidents ?? {}
-    const when = new Date(i.recorded_at).toLocaleString('es-PE', { dateStyle: 'short', timeStyle: 'short' })
+    const when = new Date(i.recorded_at).toLocaleString('es-PE', { dateStyle: 'short', timeStyle: 'short', hourCycle: 'h23', timeZone: 'America/Lima' })
     const where = i.latitude === null ? 'sin ubicación' : `${i.latitude.toFixed(5)}, ${i.longitude.toFixed(5)} ± ${Math.round(i.accuracy_m ?? 0)} m`
     if (i.latitude !== null) {
-      L.circleMarker([i.latitude, i.longitude], { radius: 9, color: i.status === 'closed' ? '#777' : '#b3261e' })
-        .bindTooltip(el('span', `${i.reason} · ${i.reporter?.display_name ?? 'Senderista'}`)).addTo(incidentLayer)
+      const marker = L.circleMarker([i.latitude, i.longitude], mark(i.status))
+        .bindTooltip(el('span', `${MARKS[i.status].label} · ${i.reason} · ${i.reporter?.display_name ?? 'Senderista'}`)).addTo(incidentLayer)
+      // Lo urgente encima: un cerrado no tapa a uno abierto en el mismo lugar.
+      if (i.status === 'closed') marker.bringToBack()
+      else if (i.status === 'sent') marker.bringToFront()
     }
     const open = i.status !== 'closed'
     const context = open ? contextFor(i.id, i.expedition_id, i, undefined, i.user_id) : null
@@ -304,10 +345,10 @@ export function mountSosPanel(root, { L = globalThis.L, baseLayer, bounds, servi
     const item = el('li', '', { className: `sos-incidente ${i.status}` })
     item.append(
       el('p', `${STATUS[i.status]} · ${i.reason}`, { className: 'sos-estado' }),
-      el('p', `${i.reporter?.display_name ?? 'Senderista'} · ${when}`),
-      el('p', `Ubicación: ${where} · Batería: ${i.battery_percent ?? '—'} %`),
+      el('p', `${i.reporter?.display_name ?? 'Senderista'} · ${when} · batería ${i.battery_percent ?? '—'} %`),
+      more(i.id, el('p', `Ubicación: ${where}`), context && contextBox(context), forecastBox(i)),
     )
-    item.append(...[context && contextBox(context), forecastBox(i), actions].filter(Boolean))
+    if (actions.childElementCount) item.append(actions)
     return item
   }
 
@@ -329,12 +370,17 @@ export function mountSosPanel(root, { L = globalThis.L, baseLayer, bounds, servi
       }
       if (profile && profile.role !== 'rescuer') {
         say('Esta cuenta es de senderista: solo verás tus propios SOS y los de tu grupo. ' +
-          'El rol rescatista se asigna desde Supabase (ver docs/GPS_BACKEND.md).')
+          'El equipo de AndesSAR asigna el rol de rescatista.')
       }
       stopIncidents = services.incidents.subscribeIncidents(() => refresh().then(pollOverdue))
       await refresh()
       await pollOverdue()
       pollTimer = setInterval(pollOverdue, OVERDUE_POLL_MS)
+      // Una vez, ya con las fichas dibujadas: las vencidas van arriba y empujan a los SOS abiertos.
+      const target = focus && !disposed && [focus === 'vencidas' && 'sos-vencidas-titulo', 'sos-abiertos-titulo']
+        .map(id => id && $(id)).find(heading => heading && !heading.hidden)
+      focus = null
+      target?.scrollIntoView({ block: 'start', behavior: 'smooth' })
     }, { compact: compactAccount })
   }, error => {
     if (!disposed) say(`El servicio de SOS no está disponible en este servidor (falta services/config.mjs o no hay conexión). ${error.message}`)

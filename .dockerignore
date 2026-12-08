@@ -1,0 +1,20 @@
+# Fuera de la imagen de Docker: solo hace falta app/, modelo*.py y models/ (ver Dockerfile).
+.git
+**/.DS_Store
+**/__pycache__
+.venv*
+node_modules
+android
+mobile-dist
+data
+train
+analysis
+docs
+*.ipynb
+app/tests
+app/web
+app/salidas
+app/*.npz
+app/**/*.test.mjs
+models/modelo.pt
+models/templates

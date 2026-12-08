@@ -25,8 +25,15 @@
 .sos-cuenta .error-cuenta { color: #a3262c; }
 .sos-cuenta .error-cuenta:empty, .sos-aviso:empty { display: none; }
 .sos-aviso { margin: 0; padding: 12px 14px; border-radius: 16px; background: var(--soft, #eaf0e5); color: var(--green, inherit); font-size: 14px; }
-.sos-mapa { height: 40vh; min-height: 220px; border-radius: 20px; background: var(--soft, #e8e4da); box-shadow: var(--sombra, none); }
-.sos-titulo { margin: 4px 0 0; }
+/* 4/5: la forma de la zona (region.json), para que el satélite llene el mapa sin recortar sus bordes. */
+/* Ancho explícito: con márgenes automáticos y sin él, el mapa se encoge al mínimo. 48vh = 60vh × 4/5, así en
+   pantallas anchas queda centrado con su simbología y en un celular vertical ocupa todo el ancho. */
+.sos-mapa { width: min(100%, 48vh); aspect-ratio: 4 / 5; max-height: 60vh; margin-inline: auto; min-height: 220px; border-radius: 20px; background: var(--soft, #e8e4da); box-shadow: var(--sombra, none); }
+/* Simbología del mapa: colores de MARKS en sos-panel.mjs. */
+.sos-leyenda { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 14px; margin: -4px 0 0; padding: 0 4px; list-style: none; font-size: 13px; color: var(--muted, #4f6358); }
+.sos-leyenda li { display: flex; align-items: center; gap: 6px; }
+.sos-leyenda span { width: 12px; height: 12px; border-radius: 50%; box-shadow: 0 0 0 2px #fff, 0 0 0 3px #0002; }
+.sos-titulo { margin: 4px 0 0; scroll-margin-top: 16px; }
 .sos-incidentes { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
 
 /* Color solo por estado: nuevo (alto), atendido (medio), cerrado (apagado). */
@@ -43,7 +50,16 @@
 .sos-acciones { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
 @media (prefers-reduced-motion: reduce) { .sos-incidente .sos-estado::before { animation: none; } }
 /* Excursiones vencidas y contexto de Senda (ruta, avance, plan, acceso y tramo más expuesto). */
-.sos-incidente.vencida { border-left-color: #b26b00; }
+.sos-incidente.vencida { border-left-color: #8e4ec6; }
+/* «Ver más información»: ubicación, contexto de Senda, ficha y pronóstico, plegados hasta que se tocan. */
+.sos-mas summary {
+  display: flex; align-items: center; gap: 6px; min-height: 40px; cursor: pointer; list-style: none;
+  font-size: 14px; font-weight: 650; color: var(--green, #175343);
+}
+.sos-mas summary::-webkit-details-marker { display: none; }
+.sos-mas summary::after { content: '›'; font-size: 20px; line-height: 1; transition: transform .2s var(--curva, ease); }
+.sos-mas[open] summary::after { transform: rotate(90deg); }
+.sos-mas > :not(summary) { margin-top: 6px; }
 .sos-nota { margin: -6px 0 0; font-size: 13px; color: var(--muted, #4f6358); }
 .sos-contexto { display: grid; gap: 2px; padding: 10px 12px; border-radius: 12px; background: #eef3fb; color: #1b3557; font-size: 13.5px; }
 .sos-contexto p { margin: 0; }

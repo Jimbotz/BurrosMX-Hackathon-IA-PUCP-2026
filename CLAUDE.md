@@ -13,23 +13,25 @@ Competition rules that constrain changes: the product must run the **same weight
 
 ## Commands
 
-Python 3.11–3.12 with `.venv` (`requirements.txt`). `requirements-weather.lock.txt` pins the CPU-only production weather service. Node 22 runs the JS tests. There is no npm test script and no linter config.
+Python 3.11–3.12 with `.venv` (`requirements.txt`). `requirements-weather.lock.txt` pins the CPU-only production weather service. Node 22+ runs the JS tests. There is no npm test script and no linter config.
 
 ```bash
 python app/senderismo.py                     # serves the app + APIs on :8000 (PORT env). Open /#perfiles, /#inicio (Senda), /#sar
 deploy/start_weather.sh --check              # checks deps, data and the active model without starting
+docker build -t andesguard . && docker run -p 8000:8000 -v "$PWD/data:/srv/andesguard/data:ro" andesguard   # data/ is mounted, never baked in
+DOMINIO=<domain> docker compose -f deploy/compose.yaml up -d --build                                       # public, HTTPS via Caddy
 
 # Tests
 node --test app/senderismo_web/*.test.mjs app/senderismo_web/sar/*.test.mjs app/test_plan_senderismo.mjs app/test_acceso_senderismo.mjs "app/tests/tracking/*.test.mjs"
 node --test --test-name-pattern "<name>" app/senderismo_web/sar/report.test.mjs     # single JS test
 python app/test_riesgo.py
-cd app && python -m unittest discover -s tests/weather -p "test_*.py"                  # weather service (~194 tests)
+cd app && python -m unittest discover -s tests/weather -p "test_*.py"                  # weather service (~200 tests, ~1 min)
 cd app && python -m unittest discover -s tests/weather -p "test_cache.py"              # single module
 git diff --check
 ```
 
 - The weather integration tests skip unless `data/static.npz` and `data/test.npz` exist (Kaggle data, not in git). Unit tests use fake clients and models, so they make no network or Open-Meteo calls.
-- E2E tests need `playwright-core` installed in a separate folder (it is not a project dependency). They are `app/tests/sar-report.e2e.mjs` and `app/tests/tracking/e2e/*.e2e.mjs`. `PW_CHANNEL=chrome` selects Chrome. The Supabase RLS test (`supabase/tests/rls.test.mjs`) and the demo-data check (`supabase/tests/seed_demo.test.mjs`, for `supabase/seed_demo.sql`, fictitious people only) need PGlite, also in a separate folder. See the header comment of each file.
+- E2E tests need `playwright-core` installed in a separate folder (it is not a project dependency). They are `app/tests/sar-report.e2e.mjs` and `app/tests/tracking/e2e/*.e2e.mjs`. They launch Microsoft Edge by default: `PW_CHANNEL=chrome` selects Chrome and `HEADED=1` shows the window. `app/tests/tracking/offline.test.html` (IndexedDB) only runs in a browser, through `local.e2e.mjs`. The Supabase RLS test (`supabase/tests/rls.test.mjs`) and the demo-data check (`supabase/tests/seed_demo.test.mjs`, for `supabase/seed_demo.sql`, fictitious people only) need PGlite, also in a separate folder. See the header comment of each file.
 - Model activation: run `cd app && python -m weather.activar --estado | <id> | --revertir`, and validate first with `python -m weather.validar_modelo <id> --inferencia`.
 - Android: `scripts/preparar_android.py` builds `mobile-dist/` from `app/senderismo_web` plus the cartography, and `scripts/actualizar_android.ps1 [-Instalar]` syncs Capacitor and builds with Gradle. It needs JDK 21.
 - Training experiments live in `train/`, documented in `GUIA_EQUIPO.md` §9 and the `LEEME_*.md` files. Example: `python train/exp.py --name X --fold 0 ...`. `train/rondas/*.sh` are bash scripts, not zsh.
@@ -45,7 +47,7 @@ git diff --check
 Imports such as `from weather import ...` and `from riesgo import ...` assume `app/` is on `sys.path`, so run scripts from the repo root as `python app/...`, or with `cd app && python -m ...`.
 
 **Weather service (`app/weather/`):** a shared pipeline used by every consumer:
-- `openmeteo.py` downloads GFS (one shared download, refreshed about every 2 h, with rate-limit backoff).
+- `openmeteo.py` downloads GFS (one shared download, refreshed about every 2 h, with rate-limit backoff). One full-grid download costs about 221 calls of Open-Meteo's free 5,000/h quota, so never fetch per user request.
 - `forecast.ServicioMeteo` produces a cached prediction block (memory plus disk at `~/.cache/andesguard-weather`), keyed on GFS content and `model_version`.
 - Each consumer then takes windows from that block.
 
@@ -81,7 +83,7 @@ API contracts are in `docs/WEATHER_API.md`. Model swapping is in `docs/MODEL_INT
 - `services/` wraps Supabase for auth, expeditions, incidents, missions, people and sync. One account serves both profiles (`#cuenta`, `cuenta.mjs`); the rescuer role is assigned only server-side. Signing in is required: `app.js` shows only `mountLogin` until there is a session (without `config.mjs` the app runs without accounts). The e2e helper (`app/tests/tracking/e2e/browser.mjs`) hides `config.mjs` so tests stay offline unless `E2E_PASSWORD` is set. Copy `services/config.example.mjs` to `config.mjs`, which is gitignored.
 
 Rules for the frontend:
-- A new hash route touches `SAR_PAGES` and `navigate` in `app.js`, `sar/index.mjs`, bottom-bar state and the cleanup functions.
+- A new hash route touches `navigate` in `app.js` (the cleanup at its top and the `navPage` mapping that drives the bottom bar). An AndesSAR page also goes in `SAR_PAGES` (`sar/navigation.mjs`) and `sar/index.mjs`.
 - Every frontend call to `/api` goes through `apiUrl()` in `api.mjs`. The web build uses the same origin; Android uses a configured base URL, with the server allowing it through `ANDESGUARD_CORS_ORIGINS`.
 - Bump `CACHE` in `sw.js` and update its precache list whenever served assets change.
 - The localStorage keys `andesguard:sar:missions:v1` and `andesguard:sar:equipment:v1` are persisted schemas. Do not change them without a migration.

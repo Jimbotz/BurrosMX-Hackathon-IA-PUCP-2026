@@ -65,7 +65,8 @@ export function mountSearchMap(container, missionId, {weatherOnly = false} = {})
     if(!missions.length){disable();msg('No hay misiones. Crea una desde la pestaña Misiones.');$('ag-switch-map').disabled=true}
     if(!L) throw Error('Leaflet no está disponible.')
     const bounds=L.latLngBounds([south,west],[north,east])
-    map=coverMap(L.map($('ag-search-map'),{maxZoom:16,attributionControl:true}),bounds).fitBounds(bounds)
+    // zoomSnap .25 como los demás mapas: con el 1 por omisión, coverMap casi nunca puede llenar.
+    map=coverMap(L.map($('ag-search-map'),{maxZoom:16,zoomSnap:.25,attributionControl:true}),bounds).fitBounds(bounds)
     L.tileLayer('teselas/satelite/{z}/{x}/{y}.webp',{bounds,minZoom:7,maxNativeZoom:13,maxZoom:16,noWrap:true,attribution:'Copernicus Sentinel-2 · <a href="creditos.html">Fuentes y créditos</a>'}).addTo(map)
     layers=L.layerGroup().addTo(map)
     L.control.scale({imperial:false}).addTo(map)

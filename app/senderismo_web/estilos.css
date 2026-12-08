@@ -414,7 +414,8 @@ body:has(.bottom-nav:not([hidden])) { padding-bottom: calc(66px + env(safe-area-
 .compare-pane { margin: 0; padding: 0; overflow: hidden; }
 .compare-pane figcaption { display: grid; gap: .1rem; padding: .6rem .8rem; }
 .compare-pane figcaption small { color: var(--muted); font-size: .82rem; overflow-wrap: anywhere; }
-.compare-map { height: min(68vh, 560px); background: #dfe7df; }
+/* Alto cercano a 4:5 (la forma de la región) para que coverMap llene cada mapa sin franjas a los lados. */
+.compare-map { height: min(78vh, 720px); background: #dfe7df; }
 .grid-cells { image-rendering: pixelated; }
 .compare-legend { padding: .7rem .85rem; }
 .compare-ramp { height: 14px; border-radius: 7px; }

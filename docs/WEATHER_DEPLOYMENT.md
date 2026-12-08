@@ -152,3 +152,34 @@ El procedimiento completo está en MODEL_INTEGRATION.md §11 y la lista de compr
 - [ ] Caché en un disco persistente (`ANDESGUARD_CACHE_DIR`) y espacio libre.
 - [ ] Proxy HTTPS y CORS resueltos si la demo es pública.
 - [ ] Senda (`/api/pronostico/laguna69`) y SAR (`/api/meteo/grid`) probados contra el mismo servidor.
+
+## 12. Docker
+
+El `Dockerfile` de la raíz arma una imagen con la web, las APIs, la cartografía y los modelos (R13 e INIT53). Pesa unos 2 GB, casi todo torch CPU. Los datos oficiales no entran en la imagen: `data/` se monta al ejecutarla, así la imagen se puede compartir sin publicar los archivos de Kaggle. `services/config.mjs` (Supabase) sí entra: no está en git, pero solo lleva la clave pública `anon`, protegida por RLS.
+
+Probada el 8 de diciembre de 2026 en arm64 con Docker 29: la web, las teselas, `/api/pronostico` en vivo (23 s la primera vez) e histórico, `/api/meteo/grid` del modelo, del GFS y de INIT53. Pico de RAM: unos 550 MB. Por eso no alcanzan los planes gratuitos de 512 MB.
+
+Para probarla en local:
+
+```bash
+docker build -t andesguard .
+docker run -p 8000:8000 -v "$PWD/data:/srv/andesguard/data:ro" andesguard
+```
+
+Para publicarla con HTTPS, en un servidor con IP pública, los puertos 80 y 443 abiertos y un dominio que apunte a él (sirve un subdominio gratuito de DuckDNS):
+
+```bash
+# desde la raíz del repositorio, con data/static.npz, data/test.npz y app/senderismo_web/services/config.mjs copiados
+DOMINIO=demo.ejemplo.org docker compose -f deploy/compose.yaml up -d --build
+```
+
+[`deploy/compose.yaml`](../deploy/compose.yaml) pone Caddy delante, que obtiene y renueva el certificado solo. La caché del pronóstico queda en un volumen y sobrevive a los reinicios.
+
+- **Con un túnel de Cloudflare** no hacen falta Caddy, IP pública ni puertos abiertos. Basta el servicio `app`, sin `ports`, en la red de Docker de `cloudflared`, y una ruta pública del túnel hacia `http://<contenedor>:8000`.
+- **En una CPU lenta** (probado en un i3 de 2 núcleos a 2,3 GHz), el primer pronóstico en vivo tras cada refresco del GFS tarda unos 45 s, y el primero histórico, unos 43 s. El GFS se refresca con la primera solicitud que llega pasadas 2 h. Un healthcheck que pida `/api/pronostico/laguna69?modo=vivo` cada 5 min, con `timeout` de 160 s, paga esa espera en lugar de un visitante. Tras un reinicio, la caché en disco responde en 1 s.
+
+Después de publicarla:
+
+- En Supabase, *Authentication → URL Configuration*: agregar `https://<dominio>` a las URL de redirección, para que funcione la entrada con Google.
+- En la app Android, *Más → Servidor de pronóstico*: poner `https://<dominio>`. CORS ya admite el origen de la app (`https://localhost`).
+- El inicio de sesión es obligatorio: para quien pruebe la demo hace falta una cuenta de senderista y otra de rescatista (el rol se asigna en Supabase).

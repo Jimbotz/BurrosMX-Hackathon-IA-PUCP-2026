@@ -246,7 +246,10 @@ export async function openTerrain(container, route, routes, options = {}) {
     }
     regional.forEach(item => {
       const offset = [0, item.id === 'laguna69' ? 21 : -11]
-      const marker = addMarker(item.track.at(-1), item.name, 'regional-label', offset, options.onPick && (() => options.onPick(item.id)))
+      // Una ruta cerrada (options.closed) lo dice en el mapa: no tiene carretera dibujada y si no, parece un error.
+      const closed = options.closed?.has(item.id)
+      const marker = addMarker(item.track.at(-1), closed ? `${item.name} · cerrada` : item.name,
+        `regional-label${closed ? ' is-closed' : ''}`, offset, options.onPick && (() => options.onPick(item.id)))
       marker.areaId = item.id
       labels.push(marker)
     })

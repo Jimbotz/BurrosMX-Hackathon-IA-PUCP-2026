@@ -82,7 +82,8 @@ test('grupo en tiempo real y SOS: enviado, recibido, atendido y cerrado', { skip
   const first = R.page.locator('#sos-incidentes li').first()
   assert.match(await first.innerText(), /Nuevo: sin atender · Lesión/)
 
-  // Pronóstico del modelo en el lugar del SOS, pedido con la ubicación del incidente.
+  // Pronóstico del modelo en el lugar del SOS, pedido con la ubicación del incidente (plegado en «Ver más información»).
+  await first.getByText('Ver más información').click()
   const forecast = first.locator('.meteo')
   await forecast.getByText('Pronóstico en el lugar (próximas 2 h · modelo de 3 km, celda a 3187 m)').waitFor({ timeout: 10_000 })
   assert.match(await forecast.innerText(), /Ahora: 17 °C · viento 22 km\/h · humedad 41 %/)
@@ -91,7 +92,7 @@ test('grupo en tiempo real y SOS: enviado, recibido, atendido y cerrado', { skip
   assert.ok(Math.abs(sentPoint.latitude + 9.0468) < 0.01 && Math.abs(sentPoint.longitude + 77.6095) < 0.01, JSON.stringify(sentPoint))
 
   await first.getByRole('button', { name: 'Seguir al grupo' }).click()
-  await R.page.waitForFunction(() => document.querySelectorAll('path.leaflet-interactive[stroke="#7a1fa2"]').length >= 2, null, { timeout: 10_000 })
+  await R.page.waitForFunction(() => document.querySelectorAll('path.leaflet-interactive[fill="#2f6fde"]').length >= 2, null, { timeout: 10_000 })
 
   await first.getByRole('button', { name: 'Atender' }).click()
   await A.page.waitForFunction(() => /Atendido/.test(document.getElementById('sos-estado').textContent), null, { timeout: 15_000 })
@@ -121,6 +122,7 @@ test('AndesSAR (#sar-sos): recibe el SOS con el pronóstico, lo atiende y lo cie
   await R.page.waitForFunction(n => document.querySelectorAll('#sos-incidentes li').length > n, before, { timeout: 15_000 })
   const first = R.page.locator('#sos-incidentes li').first()
   assert.match(await first.innerText(), /Nuevo: sin atender · Me perdí/)
+  await first.getByText('Ver más información').click()
   await first.locator('.meteo').getByText(/^Pronóstico en el lugar \(.*modelo de 3 km/).waitFor({ timeout: 10_000 })
 
   // Salir y volver desmonta el panel (tiempo real y mapa) y lo monta de nuevo sin errores.
