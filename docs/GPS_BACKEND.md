@@ -225,6 +225,8 @@ Requisitos:
 | `mountSosPanel(contenedor, { baseLayer, bounds })` | Monta en el contenedor la cuenta, el mapa y la lista de SOS en tiempo real, con *Atender*, *Cerrar* y *Seguir al grupo*. Carga `vendor/supabase.js` y los servicios al montarse; sin `services/config.mjs` muestra un aviso. Devuelve la función que lo desmonta: cancela el tiempo real y quita el mapa. |
 
 - Cada SOS abierto con ubicación muestra el pronóstico de las próximas 12 h en ese lugar. Se pide una sola vez por incidente.
+- Mapa: círculos llenos con borde blanco y una leyenda debajo (`MARKS`): rojo SOS sin atender, naranja atendido, violeta excursión vencida, azul integrante del grupo y gris cerrado. El borde de cada ficha usa el mismo color.
+- Cada ficha muestra el estado, la persona y las acciones. La ubicación, el contexto de Senda, la ficha para el rescate y el pronóstico quedan plegados en *Ver más información*, y siguen abiertos aunque la lista se vuelva a dibujar.
 - Lo usan AndesSAR (`#sar-sos`, con el mapa satelital de la región) y `tracking/sar-prueba.html`.
 
 `sync.mjs`:
@@ -416,7 +418,7 @@ Se hizo contra el proyecto de Supabase de prueba, con tres navegadores Edge inde
   - los módulos de `tracking/`, incluido el panel de SOS;
   - `services/*.mjs`;
   - `vendor/supabase.js`: supabase-js 2.120.0, con licencia en `vendor/SUPABASE-LICENSE`.
-  - `mapa-base.mjs` (`coverMap`): el satélite o las celdas llenan el mapa de Seguir y los demás mapas Leaflet, sin fondo gris alrededor (caché `senda-andesguard-fusion-v21`).
+  - `mapa-base.mjs` (`coverMap`): el satélite o las celdas llenan el mapa de Seguir y los demás mapas Leaflet, sin fondo gris alrededor (caché `senda-andesguard-fusion-v21`). El mapa de SOS de AndesSAR también, con la forma de la zona (4/5) y un recuadro que crece para incluir cada SOS, excursión vencida e integrante, así un SOS fuera de la zona sigue a la vista (caché `v22`). Un mapa con `coverMap` necesita `zoomSnap` fraccionario (`.25`): con el 1 por omisión casi nunca llena.
 - **Senda:** el seguimiento es la pestaña **Seguir** (`#seguimiento/<ruta>?ritmo=&opcion=`), a la que llevan la ficha de cada ruta y *Cómo llegar y tu día*. La excursión vive en `tracking/seguimiento.mjs` y no en la pantalla: al cambiar de pestaña el GPS sigue registrando, y la pestaña muestra un punto mientras hay una en curso. `tracking/prueba.html` es la misma pantalla con el formulario de cuenta incluido (la usan las pruebas e2e).
 - **Barras de navegación (5 pestañas como máximo):** Senda tiene Inicio, Planear, Clima, Seguir y Más (Rutas, Modelo, GFS y modelo y Expediciones están en Más). AndesSAR tiene Inicio, SOS, Misiones, Mapa y Más (Meteo está en Más y en el inicio).
 - **AndesSAR:** la ruta `#sar-sos` muestra el panel, con su pestaña SOS y un acceso desde el inicio de AndesSAR.

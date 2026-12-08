@@ -237,6 +237,7 @@
 .ag-stat {
   display: flex;
   flex-direction: column;
+  justify-content: space-between; /* en 2 × 2 el número queda abajo aunque la etiqueta ocupe dos líneas */
   gap: .4rem;
 }
 
@@ -332,12 +333,6 @@
   .ag-model-info {
     flex-direction: column;
     align-items: flex-start;
-  }
-}
-
-@media (max-width: 380px) {
-  .ag-dashboard-stats {
-    grid-template-columns: 1fr;
   }
 }
 

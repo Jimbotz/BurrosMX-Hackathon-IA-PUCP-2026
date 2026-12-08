@@ -472,7 +472,8 @@ async function openPlanMap(route) {
   try {
     const { openTerrain, openFlat } = await import('./terreno.mjs')
     const roadLines = accessRoads(access.rutas, roads.rutas)
-    const instance = await openTerrain(canvas, route, all, { region: !route, roads: roadLines, onPick: id => pick(routes.get(id)) })
+    const instance = await openTerrain(canvas, route, all, { region: !route, roads: roadLines, onPick: id => pick(routes.get(id)),
+      closed: new Set(all.filter(isClosed).map(item => item.id)) })
       .catch(() => openFlat(canvas, all, undefined, roadLines))
     if (!canvas.isConnected) {
       instance?.dispose()
@@ -851,7 +852,7 @@ function navigate(focus) {
       renderSarHome(main, counts)
       break
     case 'sar-sos':
-      disposeSarMap = renderSarSos(main)
+      disposeSarMap = renderSarSos(main, id)
       break
     case 'sar-misiones':
       renderSarMissions(main)

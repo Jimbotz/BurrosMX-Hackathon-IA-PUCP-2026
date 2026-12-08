@@ -53,6 +53,9 @@ h3 { font-size: 1.1rem; font-weight: 700; letter-spacing: -.01em; }
   background: var(--sierra) bottom / 100% 40px no-repeat, var(--green-dark);
 }
 .site-header .logo, .site-header .header-location { color: #fff; }
+/* La cabecera ya no es fija en el teléfono: el margen de 70 px que andesguard.css reserva para ella al hacer scroll
+   (anclas, scrollIntoView, foco) dejaba el destino 107 px más abajo. Solo queda la barra de estado. */
+html { scroll-padding-top: var(--ag-safe-top, 0px); }
 .logo { font-size: 1.25rem; font-weight: 750; letter-spacing: -.02em; }
 .logo-mark { background: var(--chacra); border-radius: 12px; }
 .header-inner { min-height: 60px; }
@@ -118,6 +121,7 @@ input:focus, select:focus, textarea:focus { border-color: var(--green-light); }
 .map-toggle button:hover { background: #ffffff99; }
 .leaflet-bar a { color: var(--green); }
 .regional-label, .regional-pin, .map-pin, .way-key { background: var(--green); }
+.regional-label.is-closed { background: #5f6662; }
 
 /* Barra inferior flotante de vidrio. */
 body:has(.bottom-nav:not([hidden])) { padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }

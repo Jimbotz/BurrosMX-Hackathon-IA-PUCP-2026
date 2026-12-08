@@ -13,8 +13,8 @@ const link = (href, glyph, title, description) => `<a class="panel ag-sar-link" 
 export function renderSarHome(container, counts = rescueCounts()) {
   container.innerHTML = `<section class="ag-sar-hero"><div><p class="ag-eyebrow">AndesSAR</p><h1 id="page-title" tabindex="-1">Centro de operaciones</h1></div></section>
   <section class="ag-dashboard-stats" aria-label="Indicadores">
-    <a class="ag-stat" href="#sar-sos"><span>SOS abiertos</span><strong id="ag-open-sos">—</strong></a>
-    <a class="ag-stat" href="#sar-sos"><span>Excursiones vencidas</span><strong id="ag-late-trips">—</strong></a>
+    <a class="ag-stat" href="#sar-sos/abiertos"><span>SOS abiertos</span><strong id="ag-open-sos">—</strong></a>
+    <a class="ag-stat" href="#sar-sos/vencidas"><span>Excursiones vencidas</span><strong id="ag-late-trips">—</strong></a>
     <article class="ag-stat"><span>Misiones activas</span><strong id="ag-active-missions">—</strong></article>
     <article class="ag-stat"><span>Sectores guardados</span><strong id="ag-sector-count">—</strong></article>
   </section>
@@ -62,12 +62,13 @@ export async function rescueCounts() {
 }
 
 // SOS enviados desde Senda (Supabase, tiempo real). Devuelve la función que desmonta el panel y su mapa.
-export function renderSarSos(container) {
+// focus ('abiertos' o 'vencidas', desde los indicadores del inicio): baja a esas fichas en vez de quedarse en el mapa.
+export function renderSarSos(container, focus) {
   container.innerHTML = `<section class="ag-sar-page"><h1 id="page-title" tabindex="-1">SOS recibidos</h1><div id="ag-sos"></div></section>`
   const [west, south, east, north] = REGION
   const bounds = L.latLngBounds([south, west], [north, east])
   return mountSosPanel(container.querySelector('#ag-sos'), {
-    bounds, compactAccount: true,
+    bounds, compactAccount: true, focus,
     baseLayer: L => L.tileLayer('teselas/satelite/{z}/{x}/{y}.webp', { bounds, minZoom: 7, maxNativeZoom: 13, maxZoom: 16, noWrap: true,
       attribution: 'Copernicus Sentinel-2 · <a href="creditos.html">Fuentes y créditos</a>' }),
   })
