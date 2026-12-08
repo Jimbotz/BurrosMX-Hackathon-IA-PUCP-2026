@@ -25,7 +25,7 @@ Todo lo que necesitas para arrancar: de dónde sale cada cosa, cómo dejar tu co
 
 1. **Luma:** inscribirte con tu cuenta en https://luma.com/rdg0awcq.
 2. **Kaggle:**
-   1. Entra con el link de invitación de arriba y haz clic en **Join Competition** (acepta las reglas).
+   1. Abre la competencia (link en la tabla de arriba) con la cuenta a la que llegó tu invitación de participante y haz clic en **Join Competition** (acepta las reglas).
    2. Únete al equipo **`BurrosMX`** (pestaña *Team*). El nombre debe ser **exactamente** ese, con las mismas mayúsculas: si no coincide con el formulario, nuestras submissions no cuentan.
    3. **No envíes nada a Kaggle antes de estar dentro del equipo.**
 3. **GitHub:** pásale tu usuario a Jimbotz para que te agregue como colaborador del repo.
@@ -190,22 +190,21 @@ Pasan a la final los 6 a 8 equipos con más puntaje. La final tiene su propia r�
 
 - [ ] **A · Kaggle:** 2 submissions finales elegidas antes del cierre.
 - [ ] **B · Repo público** con:
-  - [ ] `README.md` reescrito: qué hace el producto y para quién, cómo instalarlo y correrlo, link al video e integrantes.
+  - [ ] `README.md` reescrito: qué hace el producto y para quién, cómo instalarlo y correrlo, link al video e integrantes. *(Solo falta el link al video.)*
   - [ ] `train/submission_notebook.ipynb`: corre de principio a fin solo con la data oficial y genera el `submission.csv` final (semillas fijas, rutas relativas, salidas guardadas).
   - [ ] Pesos en `models/`, agregados con `git add -f` porque el `.gitignore` los excluye (si pasan de 100 MB, en Drive/Hugging Face con link en el README).
   - [ ] Código del producto en `app/` que carga **esos mismos pesos**.
-  - [ ] `requirements.txt` con versiones.
-  - [ ] `REPORTE_PRODUCTO.md` con las 6 preguntas respondidas.
-- [ ] **C · Producto:** link al app desplegado, o instrucciones en el README para correrlo en local.
+  - [x] `requirements.txt` con versiones.
+  - [x] `REPORTE_PRODUCTO.md` con las 6 preguntas respondidas.
+- [x] **C · Producto:** link al app desplegado, o instrucciones en el README para correrlo en local.
 - [ ] **D · Video pitch:** link público, **máximo 3 minutos** (el último aviso dice 3; las bases decían 5). Menos diapositivas, más demo.
 
 **Antes de enviar:**
 
 - [ ] Alguien que no es del equipo clonó el repo y corrió el producto siguiendo solo el README.
-- [ ] **Repo en público** (hoy está privado para que otros equipos no vean nuestro código):
-  `gh repo edit Jimbotz/BurrosMX-Hackathon-IA-PUCP-2026 --visibility public --accept-visibility-change-consequences`
-- [ ] Archivo `LICENSE` MIT agregado (lo exigen las reglas de Kaggle).
-- [ ] Quitar de esta guía el link de invitación a Kaggle (es solo para participantes confirmados).
+- [x] **Repo en público.**
+- [x] Archivo `LICENSE` MIT agregado (lo exigen las reglas de Kaggle).
+- [x] Quitar de esta guía el link de invitación a Kaggle (es solo para participantes confirmados).
 - [ ] El video se abre sin pedir permiso.
 - [ ] Todo registrado en el formulario de entregables antes de las 23:59 del 8 dic.
 
