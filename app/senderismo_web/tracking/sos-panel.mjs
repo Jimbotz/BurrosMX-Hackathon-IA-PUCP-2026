@@ -219,7 +219,7 @@ export function mountSosPanel(root, { L = globalThis.L, baseLayer, bounds, servi
     const due = overdue(expedition)
     if (p?.latitude != null) {
       L.circleMarker([p.latitude, p.longitude], { radius: 9, color: '#b26b00' })
-        .bindTooltip(`Vencida · ${expedition.owner?.display_name ?? 'Senderista'}`).addTo(incidentLayer)
+        .bindTooltip(el('span', `Vencida · ${expedition.owner?.display_name ?? 'Senderista'}`)).addTo(incidentLayer)
     }
     const context = contextFor(`exp:${expedition.id}`, expedition.id, p, expedition)
     const actions = el('div', '', { className: 'sos-acciones' })
@@ -245,7 +245,7 @@ export function mountSosPanel(root, { L = globalThis.L, baseLayer, bounds, servi
       const where = i.latitude === null ? 'sin ubicación' : `${i.latitude.toFixed(5)}, ${i.longitude.toFixed(5)} ± ${Math.round(i.accuracy_m ?? 0)} m`
       if (i.latitude !== null) {
         L.circleMarker([i.latitude, i.longitude], { radius: 9, color: i.status === 'closed' ? '#777' : '#b3261e' })
-          .bindTooltip(`${i.reason} · ${i.reporter?.display_name ?? 'Senderista'}`).addTo(incidentLayer)
+          .bindTooltip(el('span', `${i.reason} · ${i.reporter?.display_name ?? 'Senderista'}`)).addTo(incidentLayer)
       }
       const open = i.status !== 'closed'
       const context = open ? contextFor(i.id, i.expedition_id, i) : null

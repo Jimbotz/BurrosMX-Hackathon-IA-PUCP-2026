@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#103d32">
 <title>Seguimiento · Senda</title>
+<link rel="icon" href="../icono.svg" type="image/svg+xml">
 <link rel="stylesheet" href="../vendor/leaflet.css">
 <link rel="stylesheet" href="../tema.css">
 <link rel="stylesheet" href="seguimiento.css">
@@ -399,7 +400,8 @@ async function followGroup() {
     }
     const marker = groupMarkers.get(position.user_id) ?? L.circleMarker([0, 0], { radius: 8, color: '#7a1fa2' }).addTo(map)
     marker.setLatLng([position.latitude, position.longitude])
-      .bindTooltip(`${names.get(position.user_id)} · ${new Date(position.recorded_at).toLocaleTimeString()}`)
+      // El nombre lo escribe cada integrante: como texto, no como HTML (bindTooltip interpreta HTML).
+      .bindTooltip(Object.assign(document.createElement('span'), { textContent: `${names.get(position.user_id)} · ${new Date(position.recorded_at).toLocaleTimeString()}` }))
     groupMarkers.set(position.user_id, marker)
     render()
   }

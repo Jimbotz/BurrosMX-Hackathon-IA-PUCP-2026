@@ -130,8 +130,8 @@ function home() {
       </div>
     </div>
     <figure class="hero-photo">
-      <img src="fotos/churup.webp" alt="La Laguna Churup y las montañas que la rodean" fetchpriority="high">
-      <figcaption>${icon('pin')} Laguna Churup · Cordillera Blanca</figcaption>
+      <img src="fotos/paron.webp" alt="La Laguna Parón y las montañas que la rodean" fetchpriority="high">
+      <figcaption>${icon('pin')} Laguna Parón · Cordillera Blanca</figcaption>
     </figure>
   </section>
   <section class="catalog" aria-labelledby="catalog-title">
