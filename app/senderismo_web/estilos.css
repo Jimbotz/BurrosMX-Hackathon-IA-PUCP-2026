@@ -259,7 +259,6 @@ body:has(.bottom-nav:not([hidden])) { padding-bottom: calc(66px + env(safe-area-
   color: var(--green-dark); background: var(--soft);
 }
 .bottom-nav a .icon { width: 20px; height: 20px; }
-.bottom-nav .nav-more { display: none; }
 .hero-actions { display: flex; gap: .55rem; flex-wrap: wrap; }
 .section-title { margin: 2.25rem 0 1.2rem; }
 .section-title h1 { margin: .42rem 0 .55rem; font-size: clamp(2.35rem, 5vw, 3.8rem); }
@@ -334,8 +333,6 @@ body:has(.bottom-nav:not([hidden])) { padding-bottom: calc(66px + env(safe-area-
 .map-attribution { right: .38rem; bottom: .38rem; font-size: .68rem; text-align: right; max-width: calc(100% - .75rem); }
 
 @media (max-width: 850px) {
-  .bottom-nav .nav-more { display: flex; }
-  .bottom-nav .nav-extra { display: none; }
   .explorer-layout:has(.map-panel) { grid-template-columns: minmax(0,1fr); }
 }
 @media (max-width: 560px) {

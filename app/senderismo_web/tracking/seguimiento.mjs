@@ -16,6 +16,7 @@ import { exportAppFile, exportMessages } from '../sar/export-file.mjs'
 import { returnPlan, batteryForecast, batteryNotice, RETURN_GRACE_MIN } from './vuelta.mjs'
 import { metresBetween } from '../acceso.mjs'
 import { loadServices } from '../services/cargar.mjs'
+import { coverMap } from '../mapa-base.mjs'
 
 const asset = path => new URL(`../${path}`, import.meta.url).href
 const REGION = [[-10.02, -77.96], [-8.87, -77.04]]  // ponytail: el recuadro de region.json, como en acceso.mjs
@@ -470,7 +471,7 @@ export function mountTracking(root, { routeId = null, params = new URLSearchPara
   const $ = id => root.querySelector(`#${id}`)
   let disposed = false, exporting = false, toastTimer = null, shownRoute, shownArea, overlay = null, routesShown = -1
 
-  const map = L.map($('mapa'), { zoomSnap: .5 }).setView([-9.3, -77.5], 9)
+  const map = coverMap(L.map($('mapa'), { zoomSnap: .5 }), REGION).setView([-9.3, -77.5], 9)
   const tiles = asset('teselas/satelite/{z}/{x}/{y}.webp').replaceAll('%7B', '{').replaceAll('%7D', '}')
   L.tileLayer(tiles, { bounds: REGION, minZoom: 7, maxNativeZoom: 13, maxZoom: 16, noWrap: true }).addTo(map)
   map.attributionControl.setPrefix(false).addAttribution('Copernicus Sentinel-2 · © OpenStreetMap')

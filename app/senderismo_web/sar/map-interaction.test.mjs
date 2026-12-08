@@ -16,7 +16,7 @@ test('mapa operativo integra selección, dibujo, guardado y ampliación sin perd
   const memory=new Map(),storage={getItem:k=>memory.get(k)??null,setItem:(k,v)=>memory.set(k,v),removeItem:k=>memory.delete(k)}
   const store=createMissionStore(storage,()=> 'test-mission');store.save({title:'Misión',type:'missing',status:'active',latitude:-9,longitude:-77.6})
   const handlers={};let resized=0,removed=0,centered=0,frameFn
-  const map={fitBounds(){centered++;return this},setView(){return this},on(k,f){handlers[k]=f},invalidateSize(){resized++},remove(){removed++}}
+  const map={options:{},getSize:()=>({x:0,y:0}),fitBounds(){centered++;return this},setView(){return this},on(k,f){handlers[k]=f},invalidateSize(){resized++},remove(){removed++}}
   const layer=()=>({addTo(){return this},bindTooltip(){return this},on(){return this},getBounds(){return []},setStyle(){return this},clearLayers(){}})
   const L={latLngBounds:()=>[],map:()=>map,tileLayer:layer,layerGroup:layer,control:{scale:layer},geoJSON:layer,circleMarker:layer,polyline:layer}
   const globals={document:{createElement:()=>new El()},localStorage:storage,L,confirm:()=>true,requestAnimationFrame:f=>{frameFn=f;return 1},cancelAnimationFrame:()=>{frameFn=null}}

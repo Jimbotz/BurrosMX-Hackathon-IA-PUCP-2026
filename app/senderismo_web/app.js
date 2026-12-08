@@ -5,6 +5,7 @@ import { composerMarkup, mountComposer, palette } from './combinar.mjs'
 import { renderProfiles } from './perfiles.mjs'
 import { mountComparator } from './comparador.mjs'
 import { mountWeather } from './clima.mjs'
+import { coverMap } from './mapa-base.mjs'
 import { apiBase, apiUrl, setApiBase } from './api.mjs'
 import { renderSarHome, renderSarMissions, renderSarMore, renderSarSos, rescueCounts } from './sar/index.mjs'
 import { isSarPage, createHashGuard } from './sar/navigation.mjs'
@@ -253,11 +254,7 @@ function detail(route) {
         <button class="button secondary close-planner" data-action="close">Cerrar</button>
       </div>
       <div class="weather-body">
-        <fieldset class="mode-selector">
-          <legend>Fuente del pronóstico</legend>
-          <label><input type="radio" name="mode" value="vivo" checked> En vivo</label>
-          <label><input type="radio" name="mode" value="historico"> Histórico · 15 jul 2024</label>
-        </fieldset>
+        ${sourceField('mode')}
         <div id="weather-status" role="status" class="weather-status"></div>
         <div id="weather-result"></div>
       </div>
@@ -310,9 +307,7 @@ function drawMap(route, target = 'mapa', interactive = true) {
       icon: L.divIcon({ className: 'map-pin', html: label, iconSize: [28, 28], iconAnchor: [14, 14] })
     }).addTo(surface)
   })
-  surface.fitBounds(path, { padding: [46, 44], animate: false })
-  surface.setMaxBounds(extent.pad(.18))
-  surface.setMinZoom(surface.getBoundsZoom(extent, true) - 1)
+  coverMap(surface, extent).fitBounds(path, { padding: [46, 44], animate: false })
   return surface
 }
 
@@ -542,9 +537,7 @@ async function loadWeather(preset = {}) {
     const data = await fetchForecast(selected.id, mode, active.signal)
     if (active.signal.aborted) return
     forecast = data
-    status.textContent = mode === 'historico'
-      ? 'Ejemplo histórico del 15 al 17 de julio de 2024. Estas condiciones corresponden a esas fechas.'
-      : data.meta.aviso || `Pronóstico desde ${labelDay(data.meta.horas[0].slice(0, 10))}, ${data.meta.horas[0].slice(11, 16)} (Perú).`
+    status.textContent = mode === 'historico' ? 'Condiciones del 15 al 17 de julio de 2024, no de hoy.' : data.meta.aviso || ''
     showChain(status, data.meta, active.signal)
     renderWeather()
   } catch (error) {
@@ -573,20 +566,23 @@ function renderWeather() {
   schedule.hour = current?.hour
   document.querySelector('#weather-result').innerHTML = `
     <div class="schedule-controls">
-      <p class="access-label" id="day-label">Día en Perú</p>
+      <p class="access-label" id="day-label">Día</p>
       <div class="chip-row" role="group" aria-labelledby="day-label">${dateOptions.map(date =>
         `<button type="button" data-schedule="date" data-value="${date}" aria-pressed="${date === schedule.date}" aria-label="${labelDay(date)}">${chipDay(date)}</button>`).join('')}</div>
       <p class="access-label" id="pace-label">Ritmo</p>
-      <div class="segmented" role="group" aria-labelledby="pace-label">${[['.85', 'Ágil', 'casi sin parar'], ['1', 'Habitual', 'con pausas'], ['1.3', 'Pausado', 'primera vez']].map(([value, name, note]) =>
-        `<button type="button" data-schedule="pace" data-value="${value}" aria-pressed="${value === schedule.pace}">${name}<small>${note}</small></button>`).join('')}</div>
+      <div class="segmented" role="group" aria-labelledby="pace-label">${[['.85', 'Ágil'], ['1', 'Habitual'], ['1.3', 'Pausado']].map(([value, name]) =>
+        `<button type="button" data-schedule="pace" data-value="${value}" aria-pressed="${value === schedule.pace}">${name}</button>`).join('')}</div>
       ${current ? `<p class="access-label" id="hour-label">Hora de salida</p>
       <div class="chip-row departures" role="group" aria-labelledby="hour-label">${options.map(option =>
         `<button type="button" data-schedule="hour" data-value="${option.hour}" aria-pressed="${option === current}">${option.hour.slice(11, 16)}${option === best ? '<small>mejor</small>' : ''}</button>`).join('')}</div>` : ''}
     </div>
     ${current ? report(current, best, minutes, gfsBest) : '<p>No hay salidas de ida y vuelta en el horario de comparación para este día y ritmo.</p>'}
-    <p class="small-note">Se comparan salidas desde que llega el transporte hasta un regreso a las 17:00. El índice pondera el frío y el viento del recorrido y, de octubre a abril, evita las tardes, cuando suelen formarse tormentas. El modelo no pronostica lluvia, rayos ni ráfagas: revísalos antes de salir.</p>
-    <details class="model-notes"><summary>Datos y límites del modelo</summary>
-      <p>${forecast.meta.modo === 'historico' ? 'GFS oficial de la competencia.' : '<a href="https://open-meteo.com/en/docs/gfs-api">NOAA GFS vía Open-Meteo</a> con su configuración por defecto, muestreado en la grilla de entrada de 0,25°.'}
+    <p class="small-note">El modelo no pronostica lluvia, rayos ni ráfagas: revísalos antes de salir.</p>
+    <details class="model-notes"><summary>Cómo se calcula</summary>
+      <p>Se comparan salidas desde que llega el transporte hasta un regreso a las 17:00. Gana la de menos frío y viento en
+      todo el recorrido; de octubre a abril se evitan las tardes, cuando suelen formarse tormentas.</p>
+      <p>Modelo activo: ${forecast.meta.modeloNombre ?? forecast.meta.modeloId}${forecast.meta.modeloEstado === 'provisional' ? ' (provisional)' : ''}.
+      ${forecast.meta.modo === 'historico' ? 'GFS oficial de la competencia.' : '<a href="https://open-meteo.com/en/docs/gfs-api">NOAA GFS vía Open-Meteo</a> con su configuración por defecto, muestreado en la grilla de entrada de 0,25°.'}
       El modelo BurrosMX usa ${forecast.meta.modelos} redes de ${forecast.meta.familias} familias para refinar el GFS a una grilla de 3 km.
       El terreno proviene de un modelo de elevación independiente. Cada punto del sendero usa su celda meteorológica más cercana.</p>
     </details>`
@@ -594,7 +590,7 @@ function renderWeather() {
 
 function report(current, best, minutes, gfsBest) {
   const compareRows = current.steps.filter((step, i, arr) => i % Math.max(1, Math.ceil(arr.length / 6)) === 0 || i === arr.length - 1)
-  const notes = current === best ? 'Menor exposición estimada a frío y viento de las salidas disponibles.' : `Menor exposición estimada a las ${best.hour.slice(11, 16)}.`
+  const notes = current === best ? 'La salida con menos frío y viento.' : `La de menos frío y viento es a las ${best.hour.slice(11, 16)}.`
   const full = location.hash.startsWith('#informe/')
   const params = new URLSearchParams({ modo: forecast.meta.modo, dia: schedule.date, ritmo: schedule.pace, salida: current.hour })
   // Lo mismo según el GFS de 27 km, para que se vea qué aporta el modelo en esta salida.
@@ -648,6 +644,7 @@ function expedition(route, params) {
 }
 
 const sections = [
+  ['rutas', 'Todas las rutas', 'Fichas, cómo llegar y accesos', 'map'],
   ['modelo', 'Nuestro modelo y los datos', 'Del GFS de 27 km a 3 km con los datos del hackathon', 'info'],
   ['comparar', 'GFS y modelo lado a lado', 'Incluye INIT53, el modelo enviado a Kaggle', 'layers'],
   ['expediciones', 'Expediciones', 'Tus rutas guardadas', 'bookmark'],
@@ -838,7 +835,7 @@ function navigate(focus) {
   selected = routes.get(id) || routes.get(lastRoute)
   if (page === 'ruta' || (page === 'planificador' && id)) lastRoute = selected.id
   const area = routes.get(selected.areaId)
-  const navPage = ['sar-ventanas','sar-equipos','sar-informes'].includes(page) ? 'sar-mas' : page === 'ruta' ? 'rutas' : page === 'guardadas' ? 'expediciones' :
+  const navPage = ['sar-meteo','sar-ventanas','sar-equipos','sar-informes'].includes(page) ? 'sar-mas' : page === 'ruta' ? 'rutas' : page === 'guardadas' ? 'expediciones' :
     ['combinar', 'informe'].includes(page) ? 'planificador' : ['ventanas', 'meteo'].includes(page) ? 'clima' : page === 'cuenta' ? (sarNav ? 'sar-mas' : 'mas') : page
   const subpages = sections.map(([key]) => key)
   document.querySelectorAll('[data-nav]').forEach(link => {

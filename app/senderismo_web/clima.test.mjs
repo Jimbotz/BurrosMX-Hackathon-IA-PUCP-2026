@@ -8,6 +8,7 @@ test('escala fija: 0 °C es el gris neutro, los extremos se recortan y viento/hu
   assert.deepEqual(shade('temperature_c', 99), [143, 29, 33])
   assert.ok(shade('temperature_c', -6)[2] > shade('temperature_c', -6)[0], 'bajo cero tira a azul')
   assert.deepEqual(shade('humidity_pct', 0), [204, 227, 253])
+  assert.ok(shade('wind_speed_mps', 15)[1] > shade('wind_speed_mps', 15)[2], 'el viento va en verdes, no en los azules de la humedad')
   assert.match(gradient('temperature_c'), /#efefef 33\.3%/)
 })
 

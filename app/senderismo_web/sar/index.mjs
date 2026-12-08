@@ -24,7 +24,7 @@ export function renderSarHome(container, counts = rescueCounts()) {
     ${link('sar-misiones','bookmark','Misiones','Crear y editar')}
     ${link('sar-mapa','map','Mapa operativo','Áreas y sectores')}
     ${link('sar-meteo','cloud','Análisis meteorológico','Capas del modelo y GFS')}
-    ${link('sar-mas','more','Más herramientas','Ventanas, equipos e informes')}
+    ${link('sar-mas','more','Más herramientas','Meteo, ventanas, equipos e informes')}
   </div></section>${notice}`
   try {
     const missions = createMissionStore().list()
@@ -80,6 +80,7 @@ export function renderSarMissions(container) {
 
 export function renderSarMore(container) {
   container.innerHTML = `<section class="ag-sar-page"><h1 id="page-title" tabindex="-1">Más herramientas</h1><div class="ag-sar-links">
+    ${link('sar-meteo','cloud','Análisis meteorológico','Capas del modelo y GFS')}
     ${link('sar-ventanas','clock','Ventanas operativas','Mejor intervalo para operar')}
     ${link('sar-equipos','target','Perfiles de equipos','Drones y brigadas')}
     ${link('sar-informes','download','Informes SAR','Exportar misiones')}

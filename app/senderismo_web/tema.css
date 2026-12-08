@@ -214,10 +214,8 @@ main > * { animation: sube .4s var(--curva) both; }
 .data-chain {
   display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: .6rem 0; font-size: 13px; font-weight: 600; color: var(--muted);
 }
-.data-chain span:not([aria-hidden]) { padding: 3px 10px; border-radius: 99px; background: var(--soft); }
-.data-chain span.chain-live { background: #dff3e8; color: #1d6b45; }
-.data-chain .chain-live::before { content: ''; display: inline-block; width: 7px; height: 7px; margin-right: 6px; border-radius: 50%; background: var(--bajo); vertical-align: 1px; }
-.data-chain span.chain-model { background: var(--green); color: #fff; }
+.data-chain span.chain-model { padding: 3px 10px; border-radius: 99px; background: var(--green); color: #fff; }
+.data-chain small { font-size: 12px; font-weight: 600; }
 
 /* Inicio: la mejor salida de hoy según el modelo. */
 .today-pick {

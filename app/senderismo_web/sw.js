@@ -1,4 +1,4 @@
-const CACHE = 'senda-andesguard-fusion-v20'
+const CACHE = 'senda-andesguard-fusion-v21'
 
 const STATIC = [
   './',
@@ -9,6 +9,7 @@ const STATIC = [
   'api.mjs',
   'comparador.mjs',
   'clima.mjs',
+  'mapa-base.mjs',
   'cuenta.mjs',
   'rutas.json',
   'acceso.json',

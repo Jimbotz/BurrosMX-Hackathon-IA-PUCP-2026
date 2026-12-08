@@ -6,19 +6,20 @@ import { apiUrl, offlineMessage } from './api.mjs'
 import { REGION, extent, fineStep, frameArea, gridImage, intersect, sample } from './comparador.mjs'
 import { requestGrid } from './sar/weather-grid.mjs'
 import { pointSeries } from './services/weather.mjs'
+import { coverMap } from './mapa-base.mjs'
 
 export const HOURS = 72  // lo máximo que admite /api/meteo/puntos (ANDESGUARD_MAX_FORECAST_HOURS)
 
 // La API entrega °C, m/s y %; se muestran °C, km/h y %. min, mid y max van en unidades de la API.
 export const VARS = {
   temperature_c: { label: 'Temperatura', unit: '°C', factor: 1, min: -12, mid: 0, max: 24 },
-  wind_speed_mps: { label: 'Viento', unit: 'km/h', factor: 3.6, min: 0, max: 15 },
-  humidity_pct: { label: 'Humedad', unit: '%', factor: 1, min: 0, max: 100 },
+  wind_speed_mps: { label: 'Viento', unit: 'km/h', factor: 3.6, min: 0, max: 15, stops: ['#eef5d6', '#b9dc9a', '#6fb27f', '#2f8a66', '#14523f'] },
+  humidity_pct: { label: 'Humedad', unit: '%', factor: 1, min: 0, max: 100, stops: ['#cce3fd', '#84b9f3', '#338ced', '#1b64be', '#0e3d7e'] },
 }
-// Temperatura divergente en 0 °C (azul bajo cero, rojo templado, gris al congelar); viento y humedad, azul secuencial.
+// Temperatura divergente en 0 °C (azul bajo cero, rojo templado, gris al congelar); viento en los verdes de la app y
+// humedad en azules, para que no se confundan.
 const COLD = ['#0e3d7e', '#2370cd', '#84b9f3', '#efefef']
 const WARM = ['#efefef', '#f4a582', '#ec4647', '#8f1d21']
-const SEQ = ['#cce3fd', '#84b9f3', '#338ced', '#1b64be', '#0e3d7e']
 // Líneas de la gráfica; el par pasa el validador de paletas sobre el fondo #fffef9. GFS además va punteado.
 export const LINES = { ia: '#1f7f5c', gfs: '#c0651f' }
 
@@ -40,14 +41,14 @@ function ramp(stops, t) {
 // Color de un valor (unidades de la API) en la escala fija de su variable.
 export function shade(variable, v) {
   const s = VARS[variable]
-  if (s.mid === undefined) return ramp(SEQ, (v - s.min) / (s.max - s.min))
+  if (s.mid === undefined) return ramp(s.stops, (v - s.min) / (s.max - s.min))
   return v < s.mid ? ramp(COLD, (v - s.min) / (s.mid - s.min)) : ramp(WARM, (v - s.mid) / (s.max - s.mid))
 }
 
 // La misma escala como degradado CSS para la leyenda.
 export function gradient(variable) {
   const s = VARS[variable]
-  if (s.mid === undefined) return `linear-gradient(90deg, ${SEQ.join(', ')})`
+  if (s.mid === undefined) return `linear-gradient(90deg, ${s.stops.join(', ')})`
   const m = 100 * (s.mid - s.min) / (s.max - s.min)
   const at = (stops, from, to) => stops.map((c, i) => `${c} ${+(from + (to - from) * i / (stops.length - 1)).toFixed(1)}%`)
   return `linear-gradient(90deg, ${[...at(COLD, 0, m), ...at(WARM, m, 100).slice(1)].join(', ')})`
@@ -186,7 +187,7 @@ export function mountWeather(root, places, signal) {
   L.tileLayer('teselas/satelite/{z}/{x}/{y}.webp', { bounds: REGION, minZoom: 6, maxNativeZoom: 13, noWrap: true }).addTo(map)
   map.createPane('trails').style.zIndex = 450
   for (const place of places) L.polyline(place.track, { pane: 'trails', color: '#fff', weight: 2.5, opacity: .95, interactive: false }).addTo(map)
-  map.fitBounds(REGION, { animate: false })
+  coverMap(map, REGION).fitBounds(REGION, { animate: false })
 
   let variable = 'temperature_c', source = 'ia', index = 0, times = [], info = {}
   let overlay, marker, point, data, fitted = false, gridRequest, pointRequest, generation = 0
