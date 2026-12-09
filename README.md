@@ -8,6 +8,17 @@ El modelo activo, **INIT53**, transforma el GFS de aproximadamente 27 km en camp
 
 [Probar AndesGuard AI](https://andesguard.jimbotz.com/#perfiles) · [Ver el video de presentación](https://youtu.be/5OgewpO8Agg)
 
+senderista@jurado.andesguard.invalid
+
+senderista
+
+
+
+
+rescatista@jurado.andesguard.invalid
+
+rescatista
+
 [Competencia en Kaggle](https://www.kaggle.com/competitions/hackathon-ia-pucp-2026) · [Notebook de la entrega](train/submission_notebook.ipynb) · [Pesos de INIT53](https://drive.google.com/drive/folders/1J-ZaxTfRw5kfb5IaJzakGTnBhKfQ2yWK)
 
 ## Contenido
