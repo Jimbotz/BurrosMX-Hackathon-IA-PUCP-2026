@@ -629,8 +629,8 @@ class TestRegresionR13(unittest.TestCase):
     """El R13 compacto generalizado (adaptador corrida12 + media_familias) da EXACTAMENTE la expresión de las
     fases 1–5 sobre las predicciones reales de sus 7 miembros."""
     def test_media_familias_bit_a_bit_con_miembros_reales(self):
-        from weather import servicio
-        m = servicio().modelo; m.cargar()
+        from _comun import servicio_r13
+        m = servicio_r13().modelo; m.cargar()
         z = np.load(DATA / 'test.npz'); i = int(np.flatnonzero(z['times'].astype(str) == '2024071500')[0])
         X, t = z['X'][i - 24:i + 6], z['times'].astype(str)[i - 24:i + 6]
         p = m.predecir(X, t)

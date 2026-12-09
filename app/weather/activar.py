@@ -58,6 +58,7 @@ def _guardar(ruta, reg):
     try:
         with os.fdopen(fd, 'w', encoding='utf-8', newline='\n') as f:
             f.write(json.dumps(reg, indent=1, ensure_ascii=False) + '\n'); f.flush(); os.fsync(f.fileno())
+        os.chmod(tmp, 0o644)       # mkstemp crea 0600: el servicio (otro usuario, p. ej. en Docker) no podría leerlo
         os.replace(tmp, ruta)
     except BaseException:
         try: os.unlink(tmp)
