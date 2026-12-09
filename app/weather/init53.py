@@ -1,10 +1,8 @@
-"""INIT53, el modelo enviado a Kaggle (0.52746 en el leaderboard público), en la parte que hoy se puede ejecutar.
+"""INIT53 (0.52746 en el leaderboard público) con la salida ARCHIVADA de FUSION41 del 15 jul 2024, para el comparador.
 
-INIT53 = FUSION41 (ensamble neuronal) + correctores congelados (models/init53/init53_inference.py). Los checkpoints de
-FUSION41 aún no están en el repositorio: NO hay INIT53 en vivo. Lo que sí corre aquí son los correctores reales sobre la
-salida archivada de FUSION41 del 15 jul 2024 (8 horas, cada 3 h: las que evalúa Kaggle), con el GFS oficial de test.npz.
-El resultado reproduce la submission (error < 1e-7, ver tests/weather/test_init53.py) y alimenta
-/api/meteo/grid?model=init53. El pronóstico en vivo sigue con el modelo activo del registro (R13 provisional).
+INIT53 en vivo lo ejecuta weather/init53_vivo.py (motor de las 214 redes). Esto es la submission exacta: los correctores
+reales sobre la salida archivada de FUSION41 (8 horas, cada 3 h: las que evalúa Kaggle) con el GFS oficial de test.npz.
+Reproduce la submission (error < 1e-7, ver tests/weather/test_init53.py) y alimenta /api/meteo/grid?model=init53.
 """
 import hashlib
 import importlib.util
@@ -22,7 +20,7 @@ NOMBRE = 'INIT53 · modelo enviado a Kaggle'
 KAGGLE_PUBLICO = 0.52746
 FUENTE = 'GFS oficial de la competencia → FUSION41 archivada + correctores INIT53'
 AVISO = ('Modelo de Kaggle (INIT53) con el GFS oficial del 15 jul 2024: la salida archivada de FUSION41 pasa por los '
-         'correctores INIT53 en este servidor. No es un pronóstico actual: INIT53 en vivo espera los checkpoints de FUSION41.')
+         'correctores INIT53 en este servidor. Es la predicción enviada, no un pronóstico actual.')
 
 
 def horas():

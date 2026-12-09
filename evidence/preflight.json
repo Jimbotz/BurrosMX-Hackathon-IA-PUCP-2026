@@ -1,0 +1,89 @@
+{
+  "required": 214,
+  "resolved": 214,
+  "issues": {},
+  "without_prior_checkpoint_hash": [
+    "full_data01_moe_spacetime_s0",
+    "full_data01_moe_spacetime_s1",
+    "full_data01_warp_spacetime_s0",
+    "full_data01_warp_spacetime_s1",
+    "full_data03_moe_stweighted45_s0",
+    "full_data03_moe_stweighted45_s1",
+    "full_data03_warp_dual_s0",
+    "full_data03_warp_dual_s1"
+  ],
+  "extra": {
+    "full_data01_moe_spacetime_s0": {
+      "hashes": {
+        "args.json": "6aa9065fb311a056cf0ed3155121318c211479fb74f899e49435cd73632c9a5b",
+        "stats.npz": "12605b90b419c4cf10cf1d278f5b9967f70a490d73cd841e4b01cd7be4e8d6cf",
+        "model.pt": "7c0ff5afe3f44b2c9ef93512b17af9d346d7e66187bbf4cf6ba3066848c4d2ee"
+      },
+      "source": "C:\\Proyectos\\BurrosMX-ML\\train\\runs\\full_data01_moe_spacetime_s0",
+      "status": "LOCAL_FULL_MATCH; historical inference verification required"
+    },
+    "full_data01_moe_spacetime_s1": {
+      "hashes": {
+        "args.json": "4056c25bf70dd87aaf411f6edf3f861ffb306ccc6b9f1eacb7c255b94a1baebf",
+        "stats.npz": "12605b90b419c4cf10cf1d278f5b9967f70a490d73cd841e4b01cd7be4e8d6cf",
+        "model.pt": "e449f683d34fb572fa63fe7b109fe08fc66ed55c52115057553f9a63b4be3655"
+      },
+      "source": "C:\\Proyectos\\BurrosMX-ML\\train\\runs\\full_data01_moe_spacetime_s1",
+      "status": "LOCAL_FULL_MATCH; historical inference verification required"
+    },
+    "full_data01_warp_spacetime_s0": {
+      "hashes": {
+        "args.json": "46a2a78706d05aa0c21f0eeb9236467076cd3436909bc083c2a9572968a77a0a",
+        "stats.npz": "12605b90b419c4cf10cf1d278f5b9967f70a490d73cd841e4b01cd7be4e8d6cf",
+        "model.pt": "edda51fc52c447b157dee4be2717caac8d2571dc0f73dc70cfa07ab01879406e"
+      },
+      "source": "C:\\Proyectos\\BurrosMX-ML\\train\\runs\\full_data01_warp_spacetime_s0",
+      "status": "LOCAL_FULL_MATCH; historical inference verification required"
+    },
+    "full_data01_warp_spacetime_s1": {
+      "hashes": {
+        "args.json": "7c7f834182dfc2f5b9cfd105653d6792f8c662bf49e51325b428804316407feb",
+        "stats.npz": "12605b90b419c4cf10cf1d278f5b9967f70a490d73cd841e4b01cd7be4e8d6cf",
+        "model.pt": "644e8deac92cdd2350d51a7316d3fc0d1b4683c5cfbeb694073b8598e29de02e"
+      },
+      "source": "C:\\Proyectos\\BurrosMX-ML\\train\\runs\\full_data01_warp_spacetime_s1",
+      "status": "LOCAL_FULL_MATCH; historical inference verification required"
+    },
+    "full_data03_warp_dual_s0": {
+      "hashes": {
+        "args.json": "c3bfc845e796e98b4cfbe9a6e736120d7f177cb625efb22f8618137c7c4dc702",
+        "stats.npz": "12605b90b419c4cf10cf1d278f5b9967f70a490d73cd841e4b01cd7be4e8d6cf",
+        "model.pt": "a3b580f25f0fbabbfb43482a7cb065407d96ae381897c8c37dd2983dbf75e88a"
+      },
+      "source": "C:\\Proyectos\\BurrosMX-ML\\train\\runs\\full_data03_warp_dual_s0",
+      "status": "LOCAL_FULL_MATCH; historical inference verification required"
+    },
+    "full_data03_warp_dual_s1": {
+      "hashes": {
+        "args.json": "93fc01cd9479ebb28bc612894d989ed6ce77c81ae3938cef046b9fcb0684ca7a",
+        "stats.npz": "12605b90b419c4cf10cf1d278f5b9967f70a490d73cd841e4b01cd7be4e8d6cf",
+        "model.pt": "e3ab4e074bfc61425a782ae5c8c5ddd99511e33c53ef7647f10d45a72b678e25"
+      },
+      "source": "C:\\Proyectos\\BurrosMX-ML\\train\\runs\\full_data03_warp_dual_s1",
+      "status": "LOCAL_FULL_MATCH; historical inference verification required"
+    },
+    "full_data03_moe_stweighted45_s0": {
+      "hashes": {
+        "args.json": "1c8fe8b169979d122f922bf391be2c624de046816080e379371f6b12b9e08328",
+        "stats.npz": "1ee5a7fd0c46d4786518a17014a0101e4e40ad49f51166035e87bd51a703d9a8",
+        "model.pt": "2a4f8e7d1697d5e77000f26bc049044855eeadaca05dfdaf5b0e093b0322d6ca"
+      },
+      "source": "C:\\Proyectos\\BurrosMX-ML\\train\\runs\\full_data03_moe_stweighted45_s0",
+      "status": "LOCAL_FULL_MATCH; historical inference verification required"
+    },
+    "full_data03_moe_stweighted45_s1": {
+      "hashes": {
+        "args.json": "0db14cbc933daff3b665101023090f9db3fbb37d7235d7cd010a7faa74326db4",
+        "stats.npz": "1ee5a7fd0c46d4786518a17014a0101e4e40ad49f51166035e87bd51a703d9a8",
+        "model.pt": "80adaaf48073bba81aaa71ab3934eabcec5202169df1a5baea3f6ec51db11e7f"
+      },
+      "source": "C:\\Proyectos\\BurrosMX-ML\\train\\runs\\full_data03_moe_stweighted45_s1",
+      "status": "LOCAL_FULL_MATCH; historical inference verification required"
+    }
+  }
+}

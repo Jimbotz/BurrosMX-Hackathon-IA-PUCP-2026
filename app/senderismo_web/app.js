@@ -718,11 +718,11 @@ function model() {
     <section class="panel sectional-panel model-section">
       <h2>Cómo llega al sendero</h2>
       <ol><li>Descargamos el GFS de NOAA cada 2 horas vía Open-Meteo, la misma fuente del reto.</li>
-      <li>Nuestro modelo de Kaggle, INIT53 (0,52746 en el leaderboard público), es un ensamble neuronal con correctores finales. En <a href="#comparar">GFS vs. modelo</a> ves su predicción real del 15 de julio de 2024.</li>
-      <li>Mientras integramos ese ensamble completo en el servidor, el pronóstico en vivo usa una versión compacta provisional de siete redes (R13). Cada pantalla indica qué modelo responde.</li>
+      <li>El pronóstico en vivo usa nuestro modelo de Kaggle, INIT53 (0,52746 en el leaderboard público): un ensamble de 214 redes con correctores finales. En <a href="#comparar">GFS vs. modelo</a> también ves la predicción exacta que enviamos para el 15 de julio de 2024.</li>
+      <li>El modelo pronostica cada 3 horas, como lo evalúa Kaggle. Las horas intermedias se interpolan entre esas salidas.</li>
       <li>Cada punto del sendero toma su celda de 3 km a la hora en que pasarías por ahí.</li></ol>
       <details class="small-note rank-method"><summary>Qué tan confiable es</summary>
-        <p>Esta versión compacta de 7 redes aún no tiene una validación propia frente a WRF. Por eso la app muestra siempre el GFS al lado. Lluvia, rayos y ráfagas quedan fuera del modelo.</p></details>
+        <p>El score de Kaggle mide el error frente a WRF en julio de 2024, no en el clima de hoy, y las horas interpoladas no se evaluaron. Por eso la app muestra siempre el GFS al lado. Lluvia, rayos y ráfagas quedan fuera del modelo.</p></details>
       <div class="hero-actions">
         <a class="button primary" href="#ventanas">Ver qué cambia hoy ${icon('arrow')}</a>
         <a class="button secondary" href="#comparar">Comparar en el mapa</a>

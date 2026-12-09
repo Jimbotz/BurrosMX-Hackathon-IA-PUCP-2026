@@ -1,0 +1,2559 @@
+{
+  "r17_total": 135,
+  "r17_available": 135,
+  "r17_missing": [],
+  "r30": {
+    "full_r30_ssl_split_s0": [],
+    "full_r30_ssl_split_s1": []
+  },
+  "inventory": {
+    "full_data01_moe_spacetime_s0": [
+      {
+        "path": "C:\\Proyectos\\BurrosMX-ML\\train\\runs\\full_data01_moe_spacetime_s0",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      },
+      {
+        "path": "%USERPROFILE%\\OneDrive\\Documentos\\PERU\\BurrosMX-Hackathon-IA-PUCP-2026\\train\\runs\\full_data01_moe_spacetime_s0",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      }
+    ],
+    "full_data01_moe_spacetime_s1": [
+      {
+        "path": "C:\\Proyectos\\BurrosMX-ML\\train\\runs\\full_data01_moe_spacetime_s1",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      },
+      {
+        "path": "%USERPROFILE%\\OneDrive\\Documentos\\PERU\\BurrosMX-Hackathon-IA-PUCP-2026\\train\\runs\\full_data01_moe_spacetime_s1",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      }
+    ],
+    "full_data01_warp_spacetime_s0": [
+      {
+        "path": "C:\\Proyectos\\BurrosMX-ML\\train\\runs\\full_data01_warp_spacetime_s0",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      },
+      {
+        "path": "%USERPROFILE%\\OneDrive\\Documentos\\PERU\\BurrosMX-Hackathon-IA-PUCP-2026\\train\\runs\\full_data01_warp_spacetime_s0",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      }
+    ],
+    "full_data01_warp_spacetime_s1": [
+      {
+        "path": "C:\\Proyectos\\BurrosMX-ML\\train\\runs\\full_data01_warp_spacetime_s1",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      },
+      {
+        "path": "%USERPROFILE%\\OneDrive\\Documentos\\PERU\\BurrosMX-Hackathon-IA-PUCP-2026\\train\\runs\\full_data01_warp_spacetime_s1",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      }
+    ],
+    "full_data03_moe_stweighted45_s0": [
+      {
+        "path": "C:\\Proyectos\\BurrosMX-ML\\train\\runs\\full_data03_moe_stweighted45_s0",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      },
+      {
+        "path": "%USERPROFILE%\\OneDrive\\Documentos\\PERU\\BurrosMX-Hackathon-IA-PUCP-2026\\train\\runs\\full_data03_moe_stweighted45_s0",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      }
+    ],
+    "full_data03_moe_stweighted45_s1": [
+      {
+        "path": "C:\\Proyectos\\BurrosMX-ML\\train\\runs\\full_data03_moe_stweighted45_s1",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      },
+      {
+        "path": "%USERPROFILE%\\OneDrive\\Documentos\\PERU\\BurrosMX-Hackathon-IA-PUCP-2026\\train\\runs\\full_data03_moe_stweighted45_s1",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      }
+    ],
+    "full_data03_warp_dual_s0": [
+      {
+        "path": "C:\\Proyectos\\BurrosMX-ML\\train\\runs\\full_data03_warp_dual_s0",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      },
+      {
+        "path": "%USERPROFILE%\\OneDrive\\Documentos\\PERU\\BurrosMX-Hackathon-IA-PUCP-2026\\train\\runs\\full_data03_warp_dual_s0",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      }
+    ],
+    "full_data03_warp_dual_s1": [
+      {
+        "path": "C:\\Proyectos\\BurrosMX-ML\\train\\runs\\full_data03_warp_dual_s1",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      },
+      {
+        "path": "%USERPROFILE%\\OneDrive\\Documentos\\PERU\\BurrosMX-Hackathon-IA-PUCP-2026\\train\\runs\\full_data03_warp_dual_s1",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      }
+    ],
+    "full_n_boost": [
+      {
+        "path": "C:\\Proyectos\\BurrosMX-ML\\train\\runs\\full_n_boost",
+        "kind": "boost",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      },
+      {
+        "path": "%USERPROFILE%\\OneDrive\\Documentos\\PERU\\BurrosMX-Hackathon-IA-PUCP-2026\\train\\runs\\full_n_boost",
+        "kind": "boost",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      }
+    ],
+    "full_n_climwind": [
+      {
+        "path": "C:\\Proyectos\\BurrosMX-ML\\train\\runs\\full_n_climwind",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      },
+      {
+        "path": "%USERPROFILE%\\OneDrive\\Documentos\\PERU\\BurrosMX-Hackathon-IA-PUCP-2026\\pc2060_repro\\full_n_climwind",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      },
+      {
+        "path": "%USERPROFILE%\\OneDrive\\Documentos\\PERU\\BurrosMX-Hackathon-IA-PUCP-2026\\train\\runs\\full_n_climwind",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      }
+    ],
+    "full_n_convlstm": [
+      {
+        "path": "C:\\Proyectos\\BurrosMX-ML\\train\\runs\\full_n_convlstm",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      },
+      {
+        "path": "%USERPROFILE%\\OneDrive\\Documentos\\PERU\\BurrosMX-Hackathon-IA-PUCP-2026\\train\\runs\\full_n_convlstm",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      }
+    ],
+    "full_n_metric96": [
+      {
+        "path": "C:\\Proyectos\\BurrosMX-ML\\train\\runs\\full_n_metric96",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      },
+      {
+        "path": "%USERPROFILE%\\OneDrive\\Documentos\\PERU\\BurrosMX-Hackathon-IA-PUCP-2026\\train\\runs\\full_n_metric96",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      }
+    ],
+    "full_n_metric96_s1": [
+      {
+        "path": "C:\\Proyectos\\BurrosMX-ML\\train\\runs\\full_n_metric96_s1",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      },
+      {
+        "path": "%USERPROFILE%\\OneDrive\\Documentos\\PERU\\BurrosMX-Hackathon-IA-PUCP-2026\\train\\runs\\full_n_metric96_s1",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      }
+    ],
+    "full_n_recent14": [
+      {
+        "path": "C:\\Proyectos\\BurrosMX-ML\\train\\runs\\full_n_recent14",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      },
+      {
+        "path": "%USERPROFILE%\\OneDrive\\Documentos\\PERU\\BurrosMX-Hackathon-IA-PUCP-2026\\train\\runs\\full_n_recent14",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      }
+    ],
+    "full_n_ref96": [
+      {
+        "path": "C:\\Proyectos\\BurrosMX-ML\\train\\runs\\full_n_ref96",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      },
+      {
+        "path": "%USERPROFILE%\\OneDrive\\Documentos\\PERU\\BurrosMX-Hackathon-IA-PUCP-2026\\train\\runs\\full_n_ref96",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      }
+    ],
+    "full_n_ridge": [
+      {
+        "path": "C:\\Proyectos\\BurrosMX-ML\\train\\runs\\full_n_ridge",
+        "kind": "ridge",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      },
+      {
+        "path": "%USERPROFILE%\\OneDrive\\Documentos\\PERU\\BurrosMX-Hackathon-IA-PUCP-2026\\pc2060_repro\\full_n_ridge",
+        "kind": "ridge",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      },
+      {
+        "path": "%USERPROFILE%\\OneDrive\\Documentos\\PERU\\BurrosMX-Hackathon-IA-PUCP-2026\\train\\runs\\full_n_ridge",
+        "kind": "ridge",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      }
+    ],
+    "full_n_ridge_closer": [
+      {
+        "path": "C:\\Proyectos\\BurrosMX-ML\\train\\runs\\full_n_ridge_closer",
+        "kind": "ridge",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      },
+      {
+        "path": "%USERPROFILE%\\OneDrive\\Documentos\\PERU\\BurrosMX-Hackathon-IA-PUCP-2026\\pc2060_repro\\full_n_ridge_closer",
+        "kind": "ridge",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      },
+      {
+        "path": "%USERPROFILE%\\OneDrive\\Documentos\\PERU\\BurrosMX-Hackathon-IA-PUCP-2026\\train\\runs\\full_n_ridge_closer",
+        "kind": "ridge",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      }
+    ],
+    "full_n_window": [
+      {
+        "path": "C:\\Proyectos\\BurrosMX-ML\\train\\runs\\full_n_window",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      },
+      {
+        "path": "%USERPROFILE%\\OneDrive\\Documentos\\PERU\\BurrosMX-Hackathon-IA-PUCP-2026\\train\\runs\\full_n_window",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      }
+    ],
+    "full_r10_moe_aux_ms": [
+      {
+        "path": "C:\\Proyectos\\BurrosMX-ML\\train\\runs\\full_r10_moe_aux_ms",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      },
+      {
+        "path": "%USERPROFILE%\\OneDrive\\Documentos\\PERU\\BurrosMX-Hackathon-IA-PUCP-2026\\train\\runs\\full_r10_moe_aux_ms",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      }
+    ],
+    "full_r10_moe_distill": [
+      {
+        "path": "C:\\Proyectos\\BurrosMX-ML\\train\\runs\\full_r10_moe_distill",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      },
+      {
+        "path": "%USERPROFILE%\\OneDrive\\Documentos\\PERU\\BurrosMX-Hackathon-IA-PUCP-2026\\train\\runs\\full_r10_moe_distill",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      }
+    ],
+    "full_r10_moe_dstd": [
+      {
+        "path": "C:\\Proyectos\\BurrosMX-ML\\train\\runs\\full_r10_moe_dstd",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      },
+      {
+        "path": "%USERPROFILE%\\OneDrive\\Documentos\\PERU\\BurrosMX-Hackathon-IA-PUCP-2026\\train\\runs\\full_r10_moe_dstd",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      }
+    ],
+    "full_r10_moe_ms": [
+      {
+        "path": "C:\\Proyectos\\BurrosMX-ML\\train\\runs\\full_r10_moe_ms",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      },
+      {
+        "path": "%USERPROFILE%\\OneDrive\\Documentos\\PERU\\BurrosMX-Hackathon-IA-PUCP-2026\\train\\runs\\full_r10_moe_ms",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      }
+    ],
+    "full_r10_small_distill": [
+      {
+        "path": "C:\\Proyectos\\BurrosMX-ML\\train\\runs\\full_r10_small_distill",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      },
+      {
+        "path": "%USERPROFILE%\\OneDrive\\Documentos\\PERU\\BurrosMX-Hackathon-IA-PUCP-2026\\train\\runs\\full_r10_small_distill",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      }
+    ],
+    "full_r11_dilated_distill": [
+      {
+        "path": "C:\\Proyectos\\BurrosMX-ML\\train\\runs\\full_r11_dilated_distill",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      },
+      {
+        "path": "%USERPROFILE%\\OneDrive\\Documentos\\PERU\\BurrosMX-Hackathon-IA-PUCP-2026\\models\\senderismo\\full_r11_dilated_distill",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      },
+      {
+        "path": "%USERPROFILE%\\OneDrive\\Documentos\\PERU\\BurrosMX-Hackathon-IA-PUCP-2026\\train\\runs\\full_r11_dilated_distill",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      }
+    ],
+    "full_r11_moe_distill_a3": [
+      {
+        "path": "C:\\Proyectos\\BurrosMX-ML\\train\\runs\\full_r11_moe_distill_a3",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      },
+      {
+        "path": "%USERPROFILE%\\OneDrive\\Documentos\\PERU\\BurrosMX-Hackathon-IA-PUCP-2026\\train\\runs\\full_r11_moe_distill_a3",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      }
+    ],
+    "full_r11_moe_distill_a7": [
+      {
+        "path": "C:\\Proyectos\\BurrosMX-ML\\train\\runs\\full_r11_moe_distill_a7",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      },
+      {
+        "path": "%USERPROFILE%\\OneDrive\\Documentos\\PERU\\BurrosMX-Hackathon-IA-PUCP-2026\\train\\runs\\full_r11_moe_distill_a7",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      }
+    ],
+    "full_r11_moe_distill_s9": [
+      {
+        "path": "C:\\Proyectos\\BurrosMX-ML\\train\\runs\\full_r11_moe_distill_s9",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      },
+      {
+        "path": "%USERPROFILE%\\OneDrive\\Documentos\\PERU\\BurrosMX-Hackathon-IA-PUCP-2026\\train\\runs\\full_r11_moe_distill_s9",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      }
+    ],
+    "full_r11_operator_distill": [
+      {
+        "path": "C:\\Proyectos\\BurrosMX-ML\\train\\runs\\full_r11_operator_distill",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      },
+      {
+        "path": "%USERPROFILE%\\OneDrive\\Documentos\\PERU\\BurrosMX-Hackathon-IA-PUCP-2026\\models\\senderismo\\full_r11_operator_distill",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      },
+      {
+        "path": "%USERPROFILE%\\OneDrive\\Documentos\\PERU\\BurrosMX-Hackathon-IA-PUCP-2026\\train\\runs\\full_r11_operator_distill",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      }
+    ],
+    "full_r11_pyramid_distill": [
+      {
+        "path": "C:\\Proyectos\\BurrosMX-ML\\train\\runs\\full_r11_pyramid_distill",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      },
+      {
+        "path": "%USERPROFILE%\\OneDrive\\Documentos\\PERU\\BurrosMX-Hackathon-IA-PUCP-2026\\models\\senderismo\\full_r11_pyramid_distill",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      },
+      {
+        "path": "%USERPROFILE%\\OneDrive\\Documentos\\PERU\\BurrosMX-Hackathon-IA-PUCP-2026\\train\\runs\\full_r11_pyramid_distill",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      }
+    ],
+    "full_r11_warp_distill": [
+      {
+        "path": "C:\\Proyectos\\BurrosMX-ML\\train\\runs\\full_r11_warp_distill",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      },
+      {
+        "path": "%USERPROFILE%\\OneDrive\\Documentos\\PERU\\BurrosMX-Hackathon-IA-PUCP-2026\\train\\runs\\full_r11_warp_distill",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      }
+    ],
+    "full_r12_moe_born2": [
+      {
+        "path": "C:\\Proyectos\\BurrosMX-ML\\train\\runs\\full_r12_moe_born2",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      },
+      {
+        "path": "%USERPROFILE%\\OneDrive\\Documentos\\PERU\\BurrosMX-Hackathon-IA-PUCP-2026\\train\\runs\\full_r12_moe_born2",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      }
+    ],
+    "full_r12_moe_deep": [
+      {
+        "path": "C:\\Proyectos\\BurrosMX-ML\\train\\runs\\full_r12_moe_deep",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      },
+      {
+        "path": "%USERPROFILE%\\OneDrive\\Documentos\\PERU\\BurrosMX-Hackathon-IA-PUCP-2026\\train\\runs\\full_r12_moe_deep",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      }
+    ],
+    "full_r12_moe_deep_distill": [
+      {
+        "path": "C:\\Proyectos\\BurrosMX-ML\\train\\runs\\full_r12_moe_deep_distill",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      },
+      {
+        "path": "%USERPROFILE%\\OneDrive\\Documentos\\PERU\\BurrosMX-Hackathon-IA-PUCP-2026\\train\\runs\\full_r12_moe_deep_distill",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      }
+    ],
+    "full_r12_moe_distill_a1": [
+      {
+        "path": "C:\\Proyectos\\BurrosMX-ML\\train\\runs\\full_r12_moe_distill_a1",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      },
+      {
+        "path": "%USERPROFILE%\\OneDrive\\Documentos\\PERU\\BurrosMX-Hackathon-IA-PUCP-2026\\train\\runs\\full_r12_moe_distill_a1",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      }
+    ],
+    "full_r12_moe_emb": [
+      {
+        "path": "C:\\Proyectos\\BurrosMX-ML\\train\\runs\\full_r12_moe_emb",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      },
+      {
+        "path": "%USERPROFILE%\\OneDrive\\Documentos\\PERU\\BurrosMX-Hackathon-IA-PUCP-2026\\train\\runs\\full_r12_moe_emb",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      }
+    ],
+    "full_r12_moe_fis": [
+      {
+        "path": "C:\\Proyectos\\BurrosMX-ML\\train\\runs\\full_r12_moe_fis",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      },
+      {
+        "path": "%USERPROFILE%\\OneDrive\\Documentos\\PERU\\BurrosMX-Hackathon-IA-PUCP-2026\\train\\runs\\full_r12_moe_fis",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      }
+    ],
+    "full_r12_moe_fis_distill": [
+      {
+        "path": "C:\\Proyectos\\BurrosMX-ML\\train\\runs\\full_r12_moe_fis_distill",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      },
+      {
+        "path": "%USERPROFILE%\\OneDrive\\Documentos\\PERU\\BurrosMX-Hackathon-IA-PUCP-2026\\train\\runs\\full_r12_moe_fis_distill",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      }
+    ],
+    "full_r12_moe_unet": [
+      {
+        "path": "C:\\Proyectos\\BurrosMX-ML\\train\\runs\\full_r12_moe_unet",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      },
+      {
+        "path": "%USERPROFILE%\\OneDrive\\Documentos\\PERU\\BurrosMX-Hackathon-IA-PUCP-2026\\train\\runs\\full_r12_moe_unet",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      }
+    ],
+    "full_r12_moe_unet_distill": [
+      {
+        "path": "C:\\Proyectos\\BurrosMX-ML\\train\\runs\\full_r12_moe_unet_distill",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      },
+      {
+        "path": "%USERPROFILE%\\OneDrive\\Documentos\\PERU\\BurrosMX-Hackathon-IA-PUCP-2026\\models\\senderismo\\full_r12_moe_unet_distill",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      },
+      {
+        "path": "%USERPROFILE%\\OneDrive\\Documentos\\PERU\\BurrosMX-Hackathon-IA-PUCP-2026\\train\\runs\\full_r12_moe_unet_distill",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      }
+    ],
+    "full_r13_moe_unet_distill_s1": [
+      {
+        "path": "C:\\Proyectos\\BurrosMX-ML\\train\\runs\\full_r13_moe_unet_distill_s1",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      },
+      {
+        "path": "%USERPROFILE%\\OneDrive\\Documentos\\PERU\\BurrosMX-Hackathon-IA-PUCP-2026\\models\\senderismo\\full_r13_moe_unet_distill_s1",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      },
+      {
+        "path": "%USERPROFILE%\\OneDrive\\Documentos\\PERU\\BurrosMX-Hackathon-IA-PUCP-2026\\train\\runs\\full_r13_moe_unet_distill_s1",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      }
+    ],
+    "full_r13_moe_unet_distill_s2": [
+      {
+        "path": "C:\\Proyectos\\BurrosMX-ML\\train\\runs\\full_r13_moe_unet_distill_s2",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      },
+      {
+        "path": "%USERPROFILE%\\OneDrive\\Documentos\\PERU\\BurrosMX-Hackathon-IA-PUCP-2026\\models\\senderismo\\full_r13_moe_unet_distill_s2",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      },
+      {
+        "path": "%USERPROFILE%\\OneDrive\\Documentos\\PERU\\BurrosMX-Hackathon-IA-PUCP-2026\\train\\runs\\full_r13_moe_unet_distill_s2",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      }
+    ],
+    "full_r15_operator_ssl_s0": [
+      {
+        "path": "C:\\Proyectos\\BurrosMX-ML\\train\\runs\\full_r15_operator_ssl_s0",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      },
+      {
+        "path": "%USERPROFILE%\\OneDrive\\Documentos\\PERU\\BurrosMX-Hackathon-IA-PUCP-2026\\train\\runs\\full_r15_operator_ssl_s0",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      }
+    ],
+    "full_r15_operator_ssl_s1": [
+      {
+        "path": "C:\\Proyectos\\BurrosMX-ML\\train\\runs\\full_r15_operator_ssl_s1",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      },
+      {
+        "path": "%USERPROFILE%\\OneDrive\\Documentos\\PERU\\BurrosMX-Hackathon-IA-PUCP-2026\\train\\runs\\full_r15_operator_ssl_s1",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      }
+    ],
+    "full_r15_operator_wind_unet_s0": [
+      {
+        "path": "C:\\Proyectos\\BurrosMX-ML\\train\\runs\\full_r15_operator_wind_unet_s0",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      },
+      {
+        "path": "%USERPROFILE%\\OneDrive\\Documentos\\PERU\\BurrosMX-Hackathon-IA-PUCP-2026\\train\\runs\\full_r15_operator_wind_unet_s0",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      }
+    ],
+    "full_r15_operator_wind_unet_s1": [
+      {
+        "path": "C:\\Proyectos\\BurrosMX-ML\\train\\runs\\full_r15_operator_wind_unet_s1",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      },
+      {
+        "path": "%USERPROFILE%\\OneDrive\\Documentos\\PERU\\BurrosMX-Hackathon-IA-PUCP-2026\\train\\runs\\full_r15_operator_wind_unet_s1",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      }
+    ],
+    "full_r15_warp_ssl_s0": [
+      {
+        "path": "C:\\Proyectos\\BurrosMX-ML\\train\\runs\\full_r15_warp_ssl_s0",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      },
+      {
+        "path": "%USERPROFILE%\\OneDrive\\Documentos\\PERU\\BurrosMX-Hackathon-IA-PUCP-2026\\train\\runs\\full_r15_warp_ssl_s0",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      }
+    ],
+    "full_r15_warp_ssl_s1": [
+      {
+        "path": "C:\\Proyectos\\BurrosMX-ML\\train\\runs\\full_r15_warp_ssl_s1",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      },
+      {
+        "path": "%USERPROFILE%\\OneDrive\\Documentos\\PERU\\BurrosMX-Hackathon-IA-PUCP-2026\\train\\runs\\full_r15_warp_ssl_s1",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      }
+    ],
+    "full_r16_moe_oof_wind_s0": [
+      {
+        "path": "C:\\Proyectos\\BurrosMX-ML\\train\\runs\\full_r16_moe_oof_wind_s0",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      },
+      {
+        "path": "%USERPROFILE%\\OneDrive\\Documentos\\PERU\\BurrosMX-Hackathon-IA-PUCP-2026\\train\\runs\\full_r16_moe_oof_wind_s0",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      }
+    ],
+    "full_r16_moe_oof_wind_s1": [
+      {
+        "path": "C:\\Proyectos\\BurrosMX-ML\\train\\runs\\full_r16_moe_oof_wind_s1",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      },
+      {
+        "path": "%USERPROFILE%\\OneDrive\\Documentos\\PERU\\BurrosMX-Hackathon-IA-PUCP-2026\\train\\runs\\full_r16_moe_oof_wind_s1",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      }
+    ],
+    "full_r17_robust_moe_wind_speed_s0": [
+      {
+        "path": "C:\\Proyectos\\BurrosMX-ML\\train\\runs\\full_r17_robust_moe_wind_speed_s0",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      },
+      {
+        "path": "%USERPROFILE%\\OneDrive\\Documentos\\PERU\\BurrosMX-Hackathon-IA-PUCP-2026\\train\\runs\\full_r17_robust_moe_wind_speed_s0",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      }
+    ],
+    "full_r17_robust_moe_wind_speed_s1": [
+      {
+        "path": "C:\\Proyectos\\BurrosMX-ML\\train\\runs\\full_r17_robust_moe_wind_speed_s1",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      },
+      {
+        "path": "%USERPROFILE%\\OneDrive\\Documentos\\PERU\\BurrosMX-Hackathon-IA-PUCP-2026\\train\\runs\\full_r17_robust_moe_wind_speed_s1",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      }
+    ],
+    "full_r17_robust_moe_wind_unet_recent_s0": [
+      {
+        "path": "C:\\Proyectos\\BurrosMX-ML\\train\\runs\\full_r17_robust_moe_wind_unet_recent_s0",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      },
+      {
+        "path": "%USERPROFILE%\\OneDrive\\Documentos\\PERU\\BurrosMX-Hackathon-IA-PUCP-2026\\train\\runs\\full_r17_robust_moe_wind_unet_recent_s0",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      }
+    ],
+    "full_r17_robust_moe_wind_unet_recent_s1": [
+      {
+        "path": "C:\\Proyectos\\BurrosMX-ML\\train\\runs\\full_r17_robust_moe_wind_unet_recent_s1",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      },
+      {
+        "path": "%USERPROFILE%\\OneDrive\\Documentos\\PERU\\BurrosMX-Hackathon-IA-PUCP-2026\\train\\runs\\full_r17_robust_moe_wind_unet_recent_s1",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      }
+    ],
+    "full_r17_robust_warp_wind_speed_s0": [
+      {
+        "path": "C:\\Proyectos\\BurrosMX-ML\\train\\runs\\full_r17_robust_warp_wind_speed_s0",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      },
+      {
+        "path": "%USERPROFILE%\\OneDrive\\Documentos\\PERU\\BurrosMX-Hackathon-IA-PUCP-2026\\train\\runs\\full_r17_robust_warp_wind_speed_s0",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      }
+    ],
+    "full_r17_robust_warp_wind_speed_s1": [
+      {
+        "path": "C:\\Proyectos\\BurrosMX-ML\\train\\runs\\full_r17_robust_warp_wind_speed_s1",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      },
+      {
+        "path": "%USERPROFILE%\\OneDrive\\Documentos\\PERU\\BurrosMX-Hackathon-IA-PUCP-2026\\train\\runs\\full_r17_robust_warp_wind_speed_s1",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      }
+    ],
+    "full_r2_boost14": [
+      {
+        "path": "C:\\Proyectos\\BurrosMX-ML\\train\\runs\\full_r2_boost14",
+        "kind": "boost",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      },
+      {
+        "path": "%USERPROFILE%\\OneDrive\\Documentos\\PERU\\BurrosMX-Hackathon-IA-PUCP-2026\\train\\runs\\full_r2_boost14",
+        "kind": "boost",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      }
+    ],
+    "full_r2_boost60": [
+      {
+        "path": "C:\\Proyectos\\BurrosMX-ML\\train\\runs\\full_r2_boost60",
+        "kind": "boost",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      },
+      {
+        "path": "%USERPROFILE%\\OneDrive\\Documentos\\PERU\\BurrosMX-Hackathon-IA-PUCP-2026\\train\\runs\\full_r2_boost60",
+        "kind": "boost",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      }
+    ],
+    "full_r2_conv14": [
+      {
+        "path": "C:\\Proyectos\\BurrosMX-ML\\train\\runs\\full_r2_conv14",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      },
+      {
+        "path": "%USERPROFILE%\\OneDrive\\Documentos\\PERU\\BurrosMX-Hackathon-IA-PUCP-2026\\train\\runs\\full_r2_conv14",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      }
+    ],
+    "full_r2_conv96": [
+      {
+        "path": "C:\\Proyectos\\BurrosMX-ML\\train\\runs\\full_r2_conv96",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      },
+      {
+        "path": "%USERPROFILE%\\OneDrive\\Documentos\\PERU\\BurrosMX-Hackathon-IA-PUCP-2026\\train\\runs\\full_r2_conv96",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      }
+    ],
+    "full_r2_convx": [
+      {
+        "path": "C:\\Proyectos\\BurrosMX-ML\\train\\runs\\full_r2_convx",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      },
+      {
+        "path": "%USERPROFILE%\\OneDrive\\Documentos\\PERU\\BurrosMX-Hackathon-IA-PUCP-2026\\train\\runs\\full_r2_convx",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      }
+    ],
+    "full_r2_recent_s2": [
+      {
+        "path": "C:\\Proyectos\\BurrosMX-ML\\train\\runs\\full_r2_recent_s2",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      },
+      {
+        "path": "%USERPROFILE%\\OneDrive\\Documentos\\PERU\\BurrosMX-Hackathon-IA-PUCP-2026\\train\\runs\\full_r2_recent_s2",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      }
+    ],
+    "full_r2_recentrep": [
+      {
+        "path": "C:\\Proyectos\\BurrosMX-ML\\train\\runs\\full_r2_recentrep",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      },
+      {
+        "path": "%USERPROFILE%\\OneDrive\\Documentos\\PERU\\BurrosMX-Hackathon-IA-PUCP-2026\\train\\runs\\full_r2_recentrep",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      }
+    ],
+    "full_r2_ref14": [
+      {
+        "path": "C:\\Proyectos\\BurrosMX-ML\\train\\runs\\full_r2_ref14",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      },
+      {
+        "path": "%USERPROFILE%\\OneDrive\\Documentos\\PERU\\BurrosMX-Hackathon-IA-PUCP-2026\\train\\runs\\full_r2_ref14",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      }
+    ],
+    "full_r2_ref24": [
+      {
+        "path": "C:\\Proyectos\\BurrosMX-ML\\train\\runs\\full_r2_ref24",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      },
+      {
+        "path": "%USERPROFILE%\\OneDrive\\Documentos\\PERU\\BurrosMX-Hackathon-IA-PUCP-2026\\train\\runs\\full_r2_ref24",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      }
+    ],
+    "full_r2_ref60": [
+      {
+        "path": "C:\\Proyectos\\BurrosMX-ML\\train\\runs\\full_r2_ref60",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      },
+      {
+        "path": "%USERPROFILE%\\OneDrive\\Documentos\\PERU\\BurrosMX-Hackathon-IA-PUCP-2026\\train\\runs\\full_r2_ref60",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      }
+    ],
+    "full_r2_refdrop": [
+      {
+        "path": "C:\\Proyectos\\BurrosMX-ML\\train\\runs\\full_r2_refdrop",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      },
+      {
+        "path": "%USERPROFILE%\\OneDrive\\Documentos\\PERU\\BurrosMX-Hackathon-IA-PUCP-2026\\train\\runs\\full_r2_refdrop",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      }
+    ],
+    "full_r2_refinit": [
+      {
+        "path": "C:\\Proyectos\\BurrosMX-ML\\train\\runs\\full_r2_refinit",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      },
+      {
+        "path": "%USERPROFILE%\\OneDrive\\Documentos\\PERU\\BurrosMX-Hackathon-IA-PUCP-2026\\train\\runs\\full_r2_refinit",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      }
+    ],
+    "full_r2_reflong": [
+      {
+        "path": "C:\\Proyectos\\BurrosMX-ML\\train\\runs\\full_r2_reflong",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      },
+      {
+        "path": "%USERPROFILE%\\OneDrive\\Documentos\\PERU\\BurrosMX-Hackathon-IA-PUCP-2026\\train\\runs\\full_r2_reflong",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      }
+    ],
+    "full_r2_refwind": [
+      {
+        "path": "C:\\Proyectos\\BurrosMX-ML\\train\\runs\\full_r2_refwind",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      },
+      {
+        "path": "%USERPROFILE%\\OneDrive\\Documentos\\PERU\\BurrosMX-Hackathon-IA-PUCP-2026\\train\\runs\\full_r2_refwind",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      }
+    ],
+    "full_r2_window14": [
+      {
+        "path": "C:\\Proyectos\\BurrosMX-ML\\train\\runs\\full_r2_window14",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      },
+      {
+        "path": "%USERPROFILE%\\OneDrive\\Documentos\\PERU\\BurrosMX-Hackathon-IA-PUCP-2026\\train\\runs\\full_r2_window14",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      }
+    ],
+    "full_r30_ssl_split_s0": [],
+    "full_r30_ssl_split_s1": [],
+    "full_r3_boost_more": [
+      {
+        "path": "C:\\Proyectos\\BurrosMX-ML\\train\\runs\\full_r3_boost_more",
+        "kind": "boost",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      },
+      {
+        "path": "%USERPROFILE%\\OneDrive\\Documentos\\PERU\\BurrosMX-Hackathon-IA-PUCP-2026\\train\\runs\\full_r3_boost_more",
+        "kind": "boost",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      }
+    ],
+    "full_r3_causal": [
+      {
+        "path": "C:\\Proyectos\\BurrosMX-ML\\train\\runs\\full_r3_causal",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      },
+      {
+        "path": "%USERPROFILE%\\OneDrive\\Documentos\\PERU\\BurrosMX-Hackathon-IA-PUCP-2026\\train\\runs\\full_r3_causal",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      }
+    ],
+    "full_r3_causal_wind": [
+      {
+        "path": "C:\\Proyectos\\BurrosMX-ML\\train\\runs\\full_r3_causal_wind",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      },
+      {
+        "path": "%USERPROFILE%\\OneDrive\\Documentos\\PERU\\BurrosMX-Hackathon-IA-PUCP-2026\\train\\runs\\full_r3_causal_wind",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      }
+    ],
+    "full_r3_causal_x": [
+      {
+        "path": "C:\\Proyectos\\BurrosMX-ML\\train\\runs\\full_r3_causal_x",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      },
+      {
+        "path": "%USERPROFILE%\\OneDrive\\Documentos\\PERU\\BurrosMX-Hackathon-IA-PUCP-2026\\train\\runs\\full_r3_causal_x",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      }
+    ],
+    "full_r3_conv14_s4": [
+      {
+        "path": "C:\\Proyectos\\BurrosMX-ML\\train\\runs\\full_r3_conv14_s4",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      },
+      {
+        "path": "%USERPROFILE%\\OneDrive\\Documentos\\PERU\\BurrosMX-Hackathon-IA-PUCP-2026\\train\\runs\\full_r3_conv14_s4",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      }
+    ],
+    "full_r3_conv_init": [
+      {
+        "path": "C:\\Proyectos\\BurrosMX-ML\\train\\runs\\full_r3_conv_init",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      },
+      {
+        "path": "%USERPROFILE%\\OneDrive\\Documentos\\PERU\\BurrosMX-Hackathon-IA-PUCP-2026\\train\\runs\\full_r3_conv_init",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      }
+    ],
+    "full_r3_convx_s3": [
+      {
+        "path": "C:\\Proyectos\\BurrosMX-ML\\train\\runs\\full_r3_convx_s3",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      },
+      {
+        "path": "%USERPROFILE%\\OneDrive\\Documentos\\PERU\\BurrosMX-Hackathon-IA-PUCP-2026\\train\\runs\\full_r3_convx_s3",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      }
+    ],
+    "full_r3_convx_wind": [
+      {
+        "path": "C:\\Proyectos\\BurrosMX-ML\\train\\runs\\full_r3_convx_wind",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      },
+      {
+        "path": "%USERPROFILE%\\OneDrive\\Documentos\\PERU\\BurrosMX-Hackathon-IA-PUCP-2026\\train\\runs\\full_r3_convx_wind",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      }
+    ],
+    "full_r3_dew_base": [
+      {
+        "path": "C:\\Proyectos\\BurrosMX-ML\\train\\runs\\full_r3_dew_base",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      },
+      {
+        "path": "%USERPROFILE%\\OneDrive\\Documentos\\PERU\\BurrosMX-Hackathon-IA-PUCP-2026\\train\\runs\\full_r3_dew_base",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      }
+    ],
+    "full_r3_dew_conv": [
+      {
+        "path": "C:\\Proyectos\\BurrosMX-ML\\train\\runs\\full_r3_dew_conv",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      },
+      {
+        "path": "%USERPROFILE%\\OneDrive\\Documentos\\PERU\\BurrosMX-Hackathon-IA-PUCP-2026\\train\\runs\\full_r3_dew_conv",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      }
+    ],
+    "full_r3_dew_init": [
+      {
+        "path": "C:\\Proyectos\\BurrosMX-ML\\train\\runs\\full_r3_dew_init",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      },
+      {
+        "path": "%USERPROFILE%\\OneDrive\\Documentos\\PERU\\BurrosMX-Hackathon-IA-PUCP-2026\\train\\runs\\full_r3_dew_init",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      }
+    ],
+    "full_r3_dew_wind": [
+      {
+        "path": "C:\\Proyectos\\BurrosMX-ML\\train\\runs\\full_r3_dew_wind",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      },
+      {
+        "path": "%USERPROFILE%\\OneDrive\\Documentos\\PERU\\BurrosMX-Hackathon-IA-PUCP-2026\\train\\runs\\full_r3_dew_wind",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      }
+    ],
+    "full_r3_init_b32": [
+      {
+        "path": "C:\\Proyectos\\BurrosMX-ML\\train\\runs\\full_r3_init_b32",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      },
+      {
+        "path": "%USERPROFILE%\\OneDrive\\Documentos\\PERU\\BurrosMX-Hackathon-IA-PUCP-2026\\train\\runs\\full_r3_init_b32",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      }
+    ],
+    "full_r3_init_s3": [
+      {
+        "path": "C:\\Proyectos\\BurrosMX-ML\\train\\runs\\full_r3_init_s3",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      },
+      {
+        "path": "%USERPROFILE%\\OneDrive\\Documentos\\PERU\\BurrosMX-Hackathon-IA-PUCP-2026\\train\\runs\\full_r3_init_s3",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      }
+    ],
+    "full_r3_init_weights": [
+      {
+        "path": "C:\\Proyectos\\BurrosMX-ML\\train\\runs\\full_r3_init_weights",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      },
+      {
+        "path": "%USERPROFILE%\\OneDrive\\Documentos\\PERU\\BurrosMX-Hackathon-IA-PUCP-2026\\train\\runs\\full_r3_init_weights",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      }
+    ],
+    "full_r3_phys14": [
+      {
+        "path": "C:\\Proyectos\\BurrosMX-ML\\train\\runs\\full_r3_phys14",
+        "kind": "boost",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      },
+      {
+        "path": "%USERPROFILE%\\OneDrive\\Documentos\\PERU\\BurrosMX-Hackathon-IA-PUCP-2026\\train\\runs\\full_r3_phys14",
+        "kind": "boost",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      }
+    ],
+    "full_r3_phys30": [
+      {
+        "path": "C:\\Proyectos\\BurrosMX-ML\\train\\runs\\full_r3_phys30",
+        "kind": "boost",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      },
+      {
+        "path": "%USERPROFILE%\\OneDrive\\Documentos\\PERU\\BurrosMX-Hackathon-IA-PUCP-2026\\train\\runs\\full_r3_phys30",
+        "kind": "boost",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      }
+    ],
+    "full_r3_phys_deep": [
+      {
+        "path": "C:\\Proyectos\\BurrosMX-ML\\train\\runs\\full_r3_phys_deep",
+        "kind": "boost",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      },
+      {
+        "path": "%USERPROFILE%\\OneDrive\\Documentos\\PERU\\BurrosMX-Hackathon-IA-PUCP-2026\\train\\runs\\full_r3_phys_deep",
+        "kind": "boost",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      }
+    ],
+    "full_r3_phys_smooth": [
+      {
+        "path": "C:\\Proyectos\\BurrosMX-ML\\train\\runs\\full_r3_phys_smooth",
+        "kind": "boost",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      },
+      {
+        "path": "%USERPROFILE%\\OneDrive\\Documentos\\PERU\\BurrosMX-Hackathon-IA-PUCP-2026\\train\\runs\\full_r3_phys_smooth",
+        "kind": "boost",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      }
+    ],
+    "full_r3_ridge_strong": [
+      {
+        "path": "C:\\Proyectos\\BurrosMX-ML\\train\\runs\\full_r3_ridge_strong",
+        "kind": "ridge",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      },
+      {
+        "path": "%USERPROFILE%\\OneDrive\\Documentos\\PERU\\BurrosMX-Hackathon-IA-PUCP-2026\\train\\runs\\full_r3_ridge_strong",
+        "kind": "ridge",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      }
+    ],
+    "full_r3_suave": [
+      {
+        "path": "C:\\Proyectos\\BurrosMX-ML\\train\\runs\\full_r3_suave",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      },
+      {
+        "path": "%USERPROFILE%\\OneDrive\\Documentos\\PERU\\BurrosMX-Hackathon-IA-PUCP-2026\\train\\runs\\full_r3_suave",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      }
+    ],
+    "full_r3_wide128": [
+      {
+        "path": "C:\\Proyectos\\BurrosMX-ML\\train\\runs\\full_r3_wide128",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      },
+      {
+        "path": "%USERPROFILE%\\OneDrive\\Documentos\\PERU\\BurrosMX-Hackathon-IA-PUCP-2026\\train\\runs\\full_r3_wide128",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      }
+    ],
+    "full_r3_wide128_ref": [
+      {
+        "path": "C:\\Proyectos\\BurrosMX-ML\\train\\runs\\full_r3_wide128_ref",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      },
+      {
+        "path": "%USERPROFILE%\\OneDrive\\Documentos\\PERU\\BurrosMX-Hackathon-IA-PUCP-2026\\train\\runs\\full_r3_wide128_ref",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      }
+    ],
+    "full_r3_wind_b32": [
+      {
+        "path": "C:\\Proyectos\\BurrosMX-ML\\train\\runs\\full_r3_wind_b32",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      },
+      {
+        "path": "%USERPROFILE%\\OneDrive\\Documentos\\PERU\\BurrosMX-Hackathon-IA-PUCP-2026\\train\\runs\\full_r3_wind_b32",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      }
+    ],
+    "full_r3_wind_bias14": [
+      {
+        "path": "C:\\Proyectos\\BurrosMX-ML\\train\\runs\\full_r3_wind_bias14",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      },
+      {
+        "path": "%USERPROFILE%\\OneDrive\\Documentos\\PERU\\BurrosMX-Hackathon-IA-PUCP-2026\\train\\runs\\full_r3_wind_bias14",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      }
+    ],
+    "full_r3_wind_bias7": [
+      {
+        "path": "C:\\Proyectos\\BurrosMX-ML\\train\\runs\\full_r3_wind_bias7",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      },
+      {
+        "path": "%USERPROFILE%\\OneDrive\\Documentos\\PERU\\BurrosMX-Hackathon-IA-PUCP-2026\\train\\runs\\full_r3_wind_bias7",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      }
+    ],
+    "full_r3_wind_init": [
+      {
+        "path": "C:\\Proyectos\\BurrosMX-ML\\train\\runs\\full_r3_wind_init",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      },
+      {
+        "path": "%USERPROFILE%\\OneDrive\\Documentos\\PERU\\BurrosMX-Hackathon-IA-PUCP-2026\\train\\runs\\full_r3_wind_init",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      }
+    ],
+    "full_r3_wind_past": [
+      {
+        "path": "C:\\Proyectos\\BurrosMX-ML\\train\\runs\\full_r3_wind_past",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      },
+      {
+        "path": "%USERPROFILE%\\OneDrive\\Documentos\\PERU\\BurrosMX-Hackathon-IA-PUCP-2026\\train\\runs\\full_r3_wind_past",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      }
+    ],
+    "full_r3_wind_s3": [
+      {
+        "path": "C:\\Proyectos\\BurrosMX-ML\\train\\runs\\full_r3_wind_s3",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      },
+      {
+        "path": "%USERPROFILE%\\OneDrive\\Documentos\\PERU\\BurrosMX-Hackathon-IA-PUCP-2026\\train\\runs\\full_r3_wind_s3",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      }
+    ],
+    "full_r3_wind_wd": [
+      {
+        "path": "C:\\Proyectos\\BurrosMX-ML\\train\\runs\\full_r3_wind_wd",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      },
+      {
+        "path": "%USERPROFILE%\\OneDrive\\Documentos\\PERU\\BurrosMX-Hackathon-IA-PUCP-2026\\train\\runs\\full_r3_wind_wd",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      }
+    ],
+    "full_r3_wind_weights": [
+      {
+        "path": "C:\\Proyectos\\BurrosMX-ML\\train\\runs\\full_r3_wind_weights",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      },
+      {
+        "path": "%USERPROFILE%\\OneDrive\\Documentos\\PERU\\BurrosMX-Hackathon-IA-PUCP-2026\\train\\runs\\full_r3_wind_weights",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      }
+    ],
+    "full_r4_fno32": [
+      {
+        "path": "C:\\Proyectos\\BurrosMX-ML\\train\\runs\\full_r4_fno32",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      },
+      {
+        "path": "%USERPROFILE%\\OneDrive\\Documentos\\PERU\\BurrosMX-Hackathon-IA-PUCP-2026\\train\\runs\\full_r4_fno32",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      }
+    ],
+    "full_r4_fno48": [
+      {
+        "path": "C:\\Proyectos\\BurrosMX-ML\\train\\runs\\full_r4_fno48",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      },
+      {
+        "path": "%USERPROFILE%\\OneDrive\\Documentos\\PERU\\BurrosMX-Hackathon-IA-PUCP-2026\\train\\runs\\full_r4_fno48",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      }
+    ],
+    "full_r4_fno_bias30": [
+      {
+        "path": "C:\\Proyectos\\BurrosMX-ML\\train\\runs\\full_r4_fno_bias30",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      },
+      {
+        "path": "%USERPROFILE%\\OneDrive\\Documentos\\PERU\\BurrosMX-Hackathon-IA-PUCP-2026\\train\\runs\\full_r4_fno_bias30",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      }
+    ],
+    "full_r4_fno_hours": [
+      {
+        "path": "C:\\Proyectos\\BurrosMX-ML\\train\\runs\\full_r4_fno_hours",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      },
+      {
+        "path": "%USERPROFILE%\\OneDrive\\Documentos\\PERU\\BurrosMX-Hackathon-IA-PUCP-2026\\train\\runs\\full_r4_fno_hours",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      }
+    ],
+    "full_r4_fno_s5": [
+      {
+        "path": "C:\\Proyectos\\BurrosMX-ML\\train\\runs\\full_r4_fno_s5",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      },
+      {
+        "path": "%USERPROFILE%\\OneDrive\\Documentos\\PERU\\BurrosMX-Hackathon-IA-PUCP-2026\\train\\runs\\full_r4_fno_s5",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      }
+    ],
+    "full_r4_graph32": [
+      {
+        "path": "C:\\Proyectos\\BurrosMX-ML\\train\\runs\\full_r4_graph32",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      },
+      {
+        "path": "%USERPROFILE%\\OneDrive\\Documentos\\PERU\\BurrosMX-Hackathon-IA-PUCP-2026\\train\\runs\\full_r4_graph32",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      }
+    ],
+    "full_r4_graph48": [
+      {
+        "path": "C:\\Proyectos\\BurrosMX-ML\\train\\runs\\full_r4_graph48",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      },
+      {
+        "path": "%USERPROFILE%\\OneDrive\\Documentos\\PERU\\BurrosMX-Hackathon-IA-PUCP-2026\\train\\runs\\full_r4_graph48",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      }
+    ],
+    "full_r4_graph_hours": [
+      {
+        "path": "C:\\Proyectos\\BurrosMX-ML\\train\\runs\\full_r4_graph_hours",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      },
+      {
+        "path": "%USERPROFILE%\\OneDrive\\Documentos\\PERU\\BurrosMX-Hackathon-IA-PUCP-2026\\train\\runs\\full_r4_graph_hours",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      }
+    ],
+    "full_r4_graph_s5": [
+      {
+        "path": "C:\\Proyectos\\BurrosMX-ML\\train\\runs\\full_r4_graph_s5",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      },
+      {
+        "path": "%USERPROFILE%\\OneDrive\\Documentos\\PERU\\BurrosMX-Hackathon-IA-PUCP-2026\\train\\runs\\full_r4_graph_s5",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      }
+    ],
+    "full_r4_hybrid32": [
+      {
+        "path": "C:\\Proyectos\\BurrosMX-ML\\train\\runs\\full_r4_hybrid32",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      },
+      {
+        "path": "%USERPROFILE%\\OneDrive\\Documentos\\PERU\\BurrosMX-Hackathon-IA-PUCP-2026\\train\\runs\\full_r4_hybrid32",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      }
+    ],
+    "full_r4_hybrid48": [
+      {
+        "path": "C:\\Proyectos\\BurrosMX-ML\\train\\runs\\full_r4_hybrid48",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      },
+      {
+        "path": "%USERPROFILE%\\OneDrive\\Documentos\\PERU\\BurrosMX-Hackathon-IA-PUCP-2026\\train\\runs\\full_r4_hybrid48",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      }
+    ],
+    "full_r4_hybrid_recur": [
+      {
+        "path": "C:\\Proyectos\\BurrosMX-ML\\train\\runs\\full_r4_hybrid_recur",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      },
+      {
+        "path": "%USERPROFILE%\\OneDrive\\Documentos\\PERU\\BurrosMX-Hackathon-IA-PUCP-2026\\train\\runs\\full_r4_hybrid_recur",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      }
+    ],
+    "full_r6_day": [
+      {
+        "path": "C:\\Proyectos\\BurrosMX-ML\\train\\runs\\full_r6_day",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      },
+      {
+        "path": "%USERPROFILE%\\OneDrive\\Documentos\\PERU\\BurrosMX-Hackathon-IA-PUCP-2026\\train\\runs\\full_r6_day",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      }
+    ],
+    "full_r6_day64": [
+      {
+        "path": "C:\\Proyectos\\BurrosMX-ML\\train\\runs\\full_r6_day64",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      },
+      {
+        "path": "%USERPROFILE%\\OneDrive\\Documentos\\PERU\\BurrosMX-Hackathon-IA-PUCP-2026\\pc2060_repro\\full_r6_day64",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      },
+      {
+        "path": "%USERPROFILE%\\OneDrive\\Documentos\\PERU\\BurrosMX-Hackathon-IA-PUCP-2026\\train\\runs\\full_r6_day64",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      }
+    ],
+    "full_r6_day_wind": [
+      {
+        "path": "C:\\Proyectos\\BurrosMX-ML\\train\\runs\\full_r6_day_wind",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      },
+      {
+        "path": "%USERPROFILE%\\OneDrive\\Documentos\\PERU\\BurrosMX-Hackathon-IA-PUCP-2026\\train\\runs\\full_r6_day_wind",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      }
+    ],
+    "full_r6_dilated": [
+      {
+        "path": "C:\\Proyectos\\BurrosMX-ML\\train\\runs\\full_r6_dilated",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      },
+      {
+        "path": "%USERPROFILE%\\OneDrive\\Documentos\\PERU\\BurrosMX-Hackathon-IA-PUCP-2026\\pc2060_repro\\full_r6_dilated",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      },
+      {
+        "path": "%USERPROFILE%\\OneDrive\\Documentos\\PERU\\BurrosMX-Hackathon-IA-PUCP-2026\\train\\runs\\full_r6_dilated",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      }
+    ],
+    "full_r6_dilated_day": [
+      {
+        "path": "C:\\Proyectos\\BurrosMX-ML\\train\\runs\\full_r6_dilated_day",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      },
+      {
+        "path": "%USERPROFILE%\\OneDrive\\Documentos\\PERU\\BurrosMX-Hackathon-IA-PUCP-2026\\train\\runs\\full_r6_dilated_day",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      }
+    ],
+    "full_r6_moe": [
+      {
+        "path": "C:\\Proyectos\\BurrosMX-ML\\train\\runs\\full_r6_moe",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      },
+      {
+        "path": "%USERPROFILE%\\OneDrive\\Documentos\\PERU\\BurrosMX-Hackathon-IA-PUCP-2026\\train\\runs\\full_r6_moe",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      }
+    ],
+    "full_r6_moe_day": [
+      {
+        "path": "C:\\Proyectos\\BurrosMX-ML\\train\\runs\\full_r6_moe_day",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      },
+      {
+        "path": "%USERPROFILE%\\OneDrive\\Documentos\\PERU\\BurrosMX-Hackathon-IA-PUCP-2026\\pc2060_repro\\full_r6_moe_day",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      },
+      {
+        "path": "%USERPROFILE%\\OneDrive\\Documentos\\PERU\\BurrosMX-Hackathon-IA-PUCP-2026\\train\\runs\\full_r6_moe_day",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      }
+    ],
+    "full_r6_moe_s9": [
+      {
+        "path": "C:\\Proyectos\\BurrosMX-ML\\train\\runs\\full_r6_moe_s9",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      },
+      {
+        "path": "%USERPROFILE%\\OneDrive\\Documentos\\PERU\\BurrosMX-Hackathon-IA-PUCP-2026\\train\\runs\\full_r6_moe_s9",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      }
+    ],
+    "full_r6_operator32": [
+      {
+        "path": "C:\\Proyectos\\BurrosMX-ML\\train\\runs\\full_r6_operator32",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      },
+      {
+        "path": "%USERPROFILE%\\OneDrive\\Documentos\\PERU\\BurrosMX-Hackathon-IA-PUCP-2026\\train\\runs\\full_r6_operator32",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      }
+    ],
+    "full_r6_operator64": [
+      {
+        "path": "C:\\Proyectos\\BurrosMX-ML\\train\\runs\\full_r6_operator64",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      },
+      {
+        "path": "%USERPROFILE%\\OneDrive\\Documentos\\PERU\\BurrosMX-Hackathon-IA-PUCP-2026\\pc2060_repro\\full_r6_operator64",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      },
+      {
+        "path": "%USERPROFILE%\\OneDrive\\Documentos\\PERU\\BurrosMX-Hackathon-IA-PUCP-2026\\train\\runs\\full_r6_operator64",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      }
+    ],
+    "full_r6_operator_day": [
+      {
+        "path": "C:\\Proyectos\\BurrosMX-ML\\train\\runs\\full_r6_operator_day",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      },
+      {
+        "path": "%USERPROFILE%\\OneDrive\\Documentos\\PERU\\BurrosMX-Hackathon-IA-PUCP-2026\\train\\runs\\full_r6_operator_day",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      }
+    ],
+    "full_r6_operator_long": [
+      {
+        "path": "C:\\Proyectos\\BurrosMX-ML\\train\\runs\\full_r6_operator_long",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      },
+      {
+        "path": "%USERPROFILE%\\OneDrive\\Documentos\\PERU\\BurrosMX-Hackathon-IA-PUCP-2026\\pc2060_repro\\full_r6_operator_long",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      },
+      {
+        "path": "%USERPROFILE%\\OneDrive\\Documentos\\PERU\\BurrosMX-Hackathon-IA-PUCP-2026\\train\\runs\\full_r6_operator_long",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      }
+    ],
+    "full_r6_pyramid": [
+      {
+        "path": "C:\\Proyectos\\BurrosMX-ML\\train\\runs\\full_r6_pyramid",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      },
+      {
+        "path": "%USERPROFILE%\\OneDrive\\Documentos\\PERU\\BurrosMX-Hackathon-IA-PUCP-2026\\train\\runs\\full_r6_pyramid",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      }
+    ],
+    "full_r6_pyramid_day": [
+      {
+        "path": "C:\\Proyectos\\BurrosMX-ML\\train\\runs\\full_r6_pyramid_day",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      },
+      {
+        "path": "%USERPROFILE%\\OneDrive\\Documentos\\PERU\\BurrosMX-Hackathon-IA-PUCP-2026\\pc2060_repro\\full_r6_pyramid_day",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      },
+      {
+        "path": "%USERPROFILE%\\OneDrive\\Documentos\\PERU\\BurrosMX-Hackathon-IA-PUCP-2026\\train\\runs\\full_r6_pyramid_day",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      }
+    ],
+    "full_r6_pyramid_s9": [
+      {
+        "path": "C:\\Proyectos\\BurrosMX-ML\\train\\runs\\full_r6_pyramid_s9",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      },
+      {
+        "path": "%USERPROFILE%\\OneDrive\\Documentos\\PERU\\BurrosMX-Hackathon-IA-PUCP-2026\\pc2060_repro\\full_r6_pyramid_s9",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      },
+      {
+        "path": "%USERPROFILE%\\OneDrive\\Documentos\\PERU\\BurrosMX-Hackathon-IA-PUCP-2026\\train\\runs\\full_r6_pyramid_s9",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      }
+    ],
+    "full_r6_warp": [
+      {
+        "path": "C:\\Proyectos\\BurrosMX-ML\\train\\runs\\full_r6_warp",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      },
+      {
+        "path": "%USERPROFILE%\\OneDrive\\Documentos\\PERU\\BurrosMX-Hackathon-IA-PUCP-2026\\pc2060_repro\\full_r6_warp",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      },
+      {
+        "path": "%USERPROFILE%\\OneDrive\\Documentos\\PERU\\BurrosMX-Hackathon-IA-PUCP-2026\\train\\runs\\full_r6_warp",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      }
+    ],
+    "full_r6_warp_day": [
+      {
+        "path": "C:\\Proyectos\\BurrosMX-ML\\train\\runs\\full_r6_warp_day",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      },
+      {
+        "path": "%USERPROFILE%\\OneDrive\\Documentos\\PERU\\BurrosMX-Hackathon-IA-PUCP-2026\\train\\runs\\full_r6_warp_day",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      }
+    ],
+    "full_r6_warp_s9": [
+      {
+        "path": "C:\\Proyectos\\BurrosMX-ML\\train\\runs\\full_r6_warp_s9",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      },
+      {
+        "path": "%USERPROFILE%\\OneDrive\\Documentos\\PERU\\BurrosMX-Hackathon-IA-PUCP-2026\\pc2060_repro\\full_r6_warp_s9",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      },
+      {
+        "path": "%USERPROFILE%\\OneDrive\\Documentos\\PERU\\BurrosMX-Hackathon-IA-PUCP-2026\\train\\runs\\full_r6_warp_s9",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      }
+    ],
+    "full_r8_moe_oro": [
+      {
+        "path": "C:\\Proyectos\\BurrosMX-ML\\train\\runs\\full_r8_moe_oro",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      },
+      {
+        "path": "%USERPROFILE%\\OneDrive\\Documentos\\PERU\\BurrosMX-Hackathon-IA-PUCP-2026\\train\\runs\\full_r8_moe_oro",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      }
+    ],
+    "full_r8_moe_oro_wind": [
+      {
+        "path": "C:\\Proyectos\\BurrosMX-ML\\train\\runs\\full_r8_moe_oro_wind",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      },
+      {
+        "path": "%USERPROFILE%\\OneDrive\\Documentos\\PERU\\BurrosMX-Hackathon-IA-PUCP-2026\\train\\runs\\full_r8_moe_oro_wind",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      }
+    ],
+    "full_r8_moe_oroterr": [
+      {
+        "path": "C:\\Proyectos\\BurrosMX-ML\\train\\runs\\full_r8_moe_oroterr",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      },
+      {
+        "path": "%USERPROFILE%\\OneDrive\\Documentos\\PERU\\BurrosMX-Hackathon-IA-PUCP-2026\\train\\runs\\full_r8_moe_oroterr",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      }
+    ],
+    "full_r8_moe_terrain": [
+      {
+        "path": "C:\\Proyectos\\BurrosMX-ML\\train\\runs\\full_r8_moe_terrain",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      },
+      {
+        "path": "%USERPROFILE%\\OneDrive\\Documentos\\PERU\\BurrosMX-Hackathon-IA-PUCP-2026\\train\\runs\\full_r8_moe_terrain",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      }
+    ],
+    "full_r8_operator_oro": [
+      {
+        "path": "C:\\Proyectos\\BurrosMX-ML\\train\\runs\\full_r8_operator_oro",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      },
+      {
+        "path": "%USERPROFILE%\\OneDrive\\Documentos\\PERU\\BurrosMX-Hackathon-IA-PUCP-2026\\train\\runs\\full_r8_operator_oro",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      }
+    ],
+    "full_r8_warp_oro": [
+      {
+        "path": "C:\\Proyectos\\BurrosMX-ML\\train\\runs\\full_r8_warp_oro",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      },
+      {
+        "path": "%USERPROFILE%\\OneDrive\\Documentos\\PERU\\BurrosMX-Hackathon-IA-PUCP-2026\\models\\senderismo\\full_r8_warp_oro",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      },
+      {
+        "path": "%USERPROFILE%\\OneDrive\\Documentos\\PERU\\BurrosMX-Hackathon-IA-PUCP-2026\\train\\runs\\full_r8_warp_oro",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      }
+    ],
+    "full_r9_moe_aux": [
+      {
+        "path": "C:\\Proyectos\\BurrosMX-ML\\train\\runs\\full_r9_moe_aux",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      },
+      {
+        "path": "%USERPROFILE%\\OneDrive\\Documentos\\PERU\\BurrosMX-Hackathon-IA-PUCP-2026\\train\\runs\\full_r9_moe_aux",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      }
+    ],
+    "full_r9_moe_regime": [
+      {
+        "path": "C:\\Proyectos\\BurrosMX-ML\\train\\runs\\full_r9_moe_regime",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      },
+      {
+        "path": "%USERPROFILE%\\OneDrive\\Documentos\\PERU\\BurrosMX-Hackathon-IA-PUCP-2026\\train\\runs\\full_r9_moe_regime",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      }
+    ],
+    "full_r9_moe_regime_aux": [
+      {
+        "path": "C:\\Proyectos\\BurrosMX-ML\\train\\runs\\full_r9_moe_regime_aux",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      },
+      {
+        "path": "%USERPROFILE%\\OneDrive\\Documentos\\PERU\\BurrosMX-Hackathon-IA-PUCP-2026\\train\\runs\\full_r9_moe_regime_aux",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      }
+    ],
+    "full_r9_moe_sx": [
+      {
+        "path": "C:\\Proyectos\\BurrosMX-ML\\train\\runs\\full_r9_moe_sx",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      },
+      {
+        "path": "%USERPROFILE%\\OneDrive\\Documentos\\PERU\\BurrosMX-Hackathon-IA-PUCP-2026\\train\\runs\\full_r9_moe_sx",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      }
+    ],
+    "full_r9_moe_sx_regime": [
+      {
+        "path": "C:\\Proyectos\\BurrosMX-ML\\train\\runs\\full_r9_moe_sx_regime",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      },
+      {
+        "path": "%USERPROFILE%\\OneDrive\\Documentos\\PERU\\BurrosMX-Hackathon-IA-PUCP-2026\\train\\runs\\full_r9_moe_sx_regime",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      }
+    ],
+    "full_r9_operator_regime": [
+      {
+        "path": "C:\\Proyectos\\BurrosMX-ML\\train\\runs\\full_r9_operator_regime",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      },
+      {
+        "path": "%USERPROFILE%\\OneDrive\\Documentos\\PERU\\BurrosMX-Hackathon-IA-PUCP-2026\\train\\runs\\full_r9_operator_regime",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      }
+    ],
+    "fusion06_local_dual_w128_s0_full": [
+      {
+        "path": "C:\\Proyectos\\BurrosMX-ML\\export_fusion06_full_local\\fusion06_local_dual_w128_s0_full",
+        "kind": "neural",
+        "missing": [
+          "model.pt"
+        ],
+        "status": "INCOMPLETE"
+      },
+      {
+        "path": "C:\\Proyectos\\BurrosMX-ML\\train\\runs\\fusion06_local_dual_w128_s0_full",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      },
+      {
+        "path": "%USERPROFILE%\\OneDrive\\Documentos\\PERU\\BurrosMX-Hackathon-IA-PUCP-2026\\train\\runs\\fusion06_local_dual_w128_s0_full",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      }
+    ],
+    "fusion06_local_dual_w128_s2_full": [
+      {
+        "path": "C:\\Proyectos\\BurrosMX-ML\\export_fusion06_full_local\\fusion06_local_dual_w128_s2_full",
+        "kind": "neural",
+        "missing": [
+          "model.pt"
+        ],
+        "status": "INCOMPLETE"
+      },
+      {
+        "path": "C:\\Proyectos\\BurrosMX-ML\\train\\runs\\fusion06_local_dual_w128_s2_full",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      },
+      {
+        "path": "%USERPROFILE%\\OneDrive\\Documentos\\PERU\\BurrosMX-Hackathon-IA-PUCP-2026\\train\\runs\\fusion06_local_dual_w128_s2_full",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      }
+    ],
+    "fusion06_local_ssl16_w128_s0_full": [
+      {
+        "path": "C:\\Proyectos\\BurrosMX-ML\\export_fusion06_full_local\\fusion06_local_ssl16_w128_s0_full",
+        "kind": "neural",
+        "missing": [
+          "model.pt"
+        ],
+        "status": "INCOMPLETE"
+      },
+      {
+        "path": "C:\\Proyectos\\BurrosMX-ML\\train\\runs\\fusion06_local_ssl16_w128_s0_full",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      },
+      {
+        "path": "%USERPROFILE%\\OneDrive\\Documentos\\PERU\\BurrosMX-Hackathon-IA-PUCP-2026\\train\\runs\\fusion06_local_ssl16_w128_s0_full",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      }
+    ],
+    "fusion06_local_ssl16_w128_s2_full": [
+      {
+        "path": "C:\\Proyectos\\BurrosMX-ML\\export_fusion06_full_local\\fusion06_local_ssl16_w128_s2_full",
+        "kind": "neural",
+        "missing": [
+          "model.pt"
+        ],
+        "status": "INCOMPLETE"
+      },
+      {
+        "path": "C:\\Proyectos\\BurrosMX-ML\\train\\runs\\fusion06_local_ssl16_w128_s2_full",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      },
+      {
+        "path": "%USERPROFILE%\\OneDrive\\Documentos\\PERU\\BurrosMX-Hackathon-IA-PUCP-2026\\train\\runs\\fusion06_local_ssl16_w128_s2_full",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      }
+    ],
+    "fusion06_local_temp_w128_s0_full": [
+      {
+        "path": "C:\\Proyectos\\BurrosMX-ML\\export_fusion06_full_local\\fusion06_local_temp_w128_s0_full",
+        "kind": "neural",
+        "missing": [
+          "model.pt"
+        ],
+        "status": "INCOMPLETE"
+      },
+      {
+        "path": "C:\\Proyectos\\BurrosMX-ML\\train\\runs\\fusion06_local_temp_w128_s0_full",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      },
+      {
+        "path": "%USERPROFILE%\\OneDrive\\Documentos\\PERU\\BurrosMX-Hackathon-IA-PUCP-2026\\train\\runs\\fusion06_local_temp_w128_s0_full",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      }
+    ],
+    "fusion06_local_temp_w128_s2_full": [
+      {
+        "path": "C:\\Proyectos\\BurrosMX-ML\\export_fusion06_full_local\\fusion06_local_temp_w128_s2_full",
+        "kind": "neural",
+        "missing": [
+          "model.pt"
+        ],
+        "status": "INCOMPLETE"
+      },
+      {
+        "path": "C:\\Proyectos\\BurrosMX-ML\\train\\runs\\fusion06_local_temp_w128_s2_full",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      },
+      {
+        "path": "%USERPROFILE%\\OneDrive\\Documentos\\PERU\\BurrosMX-Hackathon-IA-PUCP-2026\\train\\runs\\fusion06_local_temp_w128_s2_full",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      }
+    ],
+    "fusion06_local_thermo_w128_s0_full": [
+      {
+        "path": "C:\\Proyectos\\BurrosMX-ML\\export_fusion06_full_local\\fusion06_local_thermo_w128_s0_full",
+        "kind": "neural",
+        "missing": [
+          "model.pt"
+        ],
+        "status": "INCOMPLETE"
+      },
+      {
+        "path": "C:\\Proyectos\\BurrosMX-ML\\train\\runs\\fusion06_local_thermo_w128_s0_full",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      },
+      {
+        "path": "%USERPROFILE%\\OneDrive\\Documentos\\PERU\\BurrosMX-Hackathon-IA-PUCP-2026\\train\\runs\\fusion06_local_thermo_w128_s0_full",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      }
+    ],
+    "fusion06_local_thermo_w128_s2_full": [
+      {
+        "path": "C:\\Proyectos\\BurrosMX-ML\\export_fusion06_full_local\\fusion06_local_thermo_w128_s2_full",
+        "kind": "neural",
+        "missing": [
+          "model.pt"
+        ],
+        "status": "INCOMPLETE"
+      },
+      {
+        "path": "C:\\Proyectos\\BurrosMX-ML\\train\\runs\\fusion06_local_thermo_w128_s2_full",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      },
+      {
+        "path": "%USERPROFILE%\\OneDrive\\Documentos\\PERU\\BurrosMX-Hackathon-IA-PUCP-2026\\train\\runs\\fusion06_local_thermo_w128_s2_full",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      }
+    ],
+    "night08_local_ssl16_w64_s0_full": [
+      {
+        "path": "C:\\Proyectos\\BurrosMX-ML\\night08_metadata\\night08_local_ssl16_w64_s0_full",
+        "kind": "neural",
+        "missing": [
+          "stats.npz",
+          "model.pt"
+        ],
+        "status": "INCOMPLETE"
+      },
+      {
+        "path": "C:\\Proyectos\\BurrosMX-ML\\train\\runs\\night08_local_ssl16_w64_s0_full",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      },
+      {
+        "path": "%USERPROFILE%\\OneDrive\\Documentos\\PERU\\BurrosMX-Hackathon-IA-PUCP-2026\\train\\runs\\night08_local_ssl16_w64_s0_full",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      }
+    ],
+    "night08_local_ssl16_w64_s1_full": [
+      {
+        "path": "C:\\Proyectos\\BurrosMX-ML\\night08_metadata\\night08_local_ssl16_w64_s1_full",
+        "kind": "neural",
+        "missing": [
+          "stats.npz",
+          "model.pt"
+        ],
+        "status": "INCOMPLETE"
+      },
+      {
+        "path": "C:\\Proyectos\\BurrosMX-ML\\train\\runs\\night08_local_ssl16_w64_s1_full",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      },
+      {
+        "path": "%USERPROFILE%\\OneDrive\\Documentos\\PERU\\BurrosMX-Hackathon-IA-PUCP-2026\\train\\runs\\night08_local_ssl16_w64_s1_full",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      }
+    ],
+    "night08_local_temp_w64_s0_full": [
+      {
+        "path": "C:\\Proyectos\\BurrosMX-ML\\night08_metadata\\night08_local_temp_w64_s0_full",
+        "kind": "neural",
+        "missing": [
+          "stats.npz",
+          "model.pt"
+        ],
+        "status": "INCOMPLETE"
+      },
+      {
+        "path": "C:\\Proyectos\\BurrosMX-ML\\train\\runs\\night08_local_temp_w64_s0_full",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      },
+      {
+        "path": "%USERPROFILE%\\OneDrive\\Documentos\\PERU\\BurrosMX-Hackathon-IA-PUCP-2026\\train\\runs\\night08_local_temp_w64_s0_full",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      }
+    ],
+    "night08_local_temp_w64_s1_full": [
+      {
+        "path": "C:\\Proyectos\\BurrosMX-ML\\night08_metadata\\night08_local_temp_w64_s1_full",
+        "kind": "neural",
+        "missing": [
+          "stats.npz",
+          "model.pt"
+        ],
+        "status": "INCOMPLETE"
+      },
+      {
+        "path": "C:\\Proyectos\\BurrosMX-ML\\train\\runs\\night08_local_temp_w64_s1_full",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      },
+      {
+        "path": "%USERPROFILE%\\OneDrive\\Documentos\\PERU\\BurrosMX-Hackathon-IA-PUCP-2026\\train\\runs\\night08_local_temp_w64_s1_full",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      }
+    ],
+    "night08_local_thermo_w64_s0_full": [
+      {
+        "path": "C:\\Proyectos\\BurrosMX-ML\\night08_metadata\\night08_local_thermo_w64_s0_full",
+        "kind": "neural",
+        "missing": [
+          "stats.npz",
+          "model.pt"
+        ],
+        "status": "INCOMPLETE"
+      },
+      {
+        "path": "C:\\Proyectos\\BurrosMX-ML\\train\\runs\\night08_local_thermo_w64_s0_full",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      },
+      {
+        "path": "%USERPROFILE%\\OneDrive\\Documentos\\PERU\\BurrosMX-Hackathon-IA-PUCP-2026\\train\\runs\\night08_local_thermo_w64_s0_full",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      }
+    ],
+    "night08_local_thermo_w64_s1_full": [
+      {
+        "path": "C:\\Proyectos\\BurrosMX-ML\\night08_metadata\\night08_local_thermo_w64_s1_full",
+        "kind": "neural",
+        "missing": [
+          "stats.npz",
+          "model.pt"
+        ],
+        "status": "INCOMPLETE"
+      },
+      {
+        "path": "C:\\Proyectos\\BurrosMX-ML\\train\\runs\\night08_local_thermo_w64_s1_full",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      },
+      {
+        "path": "%USERPROFILE%\\OneDrive\\Documentos\\PERU\\BurrosMX-Hackathon-IA-PUCP-2026\\train\\runs\\night08_local_thermo_w64_s1_full",
+        "kind": "neural",
+        "missing": [],
+        "status": "FILES_PRESENT_NOT_REPLAYED"
+      }
+    ]
+  },
+  "csvs": {
+    "r17": [
+      {
+        "path": "C:\\Proyectos\\BurrosMX-ML\\train\\runs\\submission_r17_meta_plan_selected.csv",
+        "sha256": "f348cb08438b9f0ece0966454473c6d53ff70713b087975f525ce979ba187fcd"
+      },
+      {
+        "path": "%USERPROFILE%\\OneDrive\\Documentos\\PERU\\BurrosMX-Hackathon-IA-PUCP-2026\\train\\runs\\submission_r17_meta_plan_selected.csv",
+        "sha256": "f348cb08438b9f0ece0966454473c6d53ff70713b087975f525ce979ba187fcd"
+      }
+    ],
+    "fusion02": [
+      {
+        "path": "C:\\Proyectos\\BurrosMX-ML\\train\\runs\\fusion01\\submission_burrosmx_fusion02.csv",
+        "sha256": "aedd5f22a6f8dcc2c03ac0fb7f40d74598f7cc1e650680935ab4f5a7d1190014"
+      },
+      {
+        "path": "%USERPROFILE%\\OneDrive\\Documentos\\PERU\\BurrosMX-Hackathon-IA-PUCP-2026\\train\\runs\\fusion01\\submission_burrosmx_fusion02.csv",
+        "sha256": "aedd5f22a6f8dcc2c03ac0fb7f40d74598f7cc1e650680935ab4f5a7d1190014"
+      }
+    ],
+    "fusion03b": [
+      {
+        "path": "C:\\Proyectos\\BurrosMX-ML\\train\\runs\\submission_burrosmx_fusion03b.csv",
+        "sha256": "a4ac705830f20bb49894db14d87e3dffab046ad4781c6c10f54fd76a02083f63"
+      },
+      {
+        "path": "%USERPROFILE%\\OneDrive\\Documentos\\PERU\\BurrosMX-Hackathon-IA-PUCP-2026\\train\\runs\\submission_burrosmx_fusion03b.csv",
+        "sha256": "a4ac705830f20bb49894db14d87e3dffab046ad4781c6c10f54fd76a02083f63"
+      }
+    ],
+    "fusion04b": [
+      {
+        "path": "C:\\Proyectos\\BurrosMX-ML\\train\\runs\\submission_burrosmx_fusion04b.csv",
+        "sha256": "430a471af7526c6fa61227ae60d983ad76fc298bf80d5d8bed89ba8fd074968b"
+      },
+      {
+        "path": "%USERPROFILE%\\OneDrive\\Documentos\\PERU\\BurrosMX-Hackathon-IA-PUCP-2026\\train\\runs\\submission_burrosmx_fusion04b.csv",
+        "sha256": "430a471af7526c6fa61227ae60d983ad76fc298bf80d5d8bed89ba8fd074968b"
+      }
+    ],
+    "fusion05b": [
+      {
+        "path": "C:\\Proyectos\\BurrosMX-ML\\train\\runs\\submission_burrosmx_fusion05b_provisional.csv",
+        "sha256": "3869d0992b0f3b66c8bca65c2d58913b7a7c5d25ecae7991004f8cb20bf05d6b"
+      },
+      {
+        "path": "%USERPROFILE%\\OneDrive\\Documentos\\PERU\\BurrosMX-Hackathon-IA-PUCP-2026\\train\\runs\\submission_burrosmx_fusion05b_provisional.csv",
+        "sha256": "3869d0992b0f3b66c8bca65c2d58913b7a7c5d25ecae7991004f8cb20bf05d6b"
+      }
+    ],
+    "fusion06b": [
+      {
+        "path": "%USERPROFILE%\\Downloads\\submission_burrosmx_fusion06b_provisional.csv",
+        "sha256": "853b618500bdb6393a7c49a3d4d99ce4aeb84b58b75098845ab142fbfa527276"
+      }
+    ]
+  },
+  "recipe_checks": [
+    {
+      "recipe": "fusion02",
+      "status": "BLOCKED",
+      "reason": "prediction full_r30_ssl_split_s0"
+    },
+    {
+      "recipe": "fusion03b",
+      "status": "FIXED_RECIPE_PARITY",
+      "max_abs": 5.000003966415534e-09,
+      "rms": [
+        2.888691470925482e-09,
+        2.8882118436862e-09,
+        2.885568516055122e-09,
+        2.889646734661504e-09
+      ]
+    },
+    {
+      "recipe": "fusion04b",
+      "status": "FIXED_RECIPE_PARITY",
+      "max_abs": 5.000003966415534e-09,
+      "rms": [
+        2.886222788826373e-09,
+        2.88488571444757e-09,
+        2.8862654244755038e-09,
+        2.8839484585752107e-09
+      ]
+    },
+    {
+      "recipe": "fusion05b",
+      "status": "FIXED_RECIPE_PARITY",
+      "max_abs": 5.000003966415534e-09,
+      "rms": [
+        2.8868128419902773e-09,
+        2.885775387775106e-09,
+        0.0,
+        2.8856649314259373e-09
+      ]
+    },
+    {
+      "recipe": "fusion06b",
+      "status": "FIXED_RECIPE_PARITY",
+      "max_abs": 5.000003966415534e-09,
+      "rms": [
+        2.8890692813856296e-09,
+        2.8866286027514165e-09,
+        2.887304610381077e-09,
+        2.8862936072502388e-09
+      ]
+    }
+  ],
+  "recipe_files": [],
+  "archive_matches": [
+    "%USERPROFILE%\\Downloads\\RECOVERY62_HISTORICAL.zip::BurrosMX_R17_R30_mezclas.csv",
+    "%USERPROFILE%\\Downloads\\BurrosMX_RECOVERY\\20261204_233555_815425\\BurrosMX_CONTEXTO.zip::ML/train/runs/fusion01/BurrosMX_R17_R30_mezclas.csv"
+  ],
+  "errors": [],
+  "limitations": "Fixed historical formulas only. FUSION02 and FUSION06b formulas from history are hypotheses until parity. FUSION05b provisional exporter local seeds assumed, subject to parity. No fitting or inference parity for R17; file availability only. No archive extraction."
+}

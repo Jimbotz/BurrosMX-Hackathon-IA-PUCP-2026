@@ -165,6 +165,9 @@ def _contexto(inf, spec):
 def validar(id, spec, raiz=ROOT, data_dir=None, hashes=True):
     """Validación estática previa a la activación: no importa torch ni carga pesos (solo lee json/npz sin pickle)."""
     from . import adaptadores as A, combinacion as K
+    if spec.get('clase') == 'motor_init53':                # INIT53: el motor de la entrega valida sus 214 miembros
+        from .inference import instanciar
+        return instanciar(id, spec, raiz, data_dir=data_dir).validar(hashes)
     inf = Informe(id)
     if spec.get('plantilla') or spec.get('estado') == 'plantilla':
         inf.error('plantilla', 'Es una PLANTILLA de manifiesto: no describe artefactos reales y no se puede activar.')
@@ -243,6 +246,9 @@ def validar(id, spec, raiz=ROOT, data_dir=None, hashes=True):
 def huella(spec, raiz=ROOT, data_dir=None):
     """sha256 de todo lo que cambia la predicción (ver docstring del módulo). Lanza FileNotFoundError si falta algo."""
     from . import adaptadores as A, combinacion as K
+    if spec.get('clase') == 'motor_init53':
+        from .inference import instanciar
+        return instanciar('init53', spec, raiz, data_dir=data_dir).huella()
     miembros, familias = resolver(spec, raiz)
     ident = dict(esquema='huella-1', preprocesado=VERSION_PREPROCESADO, contrato=CONTRATO, contexto=CONTEXTO_SERVICIO,
                  static=sha256_archivo((Path(data_dir) if data_dir else Path(raiz) / 'data') / 'static.npz'), miembros={})

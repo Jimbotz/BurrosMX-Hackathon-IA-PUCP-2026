@@ -1,0 +1,326 @@
+{
+  "status": "R30_AUDIT_COMPLETE",
+  "models": [
+    {
+      "name": "full_r30_ssl_split_s0",
+      "status": "PARITY_WITHIN_TOLERANCE",
+      "hashes": {
+        "model.pt": "4f18399a4eb6f4f7210ff9ecef3adaec489952b8bab9e700c5836d28a638da6f",
+        "stats.npz": "c020bf12aac2308d139cf96de5051e9bca970f060f853d1390a6c5bda95bf464",
+        "args.json": "da056a960455ebada49d49f86545cb2ae6d5403c4cfaafaf63fb3db0471453da",
+        "result.json": "3b37749c94c0292830825cf988f6697444ee14f69d3bd4374a967e85f4546b24",
+        "test_pred.npy": "ff707a2a2cd55e97aba3390f02959a6bd2e045edd84bd8ada28cc012dc3fc61c",
+        "DONE": "2689367b205c16ce32ed4200942b8b8b1e262dfc70d9bc9fbc77c49699a4f1df"
+      },
+      "configuration": {
+        "name": "full_r30_ssl_split_s0",
+        "fold": 0,
+        "full": true,
+        "base": "interp",
+        "bias_days": 14,
+        "recent_days": 0,
+        "recent_rep": 1,
+        "lags": [
+          -3,
+          -2,
+          -1,
+          0,
+          1,
+          2,
+          3
+        ],
+        "feats": [
+          "vap",
+          "daily",
+          "wind"
+        ],
+        "static_plus": true,
+        "hour_onehot": true,
+        "init": true,
+        "width": 64,
+        "enc_blocks": 1,
+        "attn": false,
+        "xattn": false,
+        "tattn": null,
+        "postnorm": false,
+        "drop": 0.0,
+        "epochs": 45,
+        "lr": 0.0009,
+        "bs": 16,
+        "wd": 0.0008,
+        "loss": "metric",
+        "vw": [
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "swa_from": 16,
+        "amp": true,
+        "seed": 0,
+        "explain": false,
+        "convlstm": false,
+        "swin": false,
+        "legacy": false,
+        "ref_train": false,
+        "predict_bs": 8,
+        "threads": 2,
+        "device": "cuda",
+        "arch_r4": null,
+        "modes_r4": 8,
+        "depth_r4": 4,
+        "hour_heads_r4": false,
+        "focus_r5": "none",
+        "focus_weight": 3.0,
+        "arch_r6": "warp",
+        "day_r6": false,
+        "rank_r6": 32,
+        "oro_r8": false,
+        "terrain_r8": false,
+        "sx_r9": false,
+        "regime_r9": false,
+        "aux_r9": 0.0,
+        "msloss_r10": 0.2,
+        "distill_r10": "",
+        "distill_alpha": 0.5,
+        "deep_r12": "",
+        "depth_r12": 8,
+        "emb_r12": 0,
+        "wind_r14": "none",
+        "film_r14": false,
+        "teacher_wind_only": false,
+        "ssl_epochs": 8,
+        "distill_band": "all",
+        "band_k": 9,
+        "scale_heads": "split"
+      },
+      "comparison": {
+        "rms": [
+          0.0016133399491509545,
+          0.00017055662989232004,
+          0.0003394677505582179,
+          0.00031108452043510744
+        ],
+        "max_abs": [
+          0.020565032958984375,
+          0.00225830078125,
+          0.005089282989501953,
+          0.0037174224853515625
+        ],
+        "normalized_rms": [
+          6.361750588134679e-05,
+          8.258601098795276e-05,
+          0.00012678060597483487,
+          0.00014901538629771385
+        ]
+      }
+    },
+    {
+      "name": "full_r30_ssl_split_s1",
+      "status": "PARITY_WITHIN_TOLERANCE",
+      "hashes": {
+        "model.pt": "51ef98d4508a98a56f60ebe9ae7ee408b08758e91c4b01275bff76691b472476",
+        "stats.npz": "c020bf12aac2308d139cf96de5051e9bca970f060f853d1390a6c5bda95bf464",
+        "args.json": "16d792aba018170e4d358fe916448381216666e3809299635e02669e7731851a",
+        "result.json": "c41c97d4f04f177e44efd24e2be32b17c986b75c611697d6df6888b6c09ca581",
+        "test_pred.npy": "2c9f10cae0406e7889af8c28ccd8aba86910b09f7b36daa7dc60f0430194cab4",
+        "DONE": "2689367b205c16ce32ed4200942b8b8b1e262dfc70d9bc9fbc77c49699a4f1df"
+      },
+      "configuration": {
+        "name": "full_r30_ssl_split_s1",
+        "fold": 0,
+        "full": true,
+        "base": "interp",
+        "bias_days": 14,
+        "recent_days": 0,
+        "recent_rep": 1,
+        "lags": [
+          -3,
+          -2,
+          -1,
+          0,
+          1,
+          2,
+          3
+        ],
+        "feats": [
+          "vap",
+          "daily",
+          "wind"
+        ],
+        "static_plus": true,
+        "hour_onehot": true,
+        "init": true,
+        "width": 64,
+        "enc_blocks": 1,
+        "attn": false,
+        "xattn": false,
+        "tattn": null,
+        "postnorm": false,
+        "drop": 0.0,
+        "epochs": 45,
+        "lr": 0.0009,
+        "bs": 16,
+        "wd": 0.0008,
+        "loss": "metric",
+        "vw": [
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "swa_from": 16,
+        "amp": true,
+        "seed": 1,
+        "explain": false,
+        "convlstm": false,
+        "swin": false,
+        "legacy": false,
+        "ref_train": false,
+        "predict_bs": 8,
+        "threads": 2,
+        "device": "cuda",
+        "arch_r4": null,
+        "modes_r4": 8,
+        "depth_r4": 4,
+        "hour_heads_r4": false,
+        "focus_r5": "none",
+        "focus_weight": 3.0,
+        "arch_r6": "warp",
+        "day_r6": false,
+        "rank_r6": 32,
+        "oro_r8": false,
+        "terrain_r8": false,
+        "sx_r9": false,
+        "regime_r9": false,
+        "aux_r9": 0.0,
+        "msloss_r10": 0.2,
+        "distill_r10": "",
+        "distill_alpha": 0.5,
+        "deep_r12": "",
+        "depth_r12": 8,
+        "emb_r12": 0,
+        "wind_r14": "none",
+        "film_r14": false,
+        "teacher_wind_only": false,
+        "ssl_epochs": 8,
+        "distill_band": "all",
+        "band_k": 9,
+        "scale_heads": "split"
+      },
+      "comparison": {
+        "rms": [
+          0.0016051742926365537,
+          0.0001683331245226737,
+          0.00033237135454091494,
+          0.00029680194766045957
+        ],
+        "max_abs": [
+          0.014682769775390625,
+          0.001556396484375,
+          0.0058193206787109375,
+          0.0035600662231445312
+        ],
+        "normalized_rms": [
+          6.329551627115748e-05,
+          8.150935721609225e-05,
+          0.0001241303236259766,
+          0.00014217376301037534
+        ]
+      }
+    }
+  ],
+  "errors": [],
+  "limitations": "Archived recipe comparison and optional R30 replay only; no full R17 or INIT53 inference. Missing S3 source dependencies use local original ML files with recorded hashes. Historical rounding can differ from direct unrounded mixtures. No fitting.",
+  "fusion02_direct_archived": {
+    "rms": [
+      2.8853602951969474e-09,
+      2.885096974690043e-09,
+      4.101935025641961e-09,
+      4.101850398506317e-09
+    ],
+    "max_abs": [
+      5.000018177270249e-09,
+      5.000060809834395e-09,
+      9.999236993962768e-09,
+      9.999618466594029e-09
+    ],
+    "normalized_rms": [
+      1.1377603687685124e-10,
+      1.3970060888485587e-09,
+      1.5319446615035708e-09,
+      1.9648641495048462e-09
+    ]
+  },
+  "historical_band": "NOT_LOCATED; direct raw checkpoint comparison still reported",
+  "fusion02_replayed": {
+    "rms": [
+      0.0001148911630324988,
+      1.2159557527420669e-05,
+      2.4004394535754384e-05,
+      2.1673516214630958e-05
+    ],
+    "max_abs": [
+      0.0011619557299766825,
+      0.00014801011718645896,
+      0.0003636787652587792,
+      0.00026693193267846027
+    ],
+    "normalized_rms": [
+      4.530408636928187e-06,
+      5.887835331890698e-06,
+      8.964891894141913e-06,
+      1.038202539501387e-05
+    ]
+  },
+  "source_modules": {
+    "modelo": {
+      "path": "C:\\Proyectos\\BurrosMX-ML\\RECOVERY66_R30\\code\\modelo.py",
+      "sha256": "9e1596b465c60ff7d58f48582d729807d6fcf13d052dfbe847bf33574356281c"
+    },
+    "modelo_r6": {
+      "path": "C:\\Proyectos\\BurrosMX-ML\\RECOVERY66_R30\\code\\modelo_r6.py",
+      "sha256": "ce7aad5fbba35ac78b30c5b78cf3326faa79e12889f99d2b683f1aa1a7e407e3"
+    },
+    "modelo_r7": {
+      "path": "C:\\Proyectos\\BurrosMX-ML\\modelo_r7.py",
+      "sha256": "bf4ecf44d537aa5234dc7d0c94d48e42d62da163d8bfc7ef5279d41143642781"
+    },
+    "modelo_r8": {
+      "path": "C:\\Proyectos\\BurrosMX-ML\\RECOVERY66_R30\\code\\modelo_r8.py",
+      "sha256": "b35d14a62a9fd82a5a1206a4ff874a8ece6377fb403561ffcda90fad4c0eea11"
+    },
+    "modelo_r9": {
+      "path": "C:\\Proyectos\\BurrosMX-ML\\modelo_r9.py",
+      "sha256": "da4c0e08744782944f999b0cdaa32c6a4c112c7f1c1ebd3fe7d924640b87fa21"
+    },
+    "modelo_r12": {
+      "path": "C:\\Proyectos\\BurrosMX-ML\\modelo_r12.py",
+      "sha256": "d7b03986e54902c3dde6f8fd1051a24a93e6219e2d18fdef8ef91cf3533e6687"
+    },
+    "modelo_r19": {
+      "path": "C:\\Proyectos\\BurrosMX-ML\\RECOVERY66_R30\\code\\modelo_r19.py",
+      "sha256": "bbcbfab1b120c304e90871dd92d3159230456263d85c31f997a56e96c8c10160"
+    },
+    "modelo_r20": {
+      "path": "C:\\Proyectos\\BurrosMX-ML\\RECOVERY66_R30\\code\\modelo_r20.py",
+      "sha256": "97baa18002cedcb0fd04d4b70daaf45af18d188fede65f608f91a65b21e21d11"
+    },
+    "modelo_r22": {
+      "path": "C:\\Proyectos\\BurrosMX-ML\\RECOVERY66_R30\\code\\modelo_r22.py",
+      "sha256": "70c09303fed4bf960a9b1d5f0f2b4f523c7157bf269807875db4b9399737d58f"
+    },
+    "modelo_r25": {
+      "path": "C:\\Proyectos\\BurrosMX-ML\\RECOVERY66_R30\\code\\modelo_r25.py",
+      "sha256": "2a5d5b170ef619e4c5fb9a6666de6a9271cb26c2cc3f008dba92265fd144e621"
+    },
+    "modelo_r28": {
+      "path": "C:\\Proyectos\\BurrosMX-ML\\RECOVERY66_R30\\code\\modelo_r28.py",
+      "sha256": "fc7a0fc788f8f7830e6fd360e37e898428a2a7c9c0a6ae30f7bb22530b681a65"
+    },
+    "modelo_r14": {
+      "path": "C:\\Proyectos\\BurrosMX-ML\\RECOVERY66_R30\\code\\modelo_r14.py",
+      "sha256": "38645db10a423c48efa25c3a6bcb7b2049e9b7463f8e456e51c37e6f22cfeb65"
+    }
+  }
+}

@@ -8,6 +8,8 @@ android
 mobile-dist
 data
 train
+!train/reproducibility
+train/reproducibility/*.ipynb
 analysis
 docs
 *.ipynb
@@ -18,3 +20,12 @@ app/*.npz
 app/**/*.test.mjs
 models/modelo.pt
 models/templates
+# Pesos de INIT53 (2,2 GB), sus activos (derivados de train.npz) y static.npz de los correctores: se montan al ejecutar (ver docs/WEATHER_DEPLOYMENT.md)
+models/fusion41
+models/r17
+models/r30
+models/data01_data03
+train/reproducibility/correctores/static.npz
+model_assets
+repro_output
+evidence/*.npz

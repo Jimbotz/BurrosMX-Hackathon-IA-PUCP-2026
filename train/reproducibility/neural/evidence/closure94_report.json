@@ -1,0 +1,57 @@
+{
+  "sources": {
+    "found": {
+      "original_trainer": {
+        "path": "original_sources/original_trainer/train11.py",
+        "origin": "C:\\Proyectos\\BurrosMX-ML\\ENTREGA_CHECKPOINTS\\SOURCES_ORIGINALS.zip::archives/187ad3fc44/AWS/distill13/train11.py",
+        "sha256": "ef77960138bc6776551e412112b5f87fada2c77456878c859991f411a6301291",
+        "mode": "raw"
+      },
+      "fusion11_trainer": {
+        "path": "original_sources/fusion11_trainer/train_next.py",
+        "origin": "C:\\Proyectos\\BurrosMX-ML\\ENTREGA_CHECKPOINTS\\SOURCES_ORIGINALS.zip::archives/187ad3fc44/AWS/distill13/train_next.py",
+        "sha256": "7a783abdf351759e18114bfc6e693d76ac702e311afc469da308e2e01336ca88",
+        "mode": "raw"
+      },
+      "fusion12_trainer": {
+        "path": "original_sources/fusion12_trainer/train_next.py",
+        "origin": "C:\\Proyectos\\BurrosMX-ML\\ENTREGA_CHECKPOINTS\\SOURCES_ORIGINALS.zip::archives/187ad3fc44/AWS/fusion12/train_next.py",
+        "sha256": "66cdc9c702c1b657dc38f0d70c297b4acdfaaa3907b4badce6e838c382d40ae7",
+        "mode": "raw"
+      }
+    },
+    "missing": [],
+    "source_files_examined": 3114,
+    "errors": []
+  },
+  "local_seed": {
+    "status": "REPLAY_CHECKED",
+    "device": "cuda",
+    "rows": 264,
+    "parameters": 226756,
+    "checkpoint_sha256": "633789d2f1cdba20eaa0f28e15633f829265e4a3cb1150a9d0c885c5b6315305",
+    "reference_sha256": "557710fbe9c0ff118e4d48b0f2224a334a325f21a3dc3888334f5b0c383caf29",
+    "rms": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "normalized_rms": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "max_abs": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "within_diagnostic_tolerance": true,
+    "tolerance_normalized_rms": 0.001,
+    "limitation": "Only NIGHT38 local_seed, not complete FUSION41."
+  },
+  "limitations": "No end-to-end FUSION41 replay, no new training."
+}

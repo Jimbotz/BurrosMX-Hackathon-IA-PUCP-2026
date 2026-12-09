@@ -237,7 +237,13 @@ class EnsambleFamilias(ModeloMeteo):
 
 
 EnsambleModelo = EnsambleFamilias
-CLASES = {'ensamble_familias': EnsambleFamilias, 'ensamble': EnsambleFamilias}
+from .init53_vivo import MotorINIT53   # noqa: E402 (importa de este módulo)
+CLASES = {'ensamble_familias': EnsambleFamilias, 'ensamble': EnsambleFamilias, 'motor_init53': MotorINIT53}
+
+
+def instanciar(id, spec, raiz=ROOT, **kw):
+    """Instancia de la clase que declara el manifiesto (sin validar ni cargar pesos)."""
+    return CLASES[spec.get('clase', 'ensamble_familias')](id, spec, raiz=raiz, **kw)
 
 
 def _construir(reg, id, raiz, **kw):

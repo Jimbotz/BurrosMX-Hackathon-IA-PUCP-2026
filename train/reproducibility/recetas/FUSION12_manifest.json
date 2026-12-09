@@ -1,0 +1,21 @@
+{
+  "base_sha256": "171a465def9f2166879b3b09df689b72a77318f4f554328fd194bd6664f6363d",
+  "input": {
+    "name": "fusion12_att6_s0_full",
+    "pred_sha256": "2f950c539f0410463c92536110e200d07f17135e6c023a7afddc14745e597617",
+    "times_sha256": "2d2415a3a47a239432993a1f6b46c305712c1cbbe53074479c5d045ece15897e",
+    "source_sha256": "66cdc9c702c1b657dc38f0d70c297b4acdfaaa3907b4badce6e838c382d40ae7"
+  },
+  "weights": [
+    0.9,
+    0.1
+  ],
+  "effective_weights": {
+    "STACK10": 0.765,
+    "CONTROL11": 0.045,
+    "TEMPORAL11": 0.09,
+    "ATT6": 0.1
+  },
+  "sha256": "1412763a3b8fc93e4b1d9cb0d18db8153863c527b7ca708b3667e6c9d9973b0a",
+  "rows": 646800
+}

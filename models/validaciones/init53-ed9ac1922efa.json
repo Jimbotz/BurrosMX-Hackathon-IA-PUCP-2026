@@ -1,0 +1,77 @@
+{
+  "id": "init53",
+  "ok": true,
+  "errores": [],
+  "avisos": [],
+  "comprobaciones": {
+    "miembros_total": 214,
+    "miembros_disponibles": 214,
+    "hashes_verificados": true,
+    "sin_hash_original": [
+      "full_data01_moe_spacetime_s0",
+      "full_data01_moe_spacetime_s1",
+      "full_data01_warp_spacetime_s0",
+      "full_data01_warp_spacetime_s1",
+      "full_data03_moe_stweighted45_s0",
+      "full_data03_moe_stweighted45_s1",
+      "full_data03_warp_dual_s0",
+      "full_data03_warp_dual_s1"
+    ],
+    "contrato_io": true,
+    "dependencias_ok": true,
+    "combinacion_ok": true
+  },
+  "estatica_s": 2.317,
+  "model_version": "init53-ed9ac1922efa",
+  "tipo": "estatica+inferencia",
+  "generado_utc": "2026-12-09T00:58:59Z",
+  "validacion_operativa": true,
+  "inferencia": {
+    "advertencia": "Prueba técnica con el GFS oficial de test.npz (sin etiquetas): no mide precisión.",
+    "rss_inicio_mb": 279712.0,
+    "carga_s": 2.08,
+    "rss_tras_carga_mb": 302000.0,
+    "entrada": {
+      "desde": "2024070200",
+      "hasta": "2024070514",
+      "horas": 87
+    },
+    "inferencia_s": 210.43,
+    "s_por_24h": 58.05,
+    "rss_max_mb": 306528.0,
+    "forma_salida": [
+      87,
+      70,
+      35,
+      4
+    ],
+    "no_finitos": 0,
+    "rangos_salida": {
+      "RH": [
+        13.703,
+        100.0
+      ],
+      "T": [
+        264.374,
+        298.237
+      ],
+      "U": [
+        -11.174,
+        8.923
+      ],
+      "V": [
+        -15.442,
+        8.606
+      ]
+    },
+    "unidades_compatibles": true,
+    "desv_media": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "version": "init53-ed9ac1922efa",
+    "ok": true
+  }
+}

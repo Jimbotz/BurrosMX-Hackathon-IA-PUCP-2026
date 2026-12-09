@@ -45,3 +45,16 @@ app/senderismo_web/services/config.mjs
 
 # Configuración local del servicio meteorológico (ver deploy/weather.env.example)
 deploy/weather.env
+
+# Pesos de INIT53 (2,2 GB) y activos del motor: se descargan del Drive del equipo y se generan, ver README.md
+models/fusion41/
+models/r17/
+models/r30/
+models/data01_data03/
+model_assets/
+repro_output/
+# Paquete de entrega de INIT53: coeficientes, normalizadores y reportes del motor (no son datos oficiales)
+!train/reproducibility/**/*.npz
+!train/reproducibility/**/*.csv
+!train/reproducibility/**/*.zip
+train/reproducibility/correctores/static.npz

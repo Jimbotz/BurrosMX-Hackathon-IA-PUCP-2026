@@ -377,8 +377,9 @@ class TestIntegracionR13(unittest.TestCase):
     def test_paridad_con_senda_y_bloque_compartido(self):
         import senderismo
         from riesgo import celda
-        from weather import estatico, servicio
-        srv = servicio()
+        from weather import estatico
+        from _comun import servicio_r13
+        srv = servicio_r13()
         ruta = senderismo.route_forecast('laguna69', 'historico')
         n0 = srv.stats['inferencias']
         lon, lat = ruta['puntos'][0][:2]
@@ -394,8 +395,8 @@ class TestIntegracionR13(unittest.TestCase):
         self.assertEqual(r['meta']['start_time'], ruta['meta']['inicioUtc'].replace('+00:00', ':00Z'))
 
     def test_estado_real(self):
-        from weather import servicio
-        s = A.estado_meteo(servicio())
+        from _comun import servicio_r13
+        s = A.estado_meteo(servicio_r13())
         self.assertTrue(s['model']['available']); self.assertEqual(s['model']['members'], 7)
         self.assertTrue(s['model']['model_version'].startswith('r13-')); self.assertTrue(s['historical']['available'])
 

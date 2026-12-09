@@ -23,6 +23,16 @@ HAY_DATOS = (DATA / 'static.npz').is_file() and (DATA / 'test.npz').is_file()
 GOLDEN = Path(os.environ.get('ANDESGUARD_GOLDEN_DIR', str(Path.home() / '.andesguard-golden' / 'fase1')))
 
 
+def servicio_r13():
+    """Servicio compartido del proceso con el R13. Las pruebas con datos reales comparan con resultados de referencia
+    del R13 (fases 1–6); el activo es INIT53 (214 redes, ~5 min por inferencia), validado aparte (models/validaciones/)."""
+    from weather import servicio
+    from weather.inference import desde_registro
+    srv = servicio()
+    if srv._modelo is None or srv._modelo.id != 'r13': srv._modelo = desde_registro(id='r13')
+    return srv
+
+
 def config_prueba(**kw):
     base = dict(cache_dir=Path(tempfile.mkdtemp(prefix='andesguard-test-')), intervalo_min_s=0.0, backoff_base_s=1.0,
                 backoff_max_s=8.0, espera_max_s=30.0, enfriamiento_s=120.0, reintentos=3)

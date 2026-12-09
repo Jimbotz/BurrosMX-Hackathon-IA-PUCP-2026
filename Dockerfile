@@ -4,6 +4,8 @@
 FROM python:3.13-slim
 
 WORKDIR /srv/andesguard
+# LightGBM (miembros R17 de INIT53) necesita OpenMP.
+RUN apt-get update && apt-get install -y --no-install-recommends libgomp1 && rm -rf /var/lib/apt/lists/*
 COPY requirements-weather.lock.txt .
 RUN pip install --no-cache-dir -r requirements-weather.lock.txt
 

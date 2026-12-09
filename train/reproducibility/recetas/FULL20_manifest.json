@@ -1,0 +1,113 @@
+{
+  "base_sha256": "1412763a3b8fc93e4b1d9cb0d18db8153863c527b7ca708b3667e6c9d9973b0a",
+  "models": [
+    {
+      "name": "full20_local_rh128_kd15_s0_ffull",
+      "sha256": "fbcfcc3ab29043bbf88b1b8d77bd5d9ea9a822780cb6da08e54a67d80abf4790",
+      "teacher": "72d043a995333d6c70747e75a0b95f9a8adcb9d5e737110102b77ed0420a1f56"
+    },
+    {
+      "name": "full20_local_rh128_kd15_s1_ffull",
+      "sha256": "fbd8ed649808e2f9d558095182549536d3266baab4a20a4eadafb84013c5eddf",
+      "teacher": "72d043a995333d6c70747e75a0b95f9a8adcb9d5e737110102b77ed0420a1f56"
+    },
+    {
+      "name": "full20_local_rh128_low30_s0_ffull",
+      "sha256": "a0b3f531fd7706968d7b538801607443e5fd3a12b45e50670a21115663d7f6e8",
+      "teacher": "72d043a995333d6c70747e75a0b95f9a8adcb9d5e737110102b77ed0420a1f56"
+    },
+    {
+      "name": "full20_local_rh128_low30_s1_ffull",
+      "sha256": "0c1d0c7b228d75354ab965c92cf21db9c8c9d6eb5aaf35ca8a6cd30d3d162db3",
+      "teacher": "72d043a995333d6c70747e75a0b95f9a8adcb9d5e737110102b77ed0420a1f56"
+    },
+    {
+      "name": "full20_local_rh128_kd30_s0_ffull",
+      "sha256": "639981e8be2e58eeb43302a8d811c0bd7d5126dec67c5ab2b8eb06feea72038e",
+      "teacher": "72d043a995333d6c70747e75a0b95f9a8adcb9d5e737110102b77ed0420a1f56"
+    },
+    {
+      "name": "full20_local_rh128_kd30_s1_ffull",
+      "sha256": "b425d42015a7290f437efc1e8346c4272c4ffa5b65a4edd424188e0a6572b35b",
+      "teacher": "72d043a995333d6c70747e75a0b95f9a8adcb9d5e737110102b77ed0420a1f56"
+    },
+    {
+      "name": "full20_cloudA_uv256_ctrl_s0_ffull",
+      "sha256": "39054ce6e214b4c863dc55216c00b09c155f742793cfc0a10fc37228472dd875",
+      "teacher": null
+    },
+    {
+      "name": "full20_cloudA_uv256_ctrl_s1_ffull",
+      "sha256": "6b5565afe7cb2d642ef7fee2ce59e316f9dc9722baab24421b15d7aa71b665e3",
+      "teacher": null
+    },
+    {
+      "name": "full20_cloudA_uv256_kd15_s0_ffull",
+      "sha256": "8bd575d6602940f051100321dea8c32c824a80e683285c4c15bb5541f75f6ab8",
+      "teacher": "72d043a995333d6c70747e75a0b95f9a8adcb9d5e737110102b77ed0420a1f56"
+    },
+    {
+      "name": "full20_cloudA_uv256_kd15_s1_ffull",
+      "sha256": "ade649c4351c57ebc5f60b246cd373db740853022f2df85fc4f3458307fa91c7",
+      "teacher": "72d043a995333d6c70747e75a0b95f9a8adcb9d5e737110102b77ed0420a1f56"
+    },
+    {
+      "name": "full20_cloudB_uv256_low30_s0_ffull",
+      "sha256": "0f0a4a306583d2f726f417e2f3acd6f594992970455e853424168eb87065c7a0",
+      "teacher": "72d043a995333d6c70747e75a0b95f9a8adcb9d5e737110102b77ed0420a1f56"
+    },
+    {
+      "name": "full20_cloudB_uv256_low30_s1_ffull",
+      "sha256": "6acd1ea408856a9620cb44cfa7b6c64a31c129f0ac374266bee18442bc07ac1d",
+      "teacher": "72d043a995333d6c70747e75a0b95f9a8adcb9d5e737110102b77ed0420a1f56"
+    },
+    {
+      "name": "full20_cloudB_uv256_kd30_s0_ffull",
+      "sha256": "ea478ffc784938619a2b5d25f184dda189783cb2f729132514f44016361e5c40",
+      "teacher": "72d043a995333d6c70747e75a0b95f9a8adcb9d5e737110102b77ed0420a1f56"
+    },
+    {
+      "name": "full20_cloudB_uv256_kd30_s1_ffull",
+      "sha256": "1c39ad2ea794a584bbf0ae1db1cec4e453eb06a5e8f0011e5eebab8af4857416",
+      "teacher": "72d043a995333d6c70747e75a0b95f9a8adcb9d5e737110102b77ed0420a1f56"
+    }
+  ],
+  "recipes": {
+    "rh30": {
+      "rh_weight": 0.3,
+      "uv_weight": 0.0,
+      "rows": 646800,
+      "sha256": "ae2aa5caa97cff24f3015eb3fef18dbccb0d765efc7719b6b61b3530813f1768",
+      "rms_change": [
+        0.6784531688218621,
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    "rh30_uv15": {
+      "rh_weight": 0.3,
+      "uv_weight": 0.15,
+      "rows": 646800,
+      "sha256": "1fa828f51c0d237b51a3226f35396454f13b7c96b8a5c57369dc8d95c212834d",
+      "rms_change": [
+        0.6784531688218621,
+        0.0,
+        0.06198028429153246,
+        0.05293654829246255
+      ]
+    },
+    "rh30_uv30": {
+      "rh_weight": 0.3,
+      "uv_weight": 0.3,
+      "rows": 646800,
+      "sha256": "361d714a871681427dadd43ecd5046caa36c8a8c0e8ae2e94b59e3fdbeeffcf6",
+      "rms_change": [
+        0.6784531688218621,
+        0.0,
+        0.12396056858306495,
+        0.10587309658492507
+      ]
+    }
+  }
+}

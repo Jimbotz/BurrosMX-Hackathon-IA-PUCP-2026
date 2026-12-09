@@ -9,8 +9,16 @@ services:
     volumes:
       - ../data:/srv/andesguard/data:ro
       - cache:/var/cache/andesguard-weather
+      # INIT53: pesos del Drive del equipo, activos (--freeze-only) y el static.npz que leen los correctores
+      - ../models/fusion41:/srv/andesguard/models/fusion41:ro
+      - ../models/r17:/srv/andesguard/models/r17:ro
+      - ../models/r30:/srv/andesguard/models/r30:ro
+      - ../models/data01_data03:/srv/andesguard/models/data01_data03:ro
+      - ../model_assets:/srv/andesguard/model_assets:ro
+      - ../data/static.npz:/srv/andesguard/train/reproducibility/correctores/static.npz:ro
     environment:
       ANDESGUARD_TORCH_THREADS: ${ANDESGUARD_TORCH_THREADS:-2}
+      ANDESGUARD_GFS_REFRESH_HOURS: "6"     # INIT53 tarda minutos por bloque: el GFS sale cada 6 h
 
   caddy:
     image: caddy:2

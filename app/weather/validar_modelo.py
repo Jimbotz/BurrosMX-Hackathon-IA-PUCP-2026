@@ -59,9 +59,9 @@ def ventana_oficial(data_dir, horas):
 
 
 def prueba_inferencia(id, spec, raiz, data_dir, horas=48):
-    from .inference import EnsambleFamilias
+    from .inference import instanciar
     r = dict(advertencia='Prueba técnica con el GFS oficial de test.npz (sin etiquetas): no mide precisión.')
-    m = EnsambleFamilias(id, spec, raiz=raiz, data_dir=data_dir)
+    m = instanciar(id, spec, raiz=raiz, data_dir=data_dir)
     r['rss_inicio_mb'] = _rss_mb()
     t0 = time.time(); m.cargar(); r['carga_s'] = round(time.time() - t0, 2); r['rss_tras_carga_mb'] = _rss_mb()
     X, t = ventana_oficial(data_dir, horas)

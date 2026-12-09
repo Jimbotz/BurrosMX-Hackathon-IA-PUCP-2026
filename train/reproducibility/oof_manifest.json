@@ -1,0 +1,60 @@
+{
+  "checks": {
+    "6": {
+      "reference": "mixed_May_proxy",
+      "hours": 120,
+      "first": "2024050100",
+      "last": "2024051521",
+      "score_init53": 0.4858394225385807,
+      "score_init52": 0.48569062186018275,
+      "score_fusion41": 0.4850361394185768,
+      "float32_score_delta": -9.570688686011408e-11
+    },
+    "2": {
+      "reference": "mixed_May_proxy",
+      "hours": 119,
+      "first": "2024051600",
+      "last": "2024053021",
+      "score_init53": 0.5324923897424281,
+      "score_init52": 0.5324064596246533,
+      "score_fusion41": 0.5319587298407893,
+      "float32_score_delta": -1.801000459877855e-10
+    },
+    "1": {
+      "reference": "exact_June",
+      "hours": 120,
+      "first": "2024060100",
+      "last": "2024061521",
+      "score_init53": 0.5216352196824089,
+      "score_init52": 0.5214489952618978,
+      "score_fusion41": 0.520751204803851,
+      "float32_score_delta": -2.769433793403664e-09
+    },
+    "0": {
+      "reference": "exact_June",
+      "hours": 112,
+      "first": "2024061600",
+      "last": "2024063021",
+      "score_init53": 0.5112978026925572,
+      "score_init52": 0.5110907836592458,
+      "score_fusion41": 0.5109075908875568,
+      "float32_score_delta": 1.3505087048670816e-09
+    }
+  },
+  "source_original_sha256": "5fd6cc53f5ae35c323356b547b1dc6e2f878dc75169e57b7021866a62064bd73",
+  "limitations": "Exact historical June audit recipe; May mixed proxies. Float32 export with score drift verified. No independent holdout. Members are grouped predictions, not calibrated uncertainties.",
+  "keys": {
+    "p": "INIT53",
+    "i": "INIT52",
+    "b": "FUSION41",
+    "t": "timestamps",
+    "h": "historical reference",
+    "oro": "orographic group mean",
+    "flat": "flat group mean",
+    "local": "local seed"
+  },
+  "sha256": {
+    "init53_oof.npz": "5a39c0fb8bd74a4fc8f89efcd799e4f30150b60a9dedfd6bfed6745c918b4588",
+    "init53_members.npz": "ab5cbabfbc8ce7e803c47e3d706249966403482b14ac8e91decec7bd88775482"
+  }
+}

@@ -163,8 +163,13 @@ Para probarla en local:
 
 ```bash
 docker build -t andesguard .
-docker run -p 8000:8000 -v "$PWD/data:/srv/andesguard/data:ro" andesguard
+docker run -p 8000:8000 -v "$PWD/data:/srv/andesguard/data:ro" \
+  $(for d in fusion41 r17 r30 data01_data03; do echo -v "$PWD/models/$d:/srv/andesguard/models/$d:ro"; done) \
+  -v "$PWD/model_assets:/srv/andesguard/model_assets:ro" \
+  -v "$PWD/data/static.npz:/srv/andesguard/train/reproducibility/correctores/static.npz:ro" andesguard
 ```
+
+**INIT53 (modelo activo):** sus pesos (2,2 GB), sus activos (`model_assets/`, derivados de `train.npz`) y el `static.npz` que leen los correctores tampoco entran en la imagen: se montan como en el comando de arriba o en `deploy/compose.yaml`. Sin ellos el servicio responde 503 `model_unavailable`; con `ANDESGUARD_MODEL=r13` corre el modelo compacto anterior. INIT53 necesita unos 1,3 GB de RAM por bloque y varios minutos de CPU, así que conviene `ANDESGUARD_GFS_REFRESH_HOURS=6`.
 
 Para publicarla con HTTPS, en un servidor con IP pública, los puertos 80 y 443 abiertos y un dominio que apunte a él (sirve un subdominio gratuito de DuckDNS):
 

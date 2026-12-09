@@ -1,0 +1,26 @@
+{
+  "required_models": 214,
+  "blend_stages": 15,
+  "synthetic_graph_test": "passed",
+  "temporal_train_stats_match_all_3": true,
+  "analog_formula_replay_max_abs": 0.0,
+  "r17_previous_hash_verified": 135,
+  "night38_previous_replay_max_abs": [
+    0,
+    0,
+    0,
+    0
+  ],
+  "full_checkpoint_inference": "local replay report not provided; result unknown",
+  "full_retraining": "not verified",
+  "live_product": "not verified",
+  "eight_data01_data03_prior_hash": "unavailable",
+  "notes": "New end-to-end engine is reconstructed and must be tested with all original weights. No archived forecasts used by predict().",
+  "local_preflight_resolved": 214,
+  "local_preflight_required": 214,
+  "local_preflight_issues": {},
+  "data01_data03_archive_hashes_verified": 24,
+  "r30_source_hashes_verified": 12,
+  "drive_folder": "https://drive.google.com/drive/folders/1J-ZaxTfRw5kfb5IaJzakGTnBhKfQ2yWK?usp=sharing",
+  "drive_access_verified": false
+}

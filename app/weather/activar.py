@@ -43,8 +43,8 @@ def activable(reg, id, raiz=ROOT, data_dir=None):
     inf = M.validar(id, spec, raiz, data_dir or config().data_dir)
     version = None
     if inf.ok:
-        from .inference import EnsambleFamilias          # identidad actual (hashes; no carga torch ni infiere)
-        try: version = EnsambleFamilias(id, spec, raiz=raiz, data_dir=data_dir).version
+        from .inference import instanciar                # identidad actual (hashes; no infiere)
+        try: version = instanciar(id, spec, raiz=raiz, data_dir=data_dir).version
         except (ValueError, KeyError, TypeError, OSError) as e: return False, [f'manifiesto inválido: {e}']
     motivos = M.motivos_activacion(spec, version, raiz=raiz) + [e['mensaje'] for e in inf.errores]
     return not motivos, motivos

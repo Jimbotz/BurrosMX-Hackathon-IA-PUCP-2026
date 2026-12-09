@@ -102,7 +102,7 @@ class TestRegistroR13(unittest.TestCase):
         cls.r13 = cls.reg['modelos']['r13']
 
     def test_identidad_inequivoca(self):
-        self.assertEqual(self.reg['activo'], 'r13'); self.assertEqual(self.r13['nombre'], 'R13 compacto')
+        self.assertEqual((self.reg['activo'], self.reg['anterior']), ('init53', 'r13')); self.assertEqual(self.r13['nombre'], 'R13 compacto')
         self.assertEqual(self.r13['estado'], 'provisional')
         self.assertEqual(len(self.r13['familias']), 5); self.assertEqual(len(self.r13['miembros']), 7)
         self.assertEqual(sum(len(v) for v in self.r13['familias'].values()), 7)

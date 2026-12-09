@@ -1,8 +1,8 @@
 {
  "version_esquema": 2,
  "descripcion": "Registro de modelos meteorológicos de AndesGuard AI. Esquema y procedimiento: docs/MODEL_INTEGRATION.md. Selección: ANDESGUARD_MODEL > «activo». Solo se registran modelos cuyos artefactos existen; las plantillas viven en models/templates/ y no se pueden activar.",
- "activo": "r13",
- "anterior": null,
+ "activo": "init53",
+ "anterior": "r13",
  "modelos": {
   "r13": {
    "version_manifiesto": 2,
@@ -289,6 +289,44 @@
     "motivo": "Modelo provisional autorizado por el equipo para el desarrollo (fases 1–6C). La autorización se vincula a la validación operativa real de la fase 6C (weather.validar_modelo r13 --inferencia: carga de los 7 miembros e inferencia de 87 h con el GFS de data/test.npz, 0 no finitos, unidades compatibles). Esa prueba es técnica, no mide precisión.",
     "fecha": "2026-12-03",
     "origen_informe": "Fase 6C, app/tests/weather/ensayo_sustitucion.py sobre feature/weather-ai @ 76e9a44, con un registro temporal cuya entrada r13 era copia de esta (misma identidad)."
+   }
+  },
+  "init53": {
+   "version_manifiesto": 2,
+   "nombre": "INIT53 · modelo enviado a Kaggle",
+   "estado": "definitivo",
+   "clase": "motor_init53",
+   "descripcion": "INIT53: FUSION41 (214 redes en 15 etapas) + correctores congelados, ejecutado sobre el GFS actual por el motor de la entrega del equipo (train/reproducibility/fusion41_engine.py). Es uno de los dos modelos seleccionados en Kaggle. El motor pronostica las horas que evalúa Kaggle (cada 3 h UTC); las horas intermedias se interpolan linealmente: capa del producto, no evaluada.",
+   "motor": "train/reproducibility",
+   "pesos": [
+    "models"
+   ],
+   "activos": "model_assets",
+   "version": "init53",
+   "datos_estaticos": {
+    "archivo": "data/static.npz",
+    "sha256": "0e181ff372a9a33fdbbcede81da6ddd2da8208f15b94594d78d3f10464852165",
+    "nota": "dataset oficial de la competencia; no versionado"
+   },
+   "kaggle": {
+    "submission": "INIT53",
+    "score_publico": 0.52746,
+    "score_privado": null,
+    "nota": "Uno de los dos modelos seleccionados en Kaggle; el otro es SPLIT81 TU (0.52787 público, version='split81_tu' en el motor)."
+   },
+   "validacion": {
+    "estado": "paridad_historica",
+    "detalle": "El motor reproduce la submission sobre el test oficial: evidence/full_replay_report.json (HISTORICAL_PARITY_WITHIN_DIAGNOSTIC_TOLERANCE, 214 checkpoints, error máx. 7e-4)."
+   },
+   "pesos_descarga": "https://drive.google.com/drive/folders/1J-ZaxTfRw5kfb5IaJzakGTnBhKfQ2yWK",
+   "activacion": {
+    "permitida": true,
+    "model_version_validada": "init53-ed9ac1922efa",
+    "informe_operativo": {
+     "archivo": "models/validaciones/init53-ed9ac1922efa.json",
+     "sha256": "0d2309ae5aa946a98f7fd430b2d54d436e1694da0a87dfae9afda0059d483d7c"
+    },
+    "motivo": "Modelo enviado a Kaggle (INIT53, 0.52746 público), seleccionado por el equipo para la aplicación (regla 7d: mismo modelo de la submission). Paridad con la submission verificada en CPU (macOS, torch 2.15) sobre el 15 jul 2024: error máx. RH 0.006 %, T 0.0008 K, U/V 0.0014 m/s; validación operativa con test.npz en el informe enlazado."
    }
   }
  }

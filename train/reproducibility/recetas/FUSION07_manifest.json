@@ -1,0 +1,77 @@
+{
+  "base_sha256": "853b618500bdb6393a7c49a3d4d99ce4aeb84b58b75098845ab142fbfa527276",
+  "groups": [
+    [
+      "dual",
+      192
+    ],
+    [
+      "dual",
+      256
+    ],
+    [
+      "uv",
+      128
+    ],
+    [
+      "dual",
+      256
+    ]
+  ],
+  "inputs": [
+    {
+      "name": "night09_local_uv_w128_s0_full",
+      "pred_sha256": "c0d07a287336a1c776cbbe3012afccfa2c848906877dcfb9751efb44649cec0b",
+      "times_sha256": "2d2415a3a47a239432993a1f6b46c305712c1cbbe53074479c5d045ece15897e"
+    },
+    {
+      "name": "night09_local_dual_w192_s0_full",
+      "pred_sha256": "d1dffafd3c1af2fec1ed6cc99cabde7345eaaf22904c56ad4c25e91b57aa9d63",
+      "times_sha256": "2d2415a3a47a239432993a1f6b46c305712c1cbbe53074479c5d045ece15897e"
+    },
+    {
+      "name": "night09_local_dual_w256_s0_full",
+      "pred_sha256": "1bd1566c861edd33eafcdd072a553568b55d7fcaa7fd258149aa1aa65e1710d8",
+      "times_sha256": "2d2415a3a47a239432993a1f6b46c305712c1cbbe53074479c5d045ece15897e"
+    },
+    {
+      "name": "night09_local_uv_w128_s1_full",
+      "pred_sha256": "e33aa8ad6f83743d6be06e43eac8b1ade81c09466310903c3f7ac3c66ece414e",
+      "times_sha256": "2d2415a3a47a239432993a1f6b46c305712c1cbbe53074479c5d045ece15897e"
+    },
+    {
+      "name": "night09_local_dual_w192_s1_full",
+      "pred_sha256": "ff240a161e7c2cac68107be3473f12f148d8dd79b18b788e2c51d109e8bd5197",
+      "times_sha256": "2d2415a3a47a239432993a1f6b46c305712c1cbbe53074479c5d045ece15897e"
+    },
+    {
+      "name": "night09_local_dual_w256_s1_full",
+      "pred_sha256": "032c1e9aa3439b67327f2ce7c12481b483f5185a6f52f78282226a3b64b48ff9",
+      "times_sha256": "2d2415a3a47a239432993a1f6b46c305712c1cbbe53074479c5d045ece15897e"
+    }
+  ],
+  "outputs": [
+    {
+      "path": "submission_burrosmx_fusion07a_provisional.csv",
+      "sha256": "1071b3d6870633cf3d98a94ed679d9f7129ec8d9d63950a3aba28a7b72498d0c",
+      "weights": [
+        0.1,
+        0.1,
+        0.1,
+        0.2
+      ],
+      "rows": 646800
+    },
+    {
+      "path": "submission_burrosmx_fusion07b_provisional.csv",
+      "sha256": "825da9f2458ee48bea16b9e031974fd29875f571a553f0b015c876e28face186",
+      "weights": [
+        0.15,
+        0.25,
+        0.15,
+        0.25
+      ],
+      "rows": 646800
+    }
+  ]
+}

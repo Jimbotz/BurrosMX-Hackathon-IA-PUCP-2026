@@ -1,0 +1,28 @@
+{
+  "init52": {
+    "submission_sha256": "65a2fd31f8590eea5c777263598778a490377b7a872678890384b4c230eea33b",
+    "max_abs": 5.000003966415534e-09,
+    "rmse": [
+      1.0199182673742616e-09,
+      1.021272545539081e-09,
+      2.886776694002587e-09,
+      2.888057150618136e-09
+    ],
+    "rows": 646800,
+    "hours": 264,
+    "scope": "correctores sobre salida FUSION41 congelada, NO paridad de ensamble completo"
+  },
+  "init53": {
+    "submission_sha256": "02f045c337e87d4d0f44c77741f9b72560f8f61cafe1d3f00ab1bce7058b88bb",
+    "max_abs": 5.000003966415534e-09,
+    "rmse": [
+      1.0219847906696441e-09,
+      1.0197330217812736e-09,
+      2.8872985070764488e-09,
+      2.8878630697947085e-09
+    ],
+    "rows": 646800,
+    "hours": 264,
+    "scope": "correctores sobre salida FUSION41 congelada, NO paridad de ensamble completo"
+  }
+}

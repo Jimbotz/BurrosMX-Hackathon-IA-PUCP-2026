@@ -1,0 +1,61 @@
+{
+  "variants": {
+    "A": {
+      "base": "A",
+      "limit": 0.35,
+      "models": [
+        "data03_warp_dual",
+        "data03_warp_dual",
+        "data03_warp_dual",
+        "data03_moe_stweighted45"
+      ],
+      "weights": [
+        0.1,
+        0.2,
+        0.2,
+        0.35
+      ],
+      "d2": 0.0019829342789998983,
+      "d1": 0.0021448346416380938,
+      "d0": 0.0007692525957425678,
+      "d2like": 0.0007281082585117306,
+      "d1like": 0.0017209998753617444,
+      "d0like": 0.0009800185312269685,
+      "objective": 0.0019829342789998983,
+      "base_file": "submission_burrosmx_fusion03a.csv",
+      "base_sha256": "5e9daa900451ddf7f56b6900d8acbaa3769817582bb65adfabfc4b06746b9dcb"
+    },
+    "B": {
+      "base": "B",
+      "limit": 0.35,
+      "models": [
+        "data03_warp_dual",
+        "data03_warp_dual",
+        "data03_warp_dual",
+        "data03_moe_stweighted45"
+      ],
+      "weights": [
+        0.1,
+        0.35,
+        0.2,
+        0.35
+      ],
+      "d2": 0.002989353838836108,
+      "d1": 0.0038668909413768814,
+      "d0": 0.001136792419969905,
+      "d2like": 0.0013164862697796235,
+      "d1like": 0.003087658111656847,
+      "d0like": 0.0011135759217355266,
+      "objective": 0.002989353838836108,
+      "base_file": "submission_burrosmx_fusion03b.csv",
+      "base_sha256": "a4ac705830f20bb49894db14d87e3dffab046ad4781c6c10f54fd76a02083f63"
+    }
+  },
+  "selection": "F2 late and F1 only; positive variable deltas, max 35%, <=2 families/modes, top 8 options per variable, maximize min(F2 late,F1), F0 diagnostic",
+  "groups": {
+    "RH": "warp_dual",
+    "T": "warp_dual",
+    "U": "warp_dual",
+    "V": "moe_stweighted45"
+  }
+}
