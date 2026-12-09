@@ -8,21 +8,20 @@ El modelo activo, **INIT53**, transforma el GFS de aproximadamente 27 km en camp
 
 [Probar AndesGuard AI](https://andesguard.jimbotz.com/#perfiles) · [Ver el video de presentación](https://youtu.be/5OgewpO8Agg)
 
-senderista@jurado.andesguard.invalid
-
-senderista
-
-
-
-
-rescatista@jurado.andesguard.invalid
-
-rescatista
-
 [Competencia en Kaggle](https://www.kaggle.com/competitions/hackathon-ia-pucp-2026) · [Notebook de la entrega](train/submission_notebook.ipynb) · [Pesos de INIT53](https://drive.google.com/drive/folders/1J-ZaxTfRw5kfb5IaJzakGTnBhKfQ2yWK)
+
+## Usuarios de prueba
+
+Para entrar a [la app desplegada](https://andesguard.jimbotz.com/#perfiles):
+
+| Perfil | Correo | Contraseña |
+| --- | --- | --- |
+| Senda (senderista) | `senderista@jurado.andesguard.invalid` | `senderista` |
+| AndesSAR (rescatista) | `rescatista@jurado.andesguard.invalid` | `rescatista` |
 
 ## Contenido
 
+- [Usuarios de prueba](#usuarios-de-prueba)
 - [Qué puedes hacer](#qué-puedes-hacer)
 - [Instalación local](#instalación-local)
 - [Cuentas, grupos y SOS con Supabase](#cuentas-grupos-y-sos-con-supabase)
