@@ -1,0 +1,22 @@
+{
+  "base_sha256": "090206577e12d5e9bf3769bfcc1c95662650d78653e0f1226860710f0b89ecc0",
+  "inputs": [
+    {
+      "name": "fusion11_control_s0_full",
+      "pred_sha256": "1c3f1455ab67f5873d8e5807dcaace5250ce3b4f14f88d8f98e566a9abf34b35",
+      "times_sha256": "2d2415a3a47a239432993a1f6b46c305712c1cbbe53074479c5d045ece15897e"
+    },
+    {
+      "name": "fusion11_temporal_s0_full",
+      "pred_sha256": "897206390e1f15e13c7f0b273e25a5d96d02053261f408246bcd48fbe8688ab2",
+      "times_sha256": "2d2415a3a47a239432993a1f6b46c305712c1cbbe53074479c5d045ece15897e"
+    }
+  ],
+  "weights": [
+    0.85,
+    0.05,
+    0.1
+  ],
+  "sha256": "171a465def9f2166879b3b09df689b72a77318f4f554328fd194bd6664f6363d",
+  "rows": 646800
+}

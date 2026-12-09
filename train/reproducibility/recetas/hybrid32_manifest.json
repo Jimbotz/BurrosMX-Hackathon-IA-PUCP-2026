@@ -1,0 +1,33 @@
+{
+  "file": "submission_hybrid32.csv",
+  "sha256": "dd8998f43d8c91da9e8f4618d8bcb97e31771cf5e0c324d605c3cb647a0caf9c",
+  "source_final27_sha256": "9b51667aec85efc7127b1c2c460b5333cec470ff8c95d77081b961bdac16a3f1",
+  "source_final29_sha256": "2f424a086056acf29307d382fc4f0dc27791dbfd2a5847ace4455ec987b949cc",
+  "fit": {
+    "cutoff": "2024070200",
+    "train_rows": 980,
+    "train_last": "2024063021"
+  },
+  "weight_final29": 0.5,
+  "weight_analog31": 0.5,
+  "validation_lower_bounds": {
+    "delta_recent": {
+      "1": 0.00042119601829412136,
+      "0": 0.0005224522708658533
+    },
+    "half": {
+      "1_0": 0.0004814577991232225,
+      "1_1": 0.00035238412920184076,
+      "0_0": 0.0010155826376250024,
+      "0_1": -7.195668366707539e-05
+    }
+  },
+  "mean_recent_lower_bound": 0.00047182414457998733,
+  "rms_change": [
+    0.35811548097365725,
+    0.0,
+    0.031609796786306425,
+    0.02856115922077434
+  ],
+  "limitations": "Convexity lower bounds, not exact validation; no May validation for attention; not passed prior gate. No test labels or fitting on test."
+}

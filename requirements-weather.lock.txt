@@ -22,6 +22,8 @@ numpy==2.5.5                 # arrays, caché .npz, geometría de sectores
 pandas==3.1.2                # fechas en modelo_r6 (cadena de carga del R13) y quema_segura
 requests==2.34.2             # cliente de Open-Meteo
 scipy==1.18.1                # correctores de INIT53 (models/init53); paridad < 1e-7 verificada
+scikit-learn==1.9.1          # motor de INIT53 en vivo (miembros R17 de FUSION41)
+lightgbm==4.7.0              # motor de INIT53 en vivo (miembros R17 con boosting); en Linux necesita libgomp1
 
 # --- transitivas (fijadas para reproducir el mismo entorno) --------------------------------------------------
 # de torch

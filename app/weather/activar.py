@@ -43,8 +43,8 @@ def activable(reg, id, raiz=ROOT, data_dir=None):
     inf = M.validar(id, spec, raiz, data_dir or config().data_dir)
     version = None
     if inf.ok:
-        from .inference import EnsambleFamilias          # identidad actual (hashes; no carga torch ni infiere)
-        try: version = EnsambleFamilias(id, spec, raiz=raiz, data_dir=data_dir).version
+        from .inference import instanciar                # identidad actual (hashes; no infiere)
+        try: version = instanciar(id, spec, raiz=raiz, data_dir=data_dir).version
         except (ValueError, KeyError, TypeError, OSError) as e: return False, [f'manifiesto inválido: {e}']
     motivos = M.motivos_activacion(spec, version, raiz=raiz) + [e['mensaje'] for e in inf.errores]
     return not motivos, motivos
@@ -58,6 +58,7 @@ def _guardar(ruta, reg):
     try:
         with os.fdopen(fd, 'w', encoding='utf-8', newline='\n') as f:
             f.write(json.dumps(reg, indent=1, ensure_ascii=False) + '\n'); f.flush(); os.fsync(f.fileno())
+        os.chmod(tmp, 0o644)       # mkstemp crea 0600: el servicio (otro usuario, p. ej. en Docker) no podría leerlo
         os.replace(tmp, ruta)
     except BaseException:
         try: os.unlink(tmp)

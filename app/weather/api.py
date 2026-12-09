@@ -232,7 +232,8 @@ def _metricas(srv, ahora):
                 renewals_without_download=st.get('renovaciones_sin_descarga', 0),
                 prediction_cache=dict(memory_hits=st.get('bloque_cache_memoria', 0), overlap_hits=st.get('bloque_reutilizado_solapado', 0),
                                       disk_hits=disco, misses=inf + fallidas,
-                                      waited_for_inflight=max(0, fuera - disco - inf - fallidas)),
+                                      previous_served=st.get('bloque_anterior_servido', 0),
+                                      waited_for_inflight=max(0, fuera - disco - inf - fallidas - st.get('bloque_anterior_servido', 0))),
                 live_gfs_cache=dict(fresh_hits=st.get('gfs_cache_fresca', 0), stale_served=st.get('gfs_cache_vencida_usada', 0),
                                     stale_while_downloading=st.get('gfs_espera_descarga_agotada', 0)))
 

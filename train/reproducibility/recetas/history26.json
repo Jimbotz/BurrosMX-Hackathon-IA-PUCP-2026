@@ -1,0 +1,252 @@
+{
+  "groups": {
+    "temp_local": {
+      "members": [
+        "night08_local_temp_w64_s2"
+      ],
+      "channels": [
+        1
+      ]
+    },
+    "temp_pool": {
+      "members": [
+        "night08_local_temp_w64_s2",
+        "night08_cloudB_temp_w64_s0"
+      ],
+      "channels": [
+        1
+      ]
+    },
+    "thermo_pool": {
+      "members": [
+        "night08_local_thermo_w64_s2",
+        "night08_cloudB_thermo_w64_s0"
+      ],
+      "channels": [
+        0,
+        1
+      ]
+    },
+    "ssl_pool": {
+      "members": [
+        "night08_local_ssl16_w64_s2",
+        "night08_cloudB_ssl16_w64_s0"
+      ],
+      "channels": [
+        0,
+        1,
+        2,
+        3
+      ]
+    },
+    "attention_pool": {
+      "members": [
+        "control",
+        "temporal",
+        "att6"
+      ],
+      "channels": [
+        0,
+        1,
+        2,
+        3
+      ]
+    }
+  },
+  "records": [
+    {
+      "model": "night08_local_temp_w64_s2",
+      "fold": 0,
+      "archive": "FUSION06_local_CV(1).zip",
+      "run": "night08_local_temp_w64_s2_f0",
+      "pred_sha256": "bbba5896343fe603d707b3f510a276e01eec290672e31cd5f45904b8378f9e69"
+    },
+    {
+      "model": "night08_local_temp_w64_s2",
+      "fold": 1,
+      "archive": "FUSION06_local_CV(1).zip",
+      "run": "night08_local_temp_w64_s2_f1",
+      "pred_sha256": "052ef242909ca1a7b2c5dca43c154cee2680c20a91793cae177679ea5704d296"
+    },
+    {
+      "model": "night08_local_temp_w64_s2",
+      "fold": "full",
+      "archive": "FUSION06_local_FULL(1).zip",
+      "run": "night08_local_temp_w64_s2_full",
+      "pred_sha256": "fb4543e93ea616874b9c6df1ad16d1982dcdd5408d3e1be3aca2da2303210040"
+    },
+    {
+      "model": "night08_cloudB_temp_w64_s0",
+      "fold": 0,
+      "archive": "FUSION06_AWS_CV_F0(1).zip",
+      "run": "night08_cloudB_temp_w64_s0_f0",
+      "pred_sha256": "07f47d8d9e729b09b17b52d58fae9ecbee90516df07ba6a547621d4d5c481c04"
+    },
+    {
+      "model": "night08_cloudB_temp_w64_s0",
+      "fold": 1,
+      "archive": "FUSION06_AWS_CV_F1(1).zip",
+      "run": "night08_cloudB_temp_w64_s0_f1",
+      "pred_sha256": "90db3a050d20d3bda3b622c57bc29cc99cf12c91f12e9671ab14125bf1031b29"
+    },
+    {
+      "model": "night08_cloudB_temp_w64_s0",
+      "fold": "full",
+      "archive": "FUSION06_AWS_FULL(1).zip",
+      "run": "night08_cloudB_temp_w64_s0_full",
+      "pred_sha256": "5162fd4edc56d603e390d6357d9d43bcfa4c812016aa4f974edeaf84b021e8f4"
+    },
+    {
+      "model": "night08_local_thermo_w64_s2",
+      "fold": 0,
+      "archive": "FUSION06_local_CV(1).zip",
+      "run": "night08_local_thermo_w64_s2_f0",
+      "pred_sha256": "f7ac3628a054b4fb3088f30df2df31a229559849876a16944917d6af19e79146"
+    },
+    {
+      "model": "night08_local_thermo_w64_s2",
+      "fold": 1,
+      "archive": "FUSION06_local_CV(1).zip",
+      "run": "night08_local_thermo_w64_s2_f1",
+      "pred_sha256": "ab5ccfea7a7f13e873613d28d8785c75e4b8dad1ecdc0a44ab0ad4e1cfd2d509"
+    },
+    {
+      "model": "night08_local_thermo_w64_s2",
+      "fold": "full",
+      "archive": "FUSION06_local_FULL(1).zip",
+      "run": "night08_local_thermo_w64_s2_full",
+      "pred_sha256": "7885ccc1425e77592d8e2ebc20e75adb5c6768e38176082cf2f4e084d61a6950"
+    },
+    {
+      "model": "night08_cloudB_thermo_w64_s0",
+      "fold": 0,
+      "archive": "FUSION06_AWS_CV_F0(1).zip",
+      "run": "night08_cloudB_thermo_w64_s0_f0",
+      "pred_sha256": "7141c9baee1e9a298807fd4a88252470f548b6bdb70427a0422e341f173def94"
+    },
+    {
+      "model": "night08_cloudB_thermo_w64_s0",
+      "fold": 1,
+      "archive": "FUSION06_AWS_CV_F1(1).zip",
+      "run": "night08_cloudB_thermo_w64_s0_f1",
+      "pred_sha256": "9236fa063214ff2c19948af13c0ed7fd3e34c3921a2cc2f4ac459be530c1e995"
+    },
+    {
+      "model": "night08_cloudB_thermo_w64_s0",
+      "fold": "full",
+      "archive": "FUSION06_AWS_FULL(1).zip",
+      "run": "night08_cloudB_thermo_w64_s0_full",
+      "pred_sha256": "b53d0661ad05fd211224e134eb4ae09ef11ae6222281cfa7becfb25db9547738"
+    },
+    {
+      "model": "night08_local_ssl16_w64_s2",
+      "fold": 0,
+      "archive": "FUSION06_local_CV(1).zip",
+      "run": "night08_local_ssl16_w64_s2_f0",
+      "pred_sha256": "017a80374ee932f723b2520e2080a1fb9b9fedd3e3168c0dcd9202b442e69235"
+    },
+    {
+      "model": "night08_local_ssl16_w64_s2",
+      "fold": 1,
+      "archive": "FUSION06_local_CV(1).zip",
+      "run": "night08_local_ssl16_w64_s2_f1",
+      "pred_sha256": "0259ac4f9cf08636975f6f22b4ece2c4d3ff1d5e487eda8d2cb535ce107f6d52"
+    },
+    {
+      "model": "night08_local_ssl16_w64_s2",
+      "fold": "full",
+      "archive": "FUSION06_local_FULL(1).zip",
+      "run": "night08_local_ssl16_w64_s2_full",
+      "pred_sha256": "610962b1ce3d8be68f096a978813189305eae2e3344d1f1f4172381c34d29175"
+    },
+    {
+      "model": "night08_cloudB_ssl16_w64_s0",
+      "fold": 0,
+      "archive": "FUSION06_AWS_CV_F0(1).zip",
+      "run": "night08_cloudB_ssl16_w64_s0_f0",
+      "pred_sha256": "1f06aeff1fa0650b6662ac853eb0a7719bb64a96c2a13465fafcd77747775da0"
+    },
+    {
+      "model": "night08_cloudB_ssl16_w64_s0",
+      "fold": 1,
+      "archive": "FUSION06_AWS_CV_F1(1).zip",
+      "run": "night08_cloudB_ssl16_w64_s0_f1",
+      "pred_sha256": "f30401fdea0a66cb74c44fab89a246f5758f56ea202bee9d7c82e299a55b4f2f"
+    },
+    {
+      "model": "night08_cloudB_ssl16_w64_s0",
+      "fold": "full",
+      "archive": "FUSION06_AWS_FULL(1).zip",
+      "run": "night08_cloudB_ssl16_w64_s0_full",
+      "pred_sha256": "72fb89e776d185f043fa440da19e438e6e361ffb1c8e93d76a48535aad9c5671"
+    },
+    {
+      "model": "control",
+      "fold": 0,
+      "archive": "BurrosMX_TEMPORAL11_PILOT_results(2).zip",
+      "run": "temporal11_control_s0_f0",
+      "pred_sha256": "5161a809652fab49053fe35cd15e2bfc0ae5c81709bae281a21e34a076d976eb"
+    },
+    {
+      "model": "control",
+      "fold": 1,
+      "archive": "BurrosMX_TEMPORAL11_PILOT_results(2).zip",
+      "run": "temporal11_control_s0_f1",
+      "pred_sha256": "0568467f19d0d1b2b26ff676c15a12a806fb1e3f5e6014d4e381d11619e93181"
+    },
+    {
+      "model": "control",
+      "fold": "full",
+      "archive": "BurrosMX_FUSION11_FULL_results(1).zip",
+      "run": "fusion11_control_s0_full",
+      "pred_sha256": "1c3f1455ab67f5873d8e5807dcaace5250ce3b4f14f88d8f98e566a9abf34b35"
+    },
+    {
+      "model": "temporal",
+      "fold": 0,
+      "archive": "BurrosMX_TEMPORAL11_PILOT_results(2).zip",
+      "run": "temporal11_temporal_s0_f0",
+      "pred_sha256": "b30035e070c543cb76e0d9d8eb8f55c3f918a2b8e2ba1bc3faaad367a2c5e6d3"
+    },
+    {
+      "model": "temporal",
+      "fold": 1,
+      "archive": "BurrosMX_TEMPORAL11_PILOT_results(2).zip",
+      "run": "temporal11_temporal_s0_f1",
+      "pred_sha256": "81543e0899170d7c9e18deae823cbfd6fd7aaec1abbcbba8c409232e2e160771"
+    },
+    {
+      "model": "temporal",
+      "fold": "full",
+      "archive": "BurrosMX_FUSION11_FULL_results(1).zip",
+      "run": "fusion11_temporal_s0_full",
+      "pred_sha256": "897206390e1f15e13c7f0b273e25a5d96d02053261f408246bcd48fbe8688ab2"
+    },
+    {
+      "model": "att6",
+      "fold": 0,
+      "archive": "BurrosMX_TEMPORAL12_F0_results(1).zip",
+      "run": "temporal12_att6_s0_f0",
+      "pred_sha256": "7beffa60fbb866e40014da1f0b6b5da77d13a2684e6853c9c0170f6d5c6c4fd7"
+    },
+    {
+      "model": "att6",
+      "fold": 1,
+      "archive": "BurrosMX_TEMPORAL12_F1_results(1).zip",
+      "run": "temporal12_att6_s0_f1",
+      "pred_sha256": "a0c332783970f6d2edcbdbd49f04cedc1b86f6a75f9acc57fcb9339700664c84"
+    },
+    {
+      "model": "att6",
+      "fold": "full",
+      "archive": "BurrosMX_FUSION12_FULL_results(1).zip",
+      "run": "fusion12_att6_s0_full",
+      "pred_sha256": "2f950c539f0410463c92536110e200d07f17135e6c023a7afddc14745e597617"
+    }
+  ],
+  "sha256": {
+    "history26_validation.npz": "17ea807b39b4f2b28b53339349e6b81558d0a0e0cf062b4cb98975294e9bfe7f",
+    "history26_full.npz": "c66ec6a42fa1bcd9eac86bc09f37a52a68b55b9beac7243ed0c5783d515efc71"
+  },
+  "note": "Historical forward folds 0/1; temporal attention runs use their historical protocol, not necessarily same 24h embargo."
+}

@@ -69,6 +69,21 @@ class TestServicioVivo(unittest.TestCase):
         srv.ventana('vivo', reloj.ahora(), 72)
         self.assertEqual((cli.stats['descargas'], mod.inferencias), (2, 2))
 
+    def test_gfs_nuevo_sirve_el_pronostico_anterior_mientras_calcula(self):
+        srv, cli, mod, reloj = armar(corrida={'ncep_gfs025': 1}); srv.espera_bloque_s = 0.05
+        b1, _ = srv.ventana('vivo', reloj.ahora(), 72)
+        cli._corrida = {'ncep_gfs025': 2}; reloj.avanzar(2.5); mod.demora = 0.5
+        b2, idx = srv.ventana('vivo', reloj.ahora(), 72)               # no espera la inferencia: sirve el anterior
+        self.assertTrue(b2.stale); self.assertIn('aún se está calculando', b2.aviso); self.assertEqual(len(idx), 72)
+        self.assertEqual((b2.descargado, b2.generado), (b1.descargado, b1.generado))
+        srv.ventana('vivo', reloj.ahora(), 72)                         # mientras calcula: otra vez el anterior, sin duplicar
+        mod.demora = 0; srv.espera_bloque_s = 5
+        b3, _ = srv.ventana('vivo', reloj.ahora(), 72)                 # termina: el nuevo
+        self.assertFalse(b3.stale); self.assertNotEqual(b3.descargado, b1.descargado)
+        self.assertEqual((cli.stats['descargas'], mod.inferencias, srv.stats['bloque_anterior_servido']), (2, 2, 2))
+        reloj.avanzar(80)                                              # el anterior ya no cubre: sin respaldo
+        self.assertIsNone(srv._vivo_previo(b3.model_version, reloj.ahora(), 72))
+
     def test_429_con_cache_usable_devuelve_stale_identificado(self):
         srv, cli, mod, reloj = armar()
         srv.ventana('vivo', reloj.ahora(), 72)

@@ -1,0 +1,12 @@
+{
+  "local_mu": 0.0,
+  "local_sd": 0.0,
+  "local_coef": 0.0,
+  "local_mean": 0.0,
+  "spectral_mu": 0.0,
+  "spectral_sd": 0.0,
+  "spectral_coef": 4.551914400963142e-15,
+  "spectral_mean": 0.0,
+  "split81_linear": 0.0,
+  "split81_spectral": 0.0
+}

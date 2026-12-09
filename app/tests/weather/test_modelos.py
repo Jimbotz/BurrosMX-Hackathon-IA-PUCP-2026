@@ -102,7 +102,7 @@ class TestRegistroR13(unittest.TestCase):
         cls.r13 = cls.reg['modelos']['r13']
 
     def test_identidad_inequivoca(self):
-        self.assertEqual(self.reg['activo'], 'r13'); self.assertEqual(self.r13['nombre'], 'R13 compacto')
+        self.assertEqual((self.reg['activo'], self.reg['anterior']), ('init53', 'r13')); self.assertEqual(self.r13['nombre'], 'R13 compacto')
         self.assertEqual(self.r13['estado'], 'provisional')
         self.assertEqual(len(self.r13['familias']), 5); self.assertEqual(len(self.r13['miembros']), 7)
         self.assertEqual(sum(len(v) for v in self.r13['familias'].values()), 7)
@@ -629,8 +629,8 @@ class TestRegresionR13(unittest.TestCase):
     """El R13 compacto generalizado (adaptador corrida12 + media_familias) da EXACTAMENTE la expresión de las
     fases 1–5 sobre las predicciones reales de sus 7 miembros."""
     def test_media_familias_bit_a_bit_con_miembros_reales(self):
-        from weather import servicio
-        m = servicio().modelo; m.cargar()
+        from _comun import servicio_r13
+        m = servicio_r13().modelo; m.cargar()
         z = np.load(DATA / 'test.npz'); i = int(np.flatnonzero(z['times'].astype(str) == '2024071500')[0])
         X, t = z['X'][i - 24:i + 6], z['times'].astype(str)[i - 24:i + 6]
         p = m.predecir(X, t)

@@ -1,0 +1,99 @@
+Cell 2 OK
+Datos y proxy verificados
+
+Cell 4 OK
+{'X': (2935, 17, 13, 4), 'Y': (2935, 70, 35, 4), 'times': (2935,)}
+Test: (792, 17, 13, 4) 2024070200 2024080423
+
+Cell 6 OK
+STACK10 groups: ['base', 'thermo128', 'temp128', 'ssl16_128', 'dual128', 'thermo64', 'temp64', 'ssl16_64', 'dual192', 'dual256', 'uv128']
+Pesos por grupo y variable:
+[[7.24903506e-01 0.00000000e+00 1.39278753e-17 8.12559523e-03
+  9.47516150e-19 9.39600927e-02 1.69238005e-17 0.00000000e+00
+  1.22692167e-01 5.03186393e-02 1.36066558e-17]
+ [6.47761605e-01 8.47632460e-18 0.00000000e+00 5.43659892e-18
+  2.55705588e-02 4.78898430e-02 1.64612173e-01 0.00000000e+00
+  0.00000000e+00 1.14165820e-01 0.00000000e+00]
+ [5.85256763e-01 2.17079704e-17 0.00000000e+00 0.00000000e+00
+  8.21187292e-02 7.18902304e-20 0.00000000e+00 0.00000000e+00
+  7.16828794e-02 6.37971437e-02 1.97144485e-01]
+ [6.18623131e-01 1.98258483e-17 0.00000000e+00 9.38437070e-03
+  3.88299419e-18 0.00000000e+00 1.53670669e-17 6.67742917e-03
+  6.96948989e-02 1.81161772e-01 1.14458399e-01]]
+Configuraciones originales FULL de NIGHT09:
+night09_local_uv_w128_s0_full ['--name', 'night09_local_uv_w128_s0_full', '--base', 'interp', '--bias_days', '14', '--lags', '-3', '-2', '-1', '0', '1', '2', '3', '--feats', 'vap', 'daily', 'wind', '--loss', 'metric', '--amp', '--static_plus', '--init', '--hour_onehot', '--arch_r6', 'warp', '--width', '128', '--epochs', '45', '--swa_from', '16', '--lr', '.0009', '--data01', 'dual', '--seed', '0', '--bs', '8', '--predict_bs', '8', '--threads', '4', '--device', 'cuda', '--wd', '.0008', '--ssl_epochs', '8', '--scale_heads', '--msloss_r10', '.2', '--vw', '0', '0', '1', '1', '--full']
+night09_local_dual_w192_s0_full ['--name', 'night09_local_dual_w192_s0_full', '--base', 'interp', '--bias_days', '14', '--lags', '-3', '-2', '-1', '0', '1', '2', '3', '--feats', 'vap', 'daily', 'wind', '--loss', 'metric', '--amp', '--static_plus', '--init', '--hour_onehot', '--arch_r6', 'warp', '--width', '192', '--epochs', '45', '--swa_from', '16', '--lr', '.0009', '--data01', 'dual', '--seed', '0', '--bs', '8', '--predict_bs', '8', '--threads', '4', '--device', 'cuda', '--wd', '.0008', '--ssl_epochs', '8', '--scale_heads', '--msloss_r10', '.2', '--vw', '1', '1', '1', '1', '--full']
+night09_local_dual_w256_s0_full ['--name', 'night09_local_dual_w256_s0_full', '--base', 'interp', '--bias_days', '14', '--lags', '-3', '-2', '-1', '0', '1', '2', '3', '--feats', 'vap', 'daily', 'wind', '--loss', 'metric', '--amp', '--static_plus', '--init', '--hour_onehot', '--arch_r6', 'warp', '--width', '256', '--epochs', '45', '--swa_from', '16', '--lr', '.0009', '--data01', 'dual', '--seed', '0', '--bs', '8', '--predict_bs', '8', '--threads', '4', '--device', 'cuda', '--wd', '.0008', '--ssl_epochs', '8', '--scale_heads', '--msloss_r10', '.2', '--vw', '1', '1', '1', '1', '--full']
+night09_local_uv_w128_s1_full ['--name', 'night09_local_uv_w128_s1_full', '--base', 'interp', '--bias_days', '14', '--lags', '-3', '-2', '-1', '0', '1', '2', '3', '--feats', 'vap', 'daily', 'wind', '--loss', 'metric', '--amp', '--static_plus', '--init', '--hour_onehot', '--arch_r6', 'warp', '--width', '128', '--epochs', '45', '--swa_from', '16', '--lr', '.0009', '--data01', 'dual', '--seed', '1', '--bs', '8', '--predict_bs', '8', '--threads', '4', '--device', 'cuda', '--wd', '.0008', '--ssl_epochs', '8', '--scale_heads', '--msloss_r10', '.2', '--vw', '0', '0', '1', '1', '--full']
+night09_local_dual_w192_s1_full ['--name', 'night09_local_dual_w192_s1_full', '--base', 'interp', '--bias_days', '14', '--lags', '-3', '-2', '-1', '0', '1', '2', '3', '--feats', 'vap', 'daily', 'wind', '--loss', 'metric', '--amp', '--static_plus', '--init', '--hour_onehot', '--arch_r6', 'warp', '--width', '192', '--epochs', '45', '--swa_from', '16', '--lr', '.0009', '--data01', 'dual', '--seed', '1', '--bs', '8', '--predict_bs', '8', '--threads', '4', '--device', 'cuda', '--wd', '.0008', '--ssl_epochs', '8', '--scale_heads', '--msloss_r10', '.2', '--vw', '1', '1', '1', '1', '--full']
+night09_local_dual_w256_s1_full ['--name', 'night09_local_dual_w256_s1_full', '--base', 'interp', '--bias_days', '14', '--lags', '-3', '-2', '-1', '0', '1', '2', '3', '--feats', 'vap', 'daily', 'wind', '--loss', 'metric', '--amp', '--static_plus', '--init', '--hour_onehot', '--arch_r6', 'warp', '--width', '256', '--epochs', '45', '--swa_from', '16', '--lr', '.0009', '--data01', 'dual', '--seed', '1', '--bs', '8', '--predict_bs', '8', '--threads', '4', '--device', 'cuda', '--wd', '.0008', '--ssl_epochs', '8', '--scale_heads', '--msloss_r10', '.2', '--vw', '1', '1', '1', '1', '--full']
+SHA entrenador: 86b47d891aee052c98199ed9590659ccb844e6fcceef6c46d3fdbff0ef606436
+
+Cell 8 OK
+Fit statistics fold 3
+Fit statistics fold 4
+Fit statistics fold 5
+Fit statistics fold 6
+Fit statistics fold 2
+Fit statistics fold 1
+Fit statistics fold 0
+{'local_mu': 0.0, 'local_sd': 0.0, 'local_coef': 0.0, 'local_mean': 0.0, 'spectral_mu': 0.0, 'spectral_sd': 0.0, 'spectral_coef': 0.0, 'spectral_mean': 0.0, 'split81_linear': 0.0, 'split81_spectral': 0.0}
+
+Cell 10 OK
+{
+  "submission_init53_experimental.csv": {
+    "rows": 646800,
+    "sha256": "02f045c337e87d4d0f44c77741f9b72560f8f61cafe1d3f00ab1bce7058b88bb",
+    "reference_sha256": "02f045c337e87d4d0f44c77741f9b72560f8f61cafe1d3f00ab1bce7058b88bb",
+    "byte_identical": true,
+    "max_abs": 5.000003966415534e-09,
+    "rms": [
+      1.0219847906696441e-09,
+      1.0197330217812736e-09,
+      2.8872985070706283e-09,
+      2.8878630698013354e-09
+    ]
+  },
+  "submission_split81_tu_exploratory.csv": {
+    "rows": 646800,
+    "sha256": "9297ba984a769200d9cd2be3c1a8ce338ae878820a2c146d227f0adede939428",
+    "reference_sha256": "90d8497b27449a2097e8ab3c50c288cd70128348f98edaf604d73f9bd0c4b36d",
+    "byte_identical": false,
+    "max_abs": 9.988352367429343e-09,
+    "rms": [
+      1.0219847906696441e-09,
+      2.8862339943735786e-09,
+      3.949934523245827e-09,
+      3.952086276143962e-09
+    ]
+  }
+}
+
+Cell 12 OK
+    recipe  fold       reference  score_base  score_candidate    delta       p10  half_first  half_last  delta_RH  delta_T   delta_U  delta_V
+ split81_t     6 mixed_May_proxy    0.486180         0.486289 0.000108  0.000079    0.000112   0.000106       0.0 0.000108  0.000000      0.0
+split81_tu     6 mixed_May_proxy    0.486180         0.486404 0.000223  0.000141    0.000093   0.000354       0.0 0.000108  0.000115      0.0
+ split81_t     2 mixed_May_proxy    0.532525         0.532594 0.000069  0.000022    0.000005   0.000141       0.0 0.000069  0.000000      0.0
+split81_tu     2 mixed_May_proxy    0.532525         0.532581 0.000056 -0.000086   -0.000053   0.000179       0.0 0.000069 -0.000014      0.0
+ split81_t     1      exact_June    0.522123         0.522148 0.000024 -0.000025    0.000013   0.000038       0.0 0.000024  0.000000      0.0
+split81_tu     1      exact_June    0.522123         0.522268 0.000144 -0.000018    0.000212   0.000050       0.0 0.000024  0.000120      0.0
+ split81_t     0      exact_June    0.511543         0.511625 0.000082  0.000070    0.000076   0.000090       0.0 0.000082  0.000000      0.0
+split81_tu     0      exact_June    0.511543         0.511763 0.000220  0.000171    0.000255   0.000179       0.0 0.000082  0.000138      0.0
+{
+  "split81_t": {
+    "mean_recent": 5.344705803849576e-05,
+    "worst_recent": 2.44813798812866e-05,
+    "p10_min": -2.500052382337431e-05,
+    "half_min": 1.2509992611998647e-05,
+    "may_min": 6.938380186197832e-05,
+    "gate": false
+  },
+  "split81_tu": {
+    "mean_recent": 0.0001821575593775635,
+    "worst_recent": 0.00014414879870143393,
+    "p10_min": -1.7763565984313998e-05,
+    "half_min": 5.0114301186166605e-05,
+    "may_min": 5.581792452632223e-05,
+    "gate": false
+  }
+}

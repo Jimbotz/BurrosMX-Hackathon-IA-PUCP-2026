@@ -29,8 +29,8 @@ class TestIntegracion(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         import senderismo, quema_segura
-        from weather import servicio
-        cls.S, cls.Q, cls.srv = senderismo, quema_segura, servicio()
+        from _comun import servicio_r13
+        cls.S, cls.Q, cls.srv = senderismo, quema_segura, servicio_r13()
 
     # ---- paridad con la fase 1 ---------------------------------------------------------------------------------
     @unittest.skipUnless((GOLDEN / 'pronostico_laguna69_historico.json').is_file(), 'sin golden de la fase 1')

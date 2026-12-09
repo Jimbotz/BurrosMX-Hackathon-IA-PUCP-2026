@@ -128,6 +128,8 @@ class Bloque:
 
 
 class ServicioMeteo:
+    espera_bloque_s = 5.0   # con un pronóstico anterior a mano, lo que se espera al nuevo (de disco: <1 s) antes de servir el anterior
+
     def __init__(self, cfg=None, cliente=None, modelo=None, reloj=time.time):
         self.cfg = cfg or config()
         self.cliente = cliente or ClienteOpenMeteo(self.cfg)
@@ -138,6 +140,7 @@ class ServicioMeteo:
         self.stats = Counter()
         self._lock = threading.Lock()
         self._vivo = None               # DatosGFS vigente del modo vivo
+        self._ultimo_vivo = None        # último Bloque vivo servido: respaldo mientras se calcula el del GFS nuevo
         self._oficial = None            # test.npz en memoria
         self._ultimo_error = None
         self.errores = deque(maxlen=20)  # errores recientes (saneados) para /api/meteo/status
@@ -306,11 +309,31 @@ class ServicioMeteo:
             b = self._solapado(d, version, inicio, cubrir or horas)
         if b is None:
             self.stats['bloque_fuera_de_memoria'] += 1        # = disco + inferencias + esperas a un cálculo en curso
-            b = self.vuelos.hacer(f'bloque-{k}', lambda: self._calcular(k, d, X, t, version))
+            previo = self._vivo_previo(version, inicio, cubrir or horas) if modo == 'vivo' else None
+            try:
+                # INIT53 tarda de minutos a más de una hora en CPU: con un pronóstico anterior que aún cubre lo pedido no
+                # se espera la inferencia; se sirve el anterior y el nuevo sigue calculándose en segundo plano.
+                b = self.vuelos.hacer(f'bloque-{k}', lambda: self._calcular(k, d, X, t, version),
+                                      timeout=None if previo is None else self.espera_bloque_s)
+            except TimeoutError:
+                self.stats['bloque_anterior_servido'] += 1
+                lima = datetime.fromtimestamp(previo.descargado or previo.generado, timezone(timedelta(hours=-5)))
+                return replace(previo, stale=True, aviso=f'Pronóstico del GFS descargado el {lima:%d/%m a las %H:%M} '
+                                                          '(hora de Perú); el del GFS más reciente aún se está calculando.')
         else:
             self.stats['bloque_cache_memoria'] += 1
+        if modo == 'vivo': self._ultimo_vivo = b
         self.mantener_cache()
         return replace(b, stale=d.stale, aviso=d.aviso, descargado=d.descargado, corrida=d.corrida)
+
+    def _vivo_previo(self, version, inicio, horas):
+        """Último bloque vivo del mismo modelo si aún cubre [inicio, inicio + horas); si no, None."""
+        b = self._ultimo_vivo
+        if b is None or b.model_version != version: return None
+        inicio = inicio or datetime.fromtimestamp(self.reloj(), timezone.utc).replace(minute=0, second=0, microsecond=0)
+        try: b.indices(inicio, horas)
+        except ServicioNoDisponible: return None
+        return b
 
     def _solapado(self, d, version, inicio, horas):
         """Bloque histórico ya en memoria (mismos datos GFS y versión) que cubre la ventana con contexto completo.

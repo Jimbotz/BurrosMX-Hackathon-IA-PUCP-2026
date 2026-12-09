@@ -1,0 +1,47 @@
+{
+  "reference": "FUSION02",
+  "base_sha256": "aedd5f22a6f8dcc2c03ac0fb7f40d74598f7cc1e650680935ab4f5a7d1190014",
+  "source_trainer_sha256": "5275879dca2664860f1cf7182778f7094e91062b5f7d57ff11619c50dfc8df62",
+  "reference_scores": {
+    "f2_late": 0.5195624578018913,
+    "f1": 0.49690011785299404,
+    "f0": 0.4976235808608305
+  },
+  "variants": {
+    "fusion03a": {
+      "weights": [
+        0.35,
+        0.5,
+        0.5,
+        0.5
+      ],
+      "delta_f1": 0.006885059832740108,
+      "delta_f2_late": 0.006435306903839633,
+      "delta_f0": 0.001371276574270815,
+      "delta_like_f1": 0.0069459182979324475,
+      "delta_like_f2_late": 0.004480382218164517,
+      "delta_like_f0": 0.00015635814316888077
+    },
+    "fusion03b": {
+      "weights": [
+        0.2,
+        0.2,
+        0.2,
+        0.2
+      ],
+      "delta_f1": 0.0038493778669216995,
+      "delta_f2_late": 0.0043540792215124,
+      "delta_f0": 0.0017852363482746,
+      "delta_like_f1": 0.0038729844085378,
+      "delta_like_f2_late": 0.0034002569460076003,
+      "delta_like_f0": 0.0010357335422474
+    }
+  },
+  "groups": {
+    "RH": "warp",
+    "T": "warp",
+    "U": "moe",
+    "V": "moe"
+  },
+  "selection": "A: max min gain F1/F2 late over disjoint top-3 mean-seed masks. B: uniform 20% per pair, exploratory conservative sensitivity."
+}

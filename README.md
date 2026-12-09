@@ -14,11 +14,11 @@ El valor depende del modelo. Con solo el GFS, una celda de 27 km mezcla valles y
 | **Producto** | Se ejecuta en local (ver abajo) |
 | **Integrantes** | Jayme Said Barbosa Hernandez · Guillermo Carreto Sánchez · Aishlinn Ivette Samperio Ortiz · Samuel Soriano Chavez |
 
-> **⏳ Pendiente: los checkpoints de FUSION41.** El modelo enviado a Kaggle es **INIT53** (0,52746 en el leaderboard público): el ensamble FUSION41 más unos correctores. Los correctores ya están en [`models/init53/`](models/init53/README.md), y el comparador de la app ya muestra INIT53 con el histórico del 15 de julio de 2024. Faltan los checkpoints de FUSION41 para correrlo en vivo. Mientras tanto, el pronóstico en vivo usa el **R13 compacto**, un modelo provisional que no es el de Kaggle (`models/senderismo/`). Las bases (7d) exigen que el producto use el mismo modelo de la submission. Quien desarrolló FUSION41 solo tiene que seguir [models/README.md](models/README.md#modelo-final-pendiente). La app no necesita otros cambios.
+> **Modelo del producto: INIT53**, el que enviamos a Kaggle (0,52746 en el leaderboard público; el otro seleccionado es SPLIT81 TU, 0,52787). El pronóstico en vivo ejecuta las 214 redes de FUSION41 y los correctores de INIT53 sobre el GFS actual. Pesos (2,2 GB): [Google Drive del equipo](https://drive.google.com/drive/folders/1J-ZaxTfRw5kfb5IaJzakGTnBhKfQ2yWK). Notebook, entrenadores y motor de inferencia: [README_ENTREGA.md](README_ENTREGA.md).
 
 ## Ejecutar en local
 
-Requisitos: Python 3.11 a 3.13 y unos 2 GB libres (PyTorch).
+Requisitos: Python 3.11 a 3.13 y unos 5 GB libres (PyTorch y los pesos de INIT53).
 
 1. Clona el repositorio e instala las dependencias:
 
@@ -30,14 +30,21 @@ Requisitos: Python 3.11 a 3.13 y unos 2 GB libres (PyTorch).
    pip install -r requirements.txt
    ```
 
-2. Descarga `static.npz` desde los [datos de la competencia](https://www.kaggle.com/competitions/hackathon-ia-pucp-2026/data) y colócalo en `data/`. Para el ejemplo histórico del 15 de julio de 2024, agrega también `test.npz`.
-3. Arranca el servidor y abre http://localhost:8000:
+2. Descarga `static.npz` y `train.npz` desde los [datos de la competencia](https://www.kaggle.com/competitions/hackathon-ia-pucp-2026/data) y colócalos en `data/`. Para el ejemplo histórico del 15 de julio de 2024, agrega también `test.npz`.
+3. Descarga los cuatro `CHECKPOINTS_*.zip` del [Drive del equipo](https://drive.google.com/drive/folders/1J-ZaxTfRw5kfb5IaJzakGTnBhKfQ2yWK), extrae cada uno en su carpeta dentro de `models/` (por ejemplo `models/r17/`) y genera los activos del motor (3 s, desde `train.npz`). El preflight debe encontrar 214 de 214:
+
+   ```bash
+   cp data/static.npz train/reproducibility/correctores/   # los correctores lo leen de ahí
+   python train/reproducibility/fusion41_engine.py --freeze-only --data data --assets model_assets
+   python train/reproducibility/fusion41_engine.py --weights models --preflight
+   ```
+4. Arranca el servidor y abre http://localhost:8000:
 
    ```bash
    python app/senderismo.py
    ```
 
-   La primera consulta descarga el GFS actual de Open-Meteo y corre el modelo en CPU. Tarda unos 30 s; después, el servidor reutiliza el resultado y renueva el GFS cada 2 h.
+   La primera consulta descarga el GFS actual de Open-Meteo y corre INIT53 en CPU: unos 6 min en un Apple M4, más en CPUs lentas. Después, el servidor reutiliza el resultado y renueva el GFS cada 2 h. Sin los pesos, `ANDESGUARD_MODEL=r13` usa el modelo compacto anterior (7 redes, unos 30 s).
 
 Desde un teléfono en la misma red, abre `http://IP-DE-TU-EQUIPO:8000`. Para instalarla como app (PWA) y usar los mapas sin conexión, sírvela por HTTPS.
 
@@ -100,9 +107,9 @@ API: `GET /api/pronostico/<ruta>?modo=vivo|historico` y `GET /api/meteo/status`.
 
 | | |
 |---|---|
-| Modelo del producto hoy | R13 compacto: 7 redes de 5 familias (U-Net destilada con 3 semillas, operador, dilated, pyramid, warp + orografía). Se combinan con el promedio de las familias. 34 MB en `models/senderismo/`. |
-| Modelo de Kaggle | **INIT53**, 0,52746 en el leaderboard público: FUSION41 más correctores. Correctores en `models/init53/`; ⏳ faltan los checkpoints de FUSION41 |
-| Notebook de la submission | ⏳ Pendiente: `train/submission_notebook.ipynb` |
+| Modelo del producto | **INIT53**: FUSION41 (214 redes en 15 etapas) más correctores. Lo ejecuta `train/reproducibility/fusion41_engine.py` desde `app/weather/init53_vivo.py`. Pronostica cada 3 h como Kaggle; las horas intermedias se interpolan. Paridad con la submission en `evidence/full_replay_report.json` y `models/validaciones/`. |
+| Modelos de Kaggle | **INIT53** (0,52746 público) y **SPLIT81 TU** (0,52787 público), los dos seleccionados. Pesos en el [Drive del equipo](https://drive.google.com/drive/folders/1J-ZaxTfRw5kfb5IaJzakGTnBhKfQ2yWK) |
+| Notebook de la submission | [`train/submission_notebook.ipynb`](train/submission_notebook.ipynb) |
 | Datos | Solo los oficiales de la competencia (`train.npz`, `test.npz`, `static.npz`) |
 
 ## Pruebas

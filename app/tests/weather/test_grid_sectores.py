@@ -464,8 +464,8 @@ class TestIntegracionR13(unittest.TestCase):
     """R13 real, modo histórico: grid = puntos en la misma celda, sector de una celda = grid y bloque compartido con Senda."""
     def test_grid_puntos_sectores_y_senda_comparten_bloque(self):
         import senderismo
-        from weather import servicio
-        srv = servicio()
+        from _comun import servicio_r13
+        srv = servicio_r13()
         senderismo.route_forecast('laguna69', 'historico')                                 # bloque del ejemplo de Senda
         n0 = srv.stats['inferencias']
         tm = '2024-07-15T17:00:00Z'

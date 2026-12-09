@@ -1,0 +1,8 @@
+{
+  "original_source_sha256": "ef77960138bc6776551e412112b5f87fada2c77456878c859991f411a6301291",
+  "datasets": {
+    "data/train.npz": "f5120b7a7cf5661e8e4143a726f2d22d13905d11d878afb60c8ff5cd02444844",
+    "data/static.npz": "0e181ff372a9a33fdbbcede81da6ddd2da8208f15b94594d78d3f10464852165",
+    "data/test.npz": "97894492e5caae72e45b09f0d4d8bd87e03c12e5029f33d276b353870aa5c0bd"
+  }
+}

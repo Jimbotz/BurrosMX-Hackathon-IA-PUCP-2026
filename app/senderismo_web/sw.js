@@ -1,4 +1,4 @@
-const CACHE = 'senda-andesguard-fusion-v27'
+const CACHE = 'senda-andesguard-fusion-v28'
 
 const STATIC = [
   './',
