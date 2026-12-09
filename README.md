@@ -1,144 +1,127 @@
-# AndesGuard AI · BurrosMX
 
-**Hackathon IA PUCP 2026.** Nuestro modelo convierte el pronóstico GFS (~27 km) en mapas de 3 km de temperatura, humedad y viento para la Cordillera Blanca. AndesGuard AI lleva esos mapas a dos usuarios concretos:
+## Despliegue con Docker y HTTPS
 
-- **Senda, para senderistas:** elige la caminata y la hora de salida con menos frío y viento en cada tramo del sendero. También indica cómo llegar, calcula «tu día» completo y acompaña la caminata con GPS, aviso de desvío y SOS.
-- **AndesSAR, para rescatistas:** recibe los SOS en tiempo real con el pronóstico del modelo en el lugar. También muestra las excursiones que no volvieron a tiempo, y permite organizar misiones y analizar el clima por sector de búsqueda.
+El [Dockerfile](Dockerfile) prepara Python 3.13 y las dependencias de CPU fijadas. [Compose](deploy/compose.yaml) monta los datos, pesos y activos en solo lectura, guarda la caché en un volumen y pone Caddy delante de la app.
 
-El valor depende del modelo. Con solo el GFS, una celda de 27 km mezcla valles y cumbres. En los 7 días que revisamos (4 del pronóstico del 8 de diciembre de 2026 y 3 del histórico de julio de 2024), el ranking con solo GFS eligió siempre el Mirador de Parón. El modelo de 3 km distingue la altura de cada tramo: en Parón estima en promedio 8 °C menos que el GFS y lo dejó último o penúltimo esos 7 días. La app muestra siempre las dos fuentes lado a lado.
-
-| | |
-|---|---|
-| **Video pitch** | ⏳ Pendiente |
-| **Reporte del producto** | [REPORTE_PRODUCTO.md](REPORTE_PRODUCTO.md) |
-| **Producto** | Se ejecuta en local (ver abajo) |
-| **Integrantes** | Jayme Said Barbosa Hernandez · Guillermo Carreto Sánchez · Aishlinn Ivette Samperio Ortiz · Samuel Soriano Chavez |
-
-> **Modelo del producto: INIT53**, el que enviamos a Kaggle (0,52746 en el leaderboard público; el otro seleccionado es SPLIT81 TU, 0,52787). El pronóstico en vivo ejecuta las 214 redes de FUSION41 y los correctores de INIT53 sobre el GFS actual. Pesos (2,2 GB): [Google Drive del equipo](https://drive.google.com/drive/folders/1J-ZaxTfRw5kfb5IaJzakGTnBhKfQ2yWK). Notebook, entrenadores y motor de inferencia: [README_ENTREGA.md](README_ENTREGA.md).
-
-## Ejecutar en local
-
-Requisitos: Python 3.11 a 3.13 y unos 5 GB libres (PyTorch y los pesos de INIT53).
-
-1. Clona el repositorio e instala las dependencias:
+1. Instala Docker con Compose. Completa en el host [los pasos de datos y pesos](#2-coloca-los-datos-y-pesos) y genera `model_assets/`. Si usarás cuentas, deja listo `services/config.mjs` antes de construir la imagen.
+2. Apunta el DNS del dominio al servidor y permite el acceso a los puertos 80 y 443 para Caddy.
+3. Desde la raíz, ejecuta una de estas variantes y cambia el dominio por el tuyo.
 
    ```bash
-   git clone https://github.com/Jimbotz/BurrosMX-Hackathon-IA-PUCP-2026.git
-   cd BurrosMX-Hackathon-IA-PUCP-2026
-   python -m venv .venv
-   source .venv/bin/activate        # Windows: .venv\Scripts\activate
-   pip install -r requirements.txt
+   DOMINIO=demo.ejemplo.org docker compose -f deploy/compose.yaml up -d --build
    ```
 
-2. Descarga `static.npz` y `train.npz` desde los [datos de la competencia](https://www.kaggle.com/competitions/hackathon-ia-pucp-2026/data) y colócalos en `data/`. Para el ejemplo histórico del 15 de julio de 2024, agrega también `test.npz`.
-3. Descarga los cuatro `CHECKPOINTS_*.zip` del [Drive del equipo](https://drive.google.com/drive/folders/1J-ZaxTfRw5kfb5IaJzakGTnBhKfQ2yWK), extrae cada uno en su carpeta dentro de `models/` (por ejemplo `models/r17/`) y genera los activos del motor (3 s, desde `train.npz`). El preflight debe encontrar 214 de 214:
-
-   ```bash
-   cp data/static.npz train/reproducibility/correctores/   # los correctores lo leen de ahí
-   python train/reproducibility/fusion41_engine.py --freeze-only --data data --assets model_assets
-   python train/reproducibility/fusion41_engine.py --weights models --preflight
-   ```
-4. Arranca el servidor y abre http://localhost:8000:
-
-   ```bash
-   python app/senderismo.py
+   ```powershell
+   $env:DOMINIO = 'demo.ejemplo.org'
+   docker compose -f deploy/compose.yaml up -d --build
    ```
 
-   La primera consulta descarga el GFS actual de Open-Meteo y corre INIT53 en CPU: unos 6 min en un Apple M4, más en CPUs lentas. Después, el servidor reutiliza el resultado y renueva el GFS cada 2 h. Sin los pesos, `ANDESGUARD_MODEL=r13` usa el modelo compacto anterior (7 redes, unos 30 s).
+4. Abre `https://<dominio>/api/meteo/status`, verifica que el modelo efectivo sea INIT53 y realiza una consulta en vivo antes de compartir el enlace. Para revisar el arranque, ejecuta `docker compose -f deploy/compose.yaml logs --tail=100 app` con `DOMINIO` configurado.
 
-Desde un teléfono en la misma red, abre `http://IP-DE-TU-EQUIPO:8000`. Para instalarla como app (PWA) y usar los mapas sin conexión, sírvela por HTTPS.
+| Variable | Función |
+| --- | --- |
+| `PORT` | Puerto HTTP de la app. Por defecto, `8000`. |
+| `ANDESGUARD_MODEL` | Selección explícita. Si se omite, usa el modelo activo del registro. |
+| `ANDESGUARD_MODEL_FALLBACK` | Respaldo explícito. Si se omite y el modelo seleccionado es rechazado, el pronóstico queda indisponible. |
+| `ANDESGUARD_DATA_DIR` / `ANDESGUARD_MODEL_REGISTRY` | Rutas a los datos y al registro, respectivamente. |
+| `ANDESGUARD_CACHE_DIR` | Directorio de caché con permiso de escritura. Compose usa un volumen. |
+| `ANDESGUARD_GFS_REFRESH_HOURS` | Intervalo de actualización. La configuración local usa 2 h y el Compose incluido usa 6 h. |
+| `ANDESGUARD_TORCH_THREADS` | Número de hilos de PyTorch por proceso. |
+| `ANDESGUARD_CORS_ORIGINS` | Lista de orígenes permitidos separados por comas. Por defecto, `https://localhost,capacitor://localhost`. |
 
-**Cuentas, grupos y SOS (opcional).** Usan Supabase. Copia `app/senderismo_web/services/config.example.mjs` a `config.mjs` con la URL y la clave pública (*publishable*) de tu proyecto, y aplica las migraciones de `supabase/migrations/`. El rol de rescatista solo se asigna desde Supabase; un usuario no puede dárselo a sí mismo. Detalles en [docs/GPS_BACKEND.md](docs/GPS_BACKEND.md). Sin `config.mjs`, todo lo demás funciona.
+La salida del servidor hacia Open-Meteo es necesaria para el modo en vivo. Distingue la latencia de una consulta a la caché del tiempo de la primera inferencia. Si la app está sirviendo un pronóstico anterior, comprueba el aviso de vigencia antes de usar la información. [Guía de despliegue](docs/WEATHER_DEPLOYMENT.md).
 
-**¿El servidor dice que el modelo no se puede activar?** Pasa en copias de Windows descargadas antes de `.gitattributes`: Git convirtió los saltos de línea y la huella del modelo ya no coincide. Vuelve a sacar esos archivos (en Git Bash):
+## Android y PWA
+
+**PWA.** Abre el sitio por HTTPS para instalarlo y usar geolocalización y almacenamiento sin conexión en un teléfono. `localhost` sirve para desarrollo en la misma máquina. Abre la app y prepara el mapa de la zona mientras tengas conexión. La disponibilidad de cartografía web sin conexión depende de lo guardado en el dispositivo.
+
+**Android.** Necesitas **Node.js 22.x o posterior**, **JDK 21**, **Android SDK 36** y Platform Tools para probar en un dispositivo. Conserva el archivo SQLite completo en `app/cartografia_senderismo/region.sqlite`. Los comandos de Capacitor preparan la app, los recursos y las teselas para Android.
 
 ```bash
-rm $(git ls-files models 'modelo*.py') && git checkout -- models 'modelo*.py'
+npm ci
+python scripts/preparar_android.py
+npx cap sync android
+cd android
+./gradlew assembleDebug
 ```
 
-## Qué hace la app
+En Windows, el último comando es `.\gradlew.bat assembleDebug`. La APK de prueba queda en `android/app/build/outputs/apk/debug/app-debug.apk`. Para utilizar un servidor publicado, establece `ANDESGUARD_API_URL=https://<dominio>` **antes** de preparar los recursos o configura el servidor desde **Más → Servidor de pronóstico** dentro de la app. Para desarrollo local con ADB, usa `adb reverse tcp:8000 tcp:8000` y `http://127.0.0.1:8000`.
 
-Se entra con una sola cuenta (correo o Google) que sirve para los dos perfiles: senderista o rescatista.
-
-**Senda (`#inicio`)**
-- **Inicio:** la mejor salida de hoy según el modelo y la que elegirías solo con GFS.
-- **Ventanas:** compara los destinos, cada uno a su mejor hora. La tarjeta «Lo que GFS no ve» muestra cuándo el modelo cambia la decisión.
-- **Ficha de ruta:**
-  - mapa 3D y perfil;
-  - «Cómo llegar y tu día»: transporte desde Huaraz o desde tu ubicación, ritmo y horario completo;
-  - «Planear con el clima»: temperatura y viento por tramo a la hora de paso, con el modelo y GFS lado a lado.
-- **Planear:** centrado en el mapa, con carreteras desde Huaraz y tramos a pie hasta cada inicio.
-- **Clima:** modelo y GFS por hora sobre el mapa, y la serie de 48 h en el punto que toques.
-- **Seguir (`#seguimiento/<ruta>`):**
-  - aviso de desvío y detección del sendero por el que va cada persona;
-  - grupo en tiempo real y SOS;
-  - el GPS sigue grabando al cambiar de pestaña;
-  - al iniciar, deja un plan de salida con la vuelta prevista, que AndesSAR usa para detectar excursiones vencidas.
-- **Comparador:** GFS y modelo lado a lado, incluido INIT53, el modelo de Kaggle, con el histórico del 15 de julio de 2024.
-- **Más:** Explorador meteo, Combinar rutas, GPX y «Nuestro modelo y los datos».
-
-**AndesSAR (`#sar`)**
-- **SOS recibidos:**
-  - llegan en tiempo real con el pronóstico del modelo en el lugar, la ruta real y la ficha de la persona;
-  - las excursiones vencidas aparecen aunque el teléfono ya no tenga señal.
-- **Misiones:** se comparten entre rescatistas, quedan ligadas al SOS y a la ruta, y tienen persona buscada y rescatista a cargo.
-- **Mapa operativo:** área y sectores de búsqueda.
-- **Análisis meteorológico:** capas del modelo y de GFS, y diferencia modelo − GFS por sector.
-- **Ventanas operativas:** horas en que un equipo puede operar según sus límites.
-- **Informes:** exportación en JSON y GeoJSON.
-
-## De dónde sale el pronóstico
-
-1. **Entrada:** el servidor descarga el GFS de NOAA vía Open-Meteo en la grilla de 0,25° del reto (17 × 13 celdas). Usa la configuración por defecto de Open-Meteo, que reproduce el GFS oficial del reto. Guarda el resultado en caché y lo renueva cada 2 h.
-2. **Modelo:** el modelo activo de `models/registry.json` produce la grilla de 3 km (70 × 35 celdas) de las 4 variables. Antes de activarse, cada modelo se valida contra su manifiesto con sha256: `docs/MODEL_INTEGRATION.md`.
-3. **Uso:** cada punto del sendero toma su celda de 3 km a la hora en que pasarías por ahí. Así se ordenan salidas y destinos, y se arma el pronóstico del SOS.
-4. **Modo histórico:** corre el mismo modelo con el GFS oficial de julio de 2024 (`data/test.npz`).
-
-API: `GET /api/pronostico/<ruta>?modo=vivo|historico` y `GET /api/meteo/status`. Ver [docs/WEATHER_API.md](docs/WEATHER_API.md).
-
-### Cartografía
-
-- Los trazados se extrajeron de OpenStreetMap. El [catálogo](app/senderismo_web/rutas.json) conserva los identificadores de vías OSM; se regenera con `python app/extraer_mapas_senderismo.py`.
-- **Mapa regional:** Sentinel-2 y Copernicus DEM GLO-30, en `app/cartografia_senderismo/region.sqlite`. Se regenera con `python app/extraer_region_senderismo.py`, que necesita `rasterio`.
-- **Texturas 3D:** se regeneran con `python app/extraer_texturas_senderismo.py`.
-- **Atribuciones:** la página [Fuentes y créditos](app/senderismo_web/creditos.html) recoge las atribuciones y escenas.
-
-## Modelo y entrenamiento
-
-| | |
-|---|---|
-| Modelo del producto | **INIT53**: FUSION41 (214 redes en 15 etapas) más correctores. Lo ejecuta `train/reproducibility/fusion41_engine.py` desde `app/weather/init53_vivo.py`. Pronostica cada 3 h como Kaggle; las horas intermedias se interpolan. Paridad con la submission en `evidence/full_replay_report.json` y `models/validaciones/`. |
-| Modelos de Kaggle | **INIT53** (0,52746 público) y **SPLIT81 TU** (0,52787 público), los dos seleccionados. Pesos en el [Drive del equipo](https://drive.google.com/drive/folders/1J-ZaxTfRw5kfb5IaJzakGTnBhKfQ2yWK) |
-| Notebook de la submission | [`train/submission_notebook.ipynb`](train/submission_notebook.ipynb) |
-| Datos | Solo los oficiales de la competencia (`train.npz`, `test.npz`, `static.npz`) |
+La APK incorpora la cartografía local. El pronóstico actual, la sincronización y la entrega de alertas necesitan conexión. El seguimiento documentado es en primer plano. Consulta la [guía de AndesSAR y Android](docs/README_ANDESSAR.md) para más detalles.
 
 ## Pruebas
 
+Ejecuta las pruebas de JavaScript desde la raíz con una versión reciente de Node.js. Estas cubren planificación, transporte, navegación, seguimiento y AndesSAR.
+
 ```bash
-node --test app/test_plan_senderismo.mjs app/test_acceso_senderismo.mjs "app/tests/tracking/*.test.mjs" "app/senderismo_web/sar/*.test.mjs"
-python app/test_riesgo.py
-cd app && python -m unittest discover -s tests/weather -p "test_*.py"
+node --test app/test_plan_senderismo.mjs app/test_acceso_senderismo.mjs "app/senderismo_web/*.test.mjs" "app/senderismo_web/sar/*.test.mjs" "app/tests/tracking/*.test.mjs"
 ```
 
-Las pruebas en navegador (`app/tests/**/*.e2e.mjs`) necesitan Playwright y, para el SOS, un proyecto de Supabase con cuentas de prueba.
+Para las pruebas de Python, activa el entorno del proyecto. La prueba de riesgo usa `data/static.npz`.
 
-## Estructura
+```bash
+python app/test_riesgo.py
+cd app
+python -m unittest discover -s tests/weather -p "test_*.py"
+cd ..
+```
+
+Las suites se invocan con `node --test`. El script `npm test` del paquete es un marcador. Para las pruebas adicionales, instala las dependencias indicadas en un directorio de pruebas separado y ejecuta desde ese directorio, sustituyendo `<repo>` por la ruta absoluta del repositorio.
+
+| Prueba | Dependencias y comando |
+| --- | --- |
+| Seguimiento en navegador | `npm install playwright-core` en el directorio de pruebas. Ejecuta `node --test "<repo>/app/tests/tracking/e2e/local.e2e.mjs"`. Usa Edge por defecto o define `PW_CHANNEL=chrome` si tienes Chrome. |
+| Ciclo de SOS con Supabase | Usa el mismo entorno de navegador y un proyecto de prueba. Define `E2E_HIKER_A`, `E2E_HIKER_B`, `E2E_RESCUER` y `E2E_PASSWORD` como se describe en la [guía del backend](docs/GPS_BACKEND.md). Ejecuta `node --test "<repo>/app/tests/tracking/e2e/supabase.e2e.mjs"`. |
+| Base de datos y RLS | `npm install @electric-sql/pglite@0.3` en el directorio de pruebas. Ejecuta `node --test "<repo>/supabase/tests/rls.test.mjs" "<repo>/supabase/tests/seed_demo.test.mjs"`. |
+
+## Solución de problemas
+
+| Síntoma | Qué revisar |
+| --- | --- |
+| `model_unavailable` o HTTP 503 | Abre `/api/meteo/status`. Confirma `static.npz`, la copia para los correctores, `model_assets/`, los 214 pesos y la versión efectiva. En Docker verifica los montajes. |
+| Error de hash o de identidad validada | Compara los datos y pesos con el manifiesto. En Windows, comprueba que el checkout no cambió los saltos de línea y prueba con un clon limpio. Si regenerar los activos produce una huella distinta, genera un nuevo informe con `weather.validar_modelo --inferencia` y vincula el informe revisado siguiendo [el procedimiento de activación](docs/MODEL_INTEGRATION.md). |
+| El mapa aparece vacío | Verifica que `region.sqlite` sea un SQLite completo. Si la vista 3D queda indisponible por WebGL, usa el mapa 2D. |
+| Inicio de sesión o SOS sin sincronizar | Revisa el archivo `services/config.mjs`, las migraciones, la conectividad y los roles. Confirma el cambio de estado desde dos sesiones independientes. |
+| Geolocalización bloqueada en el teléfono | Comprueba los permisos y abre la web por HTTPS. En un entorno de escritorio, prueba desde `localhost`. |
+| La APK carece de pronóstico en vivo | Revisa la URL en **Servidor de pronóstico**, el endpoint de estado y los orígenes admitidos. |
+
+## Estructura del repositorio
 
 ```text
-app/senderismo.py          servidor: web + API del pronóstico
-app/weather/               servicio meteorológico: GFS, caché, registro y carga de modelos
-app/senderismo_web/        la app (Senda, AndesSAR, seguimiento GPS); sin paso de compilación
-models/                    pesos, registro y manifiestos del modelo
-train/                     entrenamiento y notebooks
-supabase/                  migraciones y pruebas de permisos (cuentas, grupos, SOS, misiones)
-docs/                      API, despliegue, integración de modelos, backend GPS
-android/                   empaquetado Android (Capacitor)
+app/
+├── senderismo.py                Servidor web y API de rutas
+├── weather/                     Modelo, API meteorológica, Open-Meteo y caché
+├── senderismo_web/              Frontend de Senda, AndesSAR y seguimiento
+├── cartografia_senderismo/      Teselas de la región y datos cartográficos
+└── tests/                       Pruebas meteorológicas y de navegador
+android/                        Proyecto de Capacitor para Android
+data/                           Datos oficiales descargados aparte
+deploy/                         Compose, Caddy y herramientas de arranque
+docs/                           Guías técnicas y decisiones del proyecto
+evidence/                       Informes, hashes y evidencias de reproducibilidad
+models/                         Registro, validaciones y directorios de pesos
+scripts/                        Preparación de recursos y compilación Android
+supabase/                       Migraciones, políticas y pruebas de base de datos
+train/                          Notebook, entrenamiento y motor de reproducción
 ```
 
-Otros prototipos del equipo que siguen en el repositorio: `app/quema_segura.py`, sobre riesgo de quemas agrícolas, y `app/ejemplo_producto.py`, el ejemplo de la plantilla.
+### Documentación de referencia
 
-## Licencia y créditos
+- [Reporte del producto](REPORTE_PRODUCTO.md) y [entrega técnica](README_ENTREGA.md). Algunas notas describen el corte provisional con R13. Para el modelo activo y su informe, consulta el [registro vigente](models/registry.json).
+- [Integración y activación de modelos](docs/MODEL_INTEGRATION.md), [documentación de pesos](models/README.md) y [preparación de datos](data/README.md).
+- [API y contratos](docs/WEATHER_API.md), [despliegue](docs/WEATHER_DEPLOYMENT.md) y [pruebas de rendimiento](docs/WEATHER_BENCHMARKS.md). Revisa qué modelo y entorno se midieron antes de reutilizar una cifra.
+- [GPS, cuentas y Supabase](docs/GPS_BACKEND.md), [AndesSAR y Android](docs/README_ANDESSAR.md) y [fuentes cartográficas y créditos](app/senderismo_web/creditos.html).
 
-Código bajo licencia [MIT](LICENSE). Datos del reto: Hackathon IA PUCP 2026 (DSC PUCP × IA-PUCP), a partir de Carhuancho et al. (2025), *Artificial Intelligence in Geosciences* 6, 100143, https://doi.org/10.1016/j.aiig.2025.100143. Las atribuciones de mapas, imágenes y fotos están en [Fuentes y créditos](app/senderismo_web/creditos.html).
+### Contribuciones
 
-Prototipo: AndesSAR no está conectado con los servicios de emergencia. El pronóstico es un apoyo y no garantiza la seguridad.
+Para reportar un problema, abre un [issue](https://github.com/Jimbotz/BurrosMX-Hackathon-IA-PUCP-2026/issues) con los pasos para reproducirlo, la plataforma y, si aplica, `model.model_version`. Usa datos ficticios en capturas y reportes. Para proponer un cambio, abre un pull request con las pruebas que ejecutaste. Mantén fuera del repositorio las credenciales, los datos restringidos de Kaggle y las ubicaciones de personas reales.
+
+### Equipo, fuentes y licencia
+
+**Integrantes de BurrosMX**
+
+Jayme Said Barbosa Hernandez, Guillermo Carreto Sánchez, Aishlinn Ivette Samperio Ortiz y Samuel Soriano Chavez.
+
+Proyecto desarrollado para la **Hackathon IA PUCP 2026**, organizada por el Developer Student Club PUCP y el Grupo de Inteligencia Artificial PUCP. Los datos del reto se basan en el trabajo de [Carhuancho et al., 2025](https://doi.org/10.1016/j.aiig.2025.100143). El pronóstico global proviene de NOAA GFS vía Open-Meteo. La cartografía usa trazados de OpenStreetMap, imágenes Sentinel-2 y relieve Copernicus DEM GLO-30.
+
+El código del repositorio se distribuye bajo la [licencia MIT](LICENSE). Los datos, pesos y recursos de terceros se rigen por sus propios términos de acceso y uso. Consulta las [atribuciones de la aplicación](app/senderismo_web/creditos.html).
